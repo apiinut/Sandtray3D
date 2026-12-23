@@ -156,14 +156,18 @@ export function SandMesh({
   }, [terrainVersion, sandTheme, trayShape]);
 
   useEffect(() => {
-    const handleWindowPointerUp = () => {
+    const endSculpt = () => {
       if (isSculptingRef.current) {
         isSculptingRef.current = false;
         onSculptStateChange(false);
       }
     };
-    window.addEventListener('pointerup', handleWindowPointerUp);
-    return () => window.removeEventListener('pointerup', handleWindowPointerUp);
+    window.addEventListener('pointerup', endSculpt);
+    window.addEventListener('pointercancel', endSculpt);
+    return () => {
+      window.removeEventListener('pointerup', endSculpt);
+      window.removeEventListener('pointercancel', endSculpt);
+    };
   }, [onSculptStateChange]);
 
   const sculptAtPoint = (point: THREE.Vector3) => {
@@ -184,6 +188,15 @@ export function SandMesh({
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0) return;
+
+    // On touch screens, if a second finger touches down (pinch-zoom / pan), yield to OrbitControls
+    if (e.nativeEvent.pointerType === 'touch' && !e.nativeEvent.isPrimary) {
+      if (isSculptingRef.current) {
+        isSculptingRef.current = false;
+        onSculptStateChange(false);
+      }
+      return;
+    }
 
     if (mode === 'sculpt') {
       e.stopPropagation();

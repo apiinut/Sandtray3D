@@ -91,14 +91,30 @@ function InnerScene({
   onMoveObject,
   sceneBridgeRef,
 }: InnerSceneProps) {
-  const { camera, gl, scene } = useThree();
+  const { camera, gl, scene, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const sandMeshRef = useRef<THREE.Mesh | null>(null);
+  const hasFramedInitialRef = useRef(false);
   const [isSculpting, setIsSculpting] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const raycasterRef = useRef(new THREE.Raycaster());
   const groundPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+
+  // Scale camera distance gently on narrow portrait mobile screens so the full tray fits
+  const getResponsiveCameraPos = useCallback(
+    (basePos: [number, number, number], target: [number, number, number]) => {
+      const aspect = size.height > 0 ? size.width / size.height : 1.5;
+      const distScale = aspect < 1 ? Math.min(1.85, 1.05 / Math.max(aspect, 0.48)) : 1;
+      const tVec = new THREE.Vector3(...target);
+      const pVec = new THREE.Vector3(...basePos);
+      if (distScale > 1.01) {
+        pVec.sub(tVec).multiplyScalar(distScale).add(tVec);
+      }
+      return pVec;
+    },
+    [size.width, size.height]
+  );
 
   // Smooth camera transition target
   const transitionRef = useRef<{
@@ -111,15 +127,28 @@ function InnerScene({
     target: new THREE.Vector3(...CAMERA_PRESETS.perspective.target),
   });
 
+  // Frame initial view cleanly on portrait mobile devices
+  useEffect(() => {
+    if (hasFramedInitialRef.current || size.width === 0 || size.height === 0) return;
+    hasFramedInitialRef.current = true;
+    const preset = CAMERA_PRESETS.perspective;
+    const pos = getResponsiveCameraPos(preset.position, preset.target);
+    camera.position.copy(pos);
+    if (controlsRef.current) {
+      controlsRef.current.target.set(...preset.target);
+      controlsRef.current.update();
+    }
+  }, [camera, getResponsiveCameraPos, size.width, size.height]);
+
   useEffect(() => {
     if (cameraRequestNonce === 0) return;
     const preset = CAMERA_PRESETS[cameraPreset];
     transitionRef.current = {
       active: true,
-      pos: new THREE.Vector3(...preset.position),
+      pos: getResponsiveCameraPos(preset.position, preset.target),
       target: new THREE.Vector3(...preset.target),
     };
-  }, [cameraPreset, cameraRequestNonce]);
+  }, [cameraPreset, cameraRequestNonce, getResponsiveCameraPos]);
 
   useFrame((_, delta) => {
     if (!transitionRef.current.active || !controlsRef.current) return;
@@ -210,9 +239,11 @@ function InnerScene({
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
     };
   }, [draggingId, onMoveObject, onObjectDragEnd, projectClientToSand, trayShape]);
 
@@ -313,7 +344,7 @@ function InnerScene({
         enableDamping
         dampingFactor={0.08}
         minDistance={4}
-        maxDistance={26}
+        maxDistance={36}
         maxPolarAngle={Math.PI / 2 - 0.04}
         target={[0, 0, 0]}
         onStart={() => {
@@ -352,7 +383,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
 
   return (
     <div
-      className={`relative w-full h-full ${
+      className={`relative w-full h-full touch-none ${
         props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
       }`}
       onMouseDown={(e) => {

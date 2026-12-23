@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Package, SlidersHorizontal } from 'lucide-react';
 import { DEFAULT_BRUSH, PLACEMENT_MARGIN } from './constants/sandtray';
 import { DEFAULT_CATALOG, DEFAULT_TRAY_COLOR, SAND_THEMES, TRAY_SHAPE_LIST } from './data/catalog';
 import type {
@@ -51,6 +52,7 @@ export default function App() {
   const [trayShape, setTrayShape] = useState<TrayShapeId>('rectangle');
   const [trayColor, setTrayColor] = useState<string>(DEFAULT_TRAY_COLOR);
   const [showSetupModal, setShowSetupModal] = useState<boolean>(true);
+  const [mobileDrawer, setMobileDrawer] = useState<'none' | 'miniatures' | 'scene'>('none');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('perspective');
   const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
   const [objects, setObjects] = useState<PlacedObject[]>([]);
@@ -462,7 +464,7 @@ export default function App() {
   }, [selectedId, handleDeleteObject, handleUndo, handleRedo]);
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#eae3d8]">
+    <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#eae3d8]">
       <TopBar
         mode={mode}
         brush={brush}
@@ -475,7 +477,12 @@ export default function App() {
         onRedo={handleRedo}
       />
 
-      <ObjectSidebar catalog={catalog} onQuickPlace={handleQuickPlace} />
+      <ObjectSidebar
+        catalog={catalog}
+        onQuickPlace={handleQuickPlace}
+        mobileOpen={mobileDrawer === 'miniatures'}
+        onMobileClose={() => setMobileDrawer('none')}
+      />
 
       <ScenePresetsBar
         cameraPreset={cameraPreset}
@@ -489,7 +496,34 @@ export default function App() {
         onSaveScene={handleSaveScene}
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
+        mobileOpen={mobileDrawer === 'scene'}
+        onMobileClose={() => setMobileDrawer('none')}
       />
+
+      {/* Mobile Bottom Dock (hidden when an object is selected or a drawer is open) */}
+      {!selectedObject && mobileDrawer === 'none' && !showSetupModal && (
+        <div className="pointer-events-none fixed bottom-3 left-0 right-0 z-20 flex items-center justify-center gap-2.5 px-3 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileDrawer('miniatures')}
+            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-4 py-2.5 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
+          >
+            <Package className="h-4 w-4 text-amber-700" />
+            <span>Miniatures</span>
+            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+              {catalog.length}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileDrawer('scene')}
+            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-4 py-2.5 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-amber-700" />
+            <span>Scene</span>
+          </button>
+        </div>
+      )}
 
       <SandtrayScene
         heightmapRef={heightmapRef}
