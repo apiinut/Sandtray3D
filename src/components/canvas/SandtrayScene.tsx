@@ -198,10 +198,19 @@ function InnerScene({
     };
   }, [draggingId, onMoveObject, projectClientToSand]);
 
-  const handleStartDrag = useCallback((id: string, grabOffsetX: number, grabOffsetZ: number) => {
-    dragOffsetRef.current = { x: grabOffsetX, z: grabOffsetZ };
-    setDraggingId(id);
-  }, []);
+  const handleStartDrag = useCallback(
+    (id: string, clientX: number, clientY: number) => {
+      const obj = objects.find((o) => o.id === id);
+      const startPt = projectClientToSand(clientX, clientY);
+      if (obj && startPt) {
+        dragOffsetRef.current = { x: obj.x - startPt.x, z: obj.z - startPt.z };
+      } else {
+        dragOffsetRef.current = { x: 0, z: 0 };
+      }
+      setDraggingId(id);
+    },
+    [objects, projectClientToSand]
+  );
 
   const orbitEnabled = !isSculpting && !draggingId;
 

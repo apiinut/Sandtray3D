@@ -2,27 +2,32 @@ import { Component, Suspense, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 interface GLTFModelInnerProps {
   url: string;
 }
 
 /**
- * Loads a .glb/.gltf model via drei's useGLTF, clones it so multiple instances
- * can coexist independently, enables shadows, and normalizes its pivot to the
- * bottom center (X=0, Z=0, minY=0).
+ * Loads a .glb/.gltf model via drei's useGLTF, clones it (including SkinnedMesh
+ * skeletons via SkeletonUtils.clone) so multiple instances can coexist and move
+ * independently, enables shadows, and normalizes its pivot to bottom-center (0, 0, 0).
  */
 function GLTFModelInner({ url }: GLTFModelInnerProps) {
   const { scene } = useGLTF(url);
 
-  const normalizedScene = useMemo(() => {
-    const clone = scene.clone(true);
+  const { normalizedScene, hitBox } = useMemo(() => {
+    const clone = cloneSkeleton(scene);
+    clone.updateMatrixWorld(true);
 
-    // Enable shadow casting & receiving on all meshes
+    // Enable shadow casting & receiving and prevent SkinnedMesh culling glitches
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        if ((child as THREE.SkinnedMesh).isSkinnedMesh) {
+          child.frustumCulled = false;
+        }
       }
     });
 
@@ -36,23 +41,42 @@ function GLTFModelInner({ url }: GLTFModelInnerProps) {
 
       // Wrap in a pivot group shifted so bottom-center sits at (0, 0, 0)
       const wrapper = new THREE.Group();
-      clone.position.set(-center.x, -box.min.y, -center.z);
+      clone.position.x -= center.x;
+      clone.position.y -= box.min.y;
+      clone.position.z -= center.z;
 
       // Normalize model dimensions to a consistent miniature size (~1.15 units max extent)
       const maxDim = Math.max(size.x, size.y, size.z);
-      if (maxDim > 0) {
-        const normScale = 1.15 / maxDim;
-        wrapper.scale.setScalar(normScale);
-      }
-
+      const normScale = maxDim > 0 ? 1.15 / maxDim : 1;
+      wrapper.scale.setScalar(normScale);
       wrapper.add(clone);
-      return wrapper;
+
+      const hitW = Math.max(size.x * normScale, 0.35);
+      const hitH = Math.max(size.y * normScale, 0.35);
+      const hitD = Math.max(size.z * normScale, 0.35);
+
+      return {
+        normalizedScene: wrapper,
+        hitBox: { size: [hitW, hitH, hitD] as [number, number, number], centerY: hitH / 2 },
+      };
     }
 
-    return clone;
+    return {
+      normalizedScene: clone,
+      hitBox: { size: [0.6, 0.6, 0.6] as [number, number, number], centerY: 0.3 },
+    };
   }, [scene]);
 
-  return <primitive object={normalizedScene} />;
+  return (
+    <group>
+      <primitive object={normalizedScene} />
+      {/* Invisible hit-box for reliable picking/dragging on SkinnedMesh and thin models */}
+      <mesh position={[0, hitBox.centerY, 0]}>
+        <boxGeometry args={hitBox.size} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+    </group>
+  );
 }
 
 interface ErrorBoundaryProps {

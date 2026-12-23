@@ -12,7 +12,7 @@ interface PlacedObjectItemProps {
   mode: InteractionMode;
   isSelected: boolean;
   onSelect: (id: string) => void;
-  onStartDrag: (id: string, grabOffsetX: number, grabOffsetZ: number) => void;
+  onStartDrag: (id: string, clientX: number, clientY: number) => void;
 }
 
 export function PlacedObjectItem({
@@ -32,7 +32,7 @@ export function PlacedObjectItem({
     if (mode !== 'select' || e.button !== 0) return;
     e.stopPropagation();
     onSelect(item.id);
-    onStartDrag(item.id, item.x - e.point.x, item.z - e.point.z);
+    onStartDrag(item.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
   };
 
   const fallbackModel = (
