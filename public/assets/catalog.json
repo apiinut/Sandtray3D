@@ -944,15 +944,6 @@
     "color": "#c97a53"
   },
   {
-    "id": "fieren",
-    "name": "Fieren",
-    "category": "Characters",
-    "modelUrl": "/assets/models/Fieren.glb",
-    "thumbnailUrl": "/assets/thumbnails/fieren.webp",
-    "defaultScale": 1,
-    "color": "#c97a53"
-  },
-  {
     "id": "fish_bones",
     "name": "Fish Bones",
     "category": "Food",
@@ -980,6 +971,15 @@
     "color": "#c88c4a"
   },
   {
+    "id": "flamme_sit",
+    "name": "Flamme Sit",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Flamme-Sit.glb",
+    "thumbnailUrl": "/assets/thumbnails/flamme_sit.webp",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
     "id": "fox",
     "name": "Fox",
     "category": "Animals",
@@ -996,6 +996,15 @@
     "thumbnailUrl": "/assets/thumbnails/frappe.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
+  },
+  {
+    "id": "frieren",
+    "name": "Frieren",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Frieren.glb",
+    "thumbnailUrl": "/assets/thumbnails/frieren.webp",
+    "defaultScale": 1,
+    "color": "#c97a53"
   },
   {
     "id": "fries",

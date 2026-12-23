@@ -33,7 +33,7 @@ const CHARACTER_KEYWORDS = [
   'adventurer', 'woman', 'astronaut', 'character', 'business man',
   'farmer', 'king', 'medieval', 'punk', 'soldier', 'suit', 'swat',
   'witch', 'worker', 'person', 'man', 'girl', 'boy', 'knight', 'wizard',
-  'fieren', 'frieren',
+  'frieren', 'flamme',
 ];
 
 const ANIMAL_KEYWORDS = [
@@ -105,8 +105,7 @@ function formatDisplayName(baseName) {
   // Clean random suffixes like "-nIItLV9nxS" or "-AnsEmKwuu7"
   let cleaned = baseName
     .replace(/-[A-Za-z0-9]{8,}$/, ' (Alt)')
-    .replace(/\./g, ' ')
-    .replace(/_/g, ' ')
+    .replace(/[._-]+/g, ' ')
     .trim();
 
   // Keep uppercase acronyms like RPG, MPX, M21 EBR, SR1MP
