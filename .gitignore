@@ -10,10 +10,6 @@ dist-ssr/
 .env.local
 .env.*.local
 
-# Large raw 3D model binaries (keep catalog.json & README tracked)
-public/assets/models/*.glb
-public/assets/models/*.gltf
-
 # Editor & OS files
 .vscode/*
 !.vscode/extensions.json

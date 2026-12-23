@@ -22,7 +22,7 @@ Open `http://localhost:5173` in your browser.
 1. Place `.glb` files in `public/assets/models/`.
 2. Run `npm run generate:catalog` to automatically update `public/assets/catalog.json`.
 
-> **Note:** `public/assets/models/*.glb` is excluded in `.gitignore` to keep the Git repository lightweight. For production hosting with large `.glb` libraries, host models on a CDN / Cloudflare R2 and point `modelUrl` to their public URLs (or remove the ignore rule for small `.glb` files).
+> **Note:** The included `public/assets/models/*.glb` library (~88 MB across 252 models, max 5.4 MB per file) is tracked in this repository for direct static hosting on Cloudflare Pages. If your library grows very large or includes files over 25 MB, host models on a CDN / Cloudflare R2 and point `modelUrl` to their public URLs.
 
 ## Production Build
 
