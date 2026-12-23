@@ -944,6 +944,15 @@
     "color": "#c97a53"
   },
   {
+    "id": "fieren",
+    "name": "Fieren",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Fieren.glb",
+    "thumbnailUrl": "/assets/thumbnails/fieren.webp",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
     "id": "fish_bones",
     "name": "Fish Bones",
     "category": "Food",

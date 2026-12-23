@@ -33,6 +33,7 @@ const CHARACTER_KEYWORDS = [
   'adventurer', 'woman', 'astronaut', 'character', 'business man',
   'farmer', 'king', 'medieval', 'punk', 'soldier', 'suit', 'swat',
   'witch', 'worker', 'person', 'man', 'girl', 'boy', 'knight', 'wizard',
+  'fieren', 'frieren',
 ];
 
 const ANIMAL_KEYWORDS = [

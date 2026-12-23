@@ -103,10 +103,77 @@ export function applyBrush(
 
   if (minX > maxX || minZ > maxZ) return false;
 
-  // For smooth tool, read from a local snapshot so smoothing is isotropic
-  let snapshot: Float32Array | null = null;
+  // For smooth tool: precompute brush-area mean + fast 7x7 separable Gaussian blur
+  let brushMean = 0;
+  let blurred: Float32Array | null = null;
+  const boxW = maxX - minX + 1;
+  const boxH = maxZ - minZ + 1;
+
   if (tool === 'smooth') {
-    snapshot = new Float32Array(heightmap);
+    let meanSum = 0;
+    let meanWeight = 0;
+    const radiusSq = radius * radius;
+
+    for (let iz = minZ; iz <= maxZ; iz++) {
+      const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
+      const dz = vz - worldZ;
+      for (let ix = minX; ix <= maxX; ix++) {
+        const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
+        const dx = vx - worldX;
+        const dSq = dx * dx + dz * dz;
+        if (dSq >= radiusSq) continue;
+        if (signedDistanceToTray(vx, vz, trayShape) > 0.1) continue;
+        const w = 1 - Math.sqrt(dSq) / radius;
+        meanSum += heightmap[iz * GRID_SIZE + ix] * (0.25 + 0.75 * w);
+        meanWeight += 0.25 + 0.75 * w;
+      }
+    }
+    brushMean = meanWeight > 0 ? meanSum / meanWeight : 0;
+
+    // 7-tap Gaussian weights: [1, 6, 15, 20, 15, 6, 1] / 64
+    const G_WEIGHTS = [1, 6, 15, 20, 15, 6, 1];
+    const K = 3;
+    const padMinZ = Math.max(0, minZ - K);
+    const padMaxZ = Math.min(SAND_SEGMENTS, maxZ + K);
+    const padH = padMaxZ - padMinZ + 1;
+
+    // Pass 1: Horizontal blur for rows [padMinZ..padMaxZ], cols [minX..maxX]
+    const horiz = new Float32Array(boxW * padH);
+    for (let iz = padMinZ; iz <= padMaxZ; iz++) {
+      const rowOffset = iz * GRID_SIZE;
+      const outRow = (iz - padMinZ) * boxW;
+      for (let ix = minX; ix <= maxX; ix++) {
+        let s = 0;
+        let wSum = 0;
+        for (let k = -K; k <= K; k++) {
+          const nx = ix + k;
+          if (nx < 0 || nx > SAND_SEGMENTS) continue;
+          const w = G_WEIGHTS[k + K];
+          s += heightmap[rowOffset + nx] * w;
+          wSum += w;
+        }
+        horiz[outRow + (ix - minX)] = s / wSum;
+      }
+    }
+
+    // Pass 2: Vertical blur for rows [minZ..maxZ], cols [minX..maxX]
+    blurred = new Float32Array(boxW * boxH);
+    for (let iz = minZ; iz <= maxZ; iz++) {
+      const outRow = (iz - minZ) * boxW;
+      for (let ix = minX; ix <= maxX; ix++) {
+        const lx = ix - minX;
+        let s = 0;
+        let wSum = 0;
+        for (let k = -K; k <= K; k++) {
+          const nz = iz + k;
+          if (nz < padMinZ || nz > padMaxZ) continue;
+          const w = G_WEIGHTS[k + K];
+          s += horiz[(nz - padMinZ) * boxW + lx] * w;
+          wSum += w;
+        }
+        blurred[outRow + lx] = s / wSum;
+      }
+    }
   }
 
   let modified = false;
@@ -141,22 +208,12 @@ export function applyBrush(
         next = current + falloff * deltaScale * edgeFactor;
       } else if (tool === 'dig') {
         next = current - falloff * deltaScale * edgeFactor;
-      } else if (tool === 'smooth' && snapshot) {
-        let sum = 0;
-        let count = 0;
-        for (let oz = -1; oz <= 1; oz++) {
-          const nz = iz + oz;
-          if (nz < 0 || nz > SAND_SEGMENTS) continue;
-          for (let ox = -1; ox <= 1; ox++) {
-            const nx = ix + ox;
-            if (nx < 0 || nx > SAND_SEGMENTS) continue;
-            sum += snapshot[nz * GRID_SIZE + nx];
-            count++;
-          }
-        }
-        const avg = sum / count;
-        const blend = Math.min(0.65, falloff * strength * 0.45);
-        next = current + (avg - current) * blend;
+      } else if (tool === 'smooth' && blurred) {
+        const localBlur = blurred[(iz - minZ) * boxW + (ix - minX)];
+        // Blend wide Gaussian smoothing with gentle palm-leveling toward brushMean
+        const targetHeight = localBlur * 0.62 + brushMean * 0.38;
+        const blend = Math.min(0.85, falloff * (0.24 + strength * 0.6));
+        next = current + (targetHeight - current) * blend;
       }
 
       // Keep wall-tucked border vertices safely below the wooden rim top (+0.90)
