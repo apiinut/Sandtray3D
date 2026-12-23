@@ -31,6 +31,7 @@ export interface CatalogItem {
   name: string;
   category: string;
   modelUrl: string | null;
+  thumbnailUrl?: string | null;
   defaultScale: number;
   color: string;
 }

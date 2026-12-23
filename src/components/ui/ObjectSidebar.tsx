@@ -58,6 +58,7 @@ export function ObjectSidebar({ catalog, onQuickPlace }: ObjectSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(catalog.map((c) => c.category)));
@@ -174,6 +175,7 @@ export function ObjectSidebar({ catalog, onQuickPlace }: ObjectSidebarProps) {
               ) : (
                 filteredItems.map((item) => {
                   const Icon = ICON_MAP[item.id] ?? CATEGORY_ICON_MAP[item.category] ?? Box;
+                  const showThumb = Boolean(item.thumbnailUrl && !failedThumbs[item.id]);
                   return (
                     <button
                       key={item.id}
@@ -181,20 +183,30 @@ export function ObjectSidebar({ catalog, onQuickPlace }: ObjectSidebarProps) {
                       draggable
                       onDragStart={(e) => handleDragStart(e, item.id)}
                       onClick={() => onQuickPlace(item.id)}
-                      className="group relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-stone-50/80 px-2 py-2.5 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
+                      className="group relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-stone-50/80 px-2 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
                     >
-                      {item.modelUrl && (
-                        <span className="absolute top-1.5 right-1.5 rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold text-amber-800">
-                          GLB
-                        </span>
+                      {showThumb ? (
+                        <div className="flex h-14 w-14 items-center justify-center">
+                          <img
+                            src={item.thumbnailUrl!}
+                            alt={item.name}
+                            loading="lazy"
+                            draggable={false}
+                            onError={() =>
+                              setFailedThumbs((prev) => ({ ...prev, [item.id]: true }))
+                            }
+                            className="h-14 w-14 select-none object-contain drop-shadow-sm transition-transform duration-150 group-hover:scale-110"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm transition-transform group-hover:scale-105"
+                          style={{ backgroundColor: item.color }}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </div>
                       )}
-                      <div
-                        className="flex h-8 w-8 items-center justify-center rounded-lg text-white shadow-sm transition-transform group-hover:scale-105"
-                        style={{ backgroundColor: item.color }}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <span className="text-xs font-medium text-stone-700 group-hover:text-stone-900">
+                      <span className="line-clamp-2 text-[11px] font-medium leading-tight text-stone-700 group-hover:text-stone-900">
                         {item.name}
                       </span>
                     </button>

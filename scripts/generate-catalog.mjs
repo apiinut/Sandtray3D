@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const MODELS_DIR = path.resolve('public/assets/models');
+const THUMBS_DIR = path.resolve('public/assets/thumbnails');
 const OUTPUT_PATH = path.resolve('public/assets/catalog.json');
 
 // Starter procedural miniatures kept when no matching .glb exists
@@ -87,7 +88,9 @@ function classifyModel(baseName) {
   if (lower.includes('egg cup')) return 'Food';
 
   if (WEAPON_KEYWORDS.some((k) => lower === k || lower.includes(k))) return 'Weapons';
-  if (CHARACTER_KEYWORDS.some((k) => lower.includes(k))) return 'Characters';
+  if (CHARACTER_KEYWORDS.some((k) => lower === k || new RegExp(`\\b${k}\\b`).test(lower))) {
+    return 'Characters';
+  }
   if (ITEM_KEYWORDS.some((k) => lower.includes(k))) return 'Items';
   if (ANIMAL_KEYWORDS.some((k) => lower === k || new RegExp(`\\b${k}\\b`).test(lower) || lower.startsWith(k))) {
     return 'Animals';
@@ -157,11 +160,17 @@ for (const fileName of files) {
   // Slightly smaller default scale for food/small items, standard for animals/characters
   const defaultScale = category === 'Food' || category === 'Weapons' ? 0.85 : 1.0;
 
+  const thumbFile = path.join(THUMBS_DIR, `${id}.webp`);
+  const thumbnailUrl = fs.existsSync(thumbFile)
+    ? `/assets/thumbnails/${encodeURIComponent(id)}.webp`
+    : null;
+
   catalog.push({
     id,
     name,
     category,
     modelUrl: `/assets/models/${encodeURIComponent(fileName)}`,
+    thumbnailUrl,
     defaultScale,
     color,
   });

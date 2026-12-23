@@ -84,6 +84,7 @@
     "name": "Adventurer",
     "category": "Characters",
     "modelUrl": "/assets/models/Adventurer.glb",
+    "thumbnailUrl": "/assets/thumbnails/adventurer.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -92,6 +93,7 @@
     "name": "Alpaca",
     "category": "Animals",
     "modelUrl": "/assets/models/Alpaca.glb",
+    "thumbnailUrl": "/assets/thumbnails/alpaca.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -100,6 +102,7 @@
     "name": "Animated Woman (Alt)",
     "category": "Characters",
     "modelUrl": "/assets/models/Animated%20Woman-nIItLV9nxS.glb",
+    "thumbnailUrl": "/assets/thumbnails/animated_woman_niitlv9nxs.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -108,6 +111,7 @@
     "name": "Animated Woman",
     "category": "Characters",
     "modelUrl": "/assets/models/Animated%20Woman.glb",
+    "thumbnailUrl": "/assets/thumbnails/animated_woman.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -116,6 +120,7 @@
     "name": "Ant",
     "category": "Animals",
     "modelUrl": "/assets/models/Ant.glb",
+    "thumbnailUrl": "/assets/thumbnails/ant.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -124,6 +129,7 @@
     "name": "Anteater",
     "category": "Animals",
     "modelUrl": "/assets/models/Anteater.glb",
+    "thumbnailUrl": "/assets/thumbnails/anteater.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -132,6 +138,7 @@
     "name": "Antelope",
     "category": "Animals",
     "modelUrl": "/assets/models/Antelope.glb",
+    "thumbnailUrl": "/assets/thumbnails/antelope.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -140,6 +147,7 @@
     "name": "Apple Half",
     "category": "Food",
     "modelUrl": "/assets/models/Apple%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/apple_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -148,6 +156,7 @@
     "name": "Apple",
     "category": "Food",
     "modelUrl": "/assets/models/Apple.glb",
+    "thumbnailUrl": "/assets/thumbnails/apple.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -156,6 +165,7 @@
     "name": "Arabian Wildcat",
     "category": "Animals",
     "modelUrl": "/assets/models/Arabian%20wildcat.glb",
+    "thumbnailUrl": "/assets/thumbnails/arabian_wildcat.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -164,6 +174,7 @@
     "name": "Astronaut",
     "category": "Characters",
     "modelUrl": "/assets/models/Astronaut.glb",
+    "thumbnailUrl": "/assets/thumbnails/astronaut.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -172,6 +183,7 @@
     "name": "Avocado Half",
     "category": "Food",
     "modelUrl": "/assets/models/Avocado%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/avocado_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -180,6 +192,7 @@
     "name": "Baboon",
     "category": "Animals",
     "modelUrl": "/assets/models/Baboon.glb",
+    "thumbnailUrl": "/assets/thumbnails/baboon.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -188,6 +201,7 @@
     "name": "Bacon",
     "category": "Food",
     "modelUrl": "/assets/models/Bacon.glb",
+    "thumbnailUrl": "/assets/thumbnails/bacon.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -196,6 +210,7 @@
     "name": "Badger",
     "category": "Animals",
     "modelUrl": "/assets/models/Badger.glb",
+    "thumbnailUrl": "/assets/thumbnails/badger.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -204,6 +219,7 @@
     "name": "Bag Flat",
     "category": "Items",
     "modelUrl": "/assets/models/Bag%20Flat.glb",
+    "thumbnailUrl": "/assets/thumbnails/bag_flat.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -212,6 +228,7 @@
     "name": "Bag",
     "category": "Items",
     "modelUrl": "/assets/models/Bag.glb",
+    "thumbnailUrl": "/assets/thumbnails/bag.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -220,6 +237,7 @@
     "name": "Banana",
     "category": "Food",
     "modelUrl": "/assets/models/Banana.glb",
+    "thumbnailUrl": "/assets/thumbnails/banana.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -228,6 +246,7 @@
     "name": "Barrel",
     "category": "Items",
     "modelUrl": "/assets/models/Barrel.glb",
+    "thumbnailUrl": "/assets/thumbnails/barrel.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -236,6 +255,7 @@
     "name": "Beach Character",
     "category": "Characters",
     "modelUrl": "/assets/models/Beach%20Character.glb",
+    "thumbnailUrl": "/assets/thumbnails/beach_character.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -244,6 +264,7 @@
     "name": "Bear",
     "category": "Animals",
     "modelUrl": "/assets/models/Bear.glb",
+    "thumbnailUrl": "/assets/thumbnails/bear.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -252,6 +273,7 @@
     "name": "Bee",
     "category": "Animals",
     "modelUrl": "/assets/models/Bee.glb",
+    "thumbnailUrl": "/assets/thumbnails/bee.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -260,6 +282,7 @@
     "name": "Beet",
     "category": "Animals",
     "modelUrl": "/assets/models/Beet.glb",
+    "thumbnailUrl": "/assets/thumbnails/beet.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -268,6 +291,7 @@
     "name": "Bird",
     "category": "Animals",
     "modelUrl": "/assets/models/Bird.glb",
+    "thumbnailUrl": "/assets/thumbnails/bird.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -276,6 +300,7 @@
     "name": "Bottle Ketchup",
     "category": "Food",
     "modelUrl": "/assets/models/Bottle%20Ketchup.glb",
+    "thumbnailUrl": "/assets/thumbnails/bottle_ketchup.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -284,6 +309,7 @@
     "name": "Bottle Musterd",
     "category": "Food",
     "modelUrl": "/assets/models/Bottle%20Musterd.glb",
+    "thumbnailUrl": "/assets/thumbnails/bottle_musterd.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -292,6 +318,7 @@
     "name": "Bowl Broth",
     "category": "Food",
     "modelUrl": "/assets/models/Bowl%20Broth.glb",
+    "thumbnailUrl": "/assets/thumbnails/bowl_broth.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -300,6 +327,7 @@
     "name": "Bowl Cereal",
     "category": "Food",
     "modelUrl": "/assets/models/Bowl%20Cereal.glb",
+    "thumbnailUrl": "/assets/thumbnails/bowl_cereal.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -308,6 +336,7 @@
     "name": "Bowl Soup",
     "category": "Food",
     "modelUrl": "/assets/models/Bowl%20Soup.glb",
+    "thumbnailUrl": "/assets/thumbnails/bowl_soup.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -316,6 +345,7 @@
     "name": "Bread",
     "category": "Food",
     "modelUrl": "/assets/models/Bread.glb",
+    "thumbnailUrl": "/assets/thumbnails/bread.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -324,6 +354,7 @@
     "name": "Broccoli",
     "category": "Food",
     "modelUrl": "/assets/models/Broccoli.glb",
+    "thumbnailUrl": "/assets/thumbnails/broccoli.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -332,6 +363,7 @@
     "name": "Buffalo Sunrise",
     "category": "Animals",
     "modelUrl": "/assets/models/BUFFALO.SUNRISE.glb",
+    "thumbnailUrl": "/assets/thumbnails/buffalo_sunrise.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -340,6 +372,7 @@
     "name": "Bull",
     "category": "Animals",
     "modelUrl": "/assets/models/Bull.glb",
+    "thumbnailUrl": "/assets/thumbnails/bull.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -348,6 +381,7 @@
     "name": "Burger Cheese",
     "category": "Food",
     "modelUrl": "/assets/models/Burger%20Cheese.glb",
+    "thumbnailUrl": "/assets/thumbnails/burger_cheese.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -356,6 +390,7 @@
     "name": "Burger",
     "category": "Food",
     "modelUrl": "/assets/models/Burger.glb",
+    "thumbnailUrl": "/assets/thumbnails/burger.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -364,6 +399,7 @@
     "name": "Business Man",
     "category": "Characters",
     "modelUrl": "/assets/models/Business%20Man.glb",
+    "thumbnailUrl": "/assets/thumbnails/business_man.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -372,6 +408,7 @@
     "name": "Butterfly",
     "category": "Animals",
     "modelUrl": "/assets/models/Butterfly.glb",
+    "thumbnailUrl": "/assets/thumbnails/butterfly.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -380,6 +417,7 @@
     "name": "Cabbage",
     "category": "Items",
     "modelUrl": "/assets/models/Cabbage.glb",
+    "thumbnailUrl": "/assets/thumbnails/cabbage.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -388,6 +426,7 @@
     "name": "Cake Birthday",
     "category": "Food",
     "modelUrl": "/assets/models/Cake%20Birthday.glb",
+    "thumbnailUrl": "/assets/thumbnails/cake_birthday.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -396,6 +435,7 @@
     "name": "Cake Slicer",
     "category": "Items",
     "modelUrl": "/assets/models/Cake%20Slicer.glb",
+    "thumbnailUrl": "/assets/thumbnails/cake_slicer.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -404,6 +444,7 @@
     "name": "Cake",
     "category": "Food",
     "modelUrl": "/assets/models/Cake.glb",
+    "thumbnailUrl": "/assets/thumbnails/cake.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -412,6 +453,7 @@
     "name": "Can Open",
     "category": "Items",
     "modelUrl": "/assets/models/Can%20Open.glb",
+    "thumbnailUrl": "/assets/thumbnails/can_open.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -420,6 +462,7 @@
     "name": "Can Small",
     "category": "Items",
     "modelUrl": "/assets/models/Can%20Small.glb",
+    "thumbnailUrl": "/assets/thumbnails/can_small.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -428,6 +471,7 @@
     "name": "Can",
     "category": "Items",
     "modelUrl": "/assets/models/Can.glb",
+    "thumbnailUrl": "/assets/thumbnails/can.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -436,6 +480,7 @@
     "name": "Candy Bar Wrapper",
     "category": "Food",
     "modelUrl": "/assets/models/Candy%20Bar%20Wrapper.glb",
+    "thumbnailUrl": "/assets/thumbnails/candy_bar_wrapper.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -444,6 +489,7 @@
     "name": "Capsicum",
     "category": "Food",
     "modelUrl": "/assets/models/Capsicum.glb",
+    "thumbnailUrl": "/assets/thumbnails/capsicum.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -452,6 +498,7 @@
     "name": "Capybara",
     "category": "Animals",
     "modelUrl": "/assets/models/Capybara.glb",
+    "thumbnailUrl": "/assets/thumbnails/capybara.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -460,6 +507,7 @@
     "name": "Carrot",
     "category": "Food",
     "modelUrl": "/assets/models/Carrot.glb",
+    "thumbnailUrl": "/assets/thumbnails/carrot.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -468,6 +516,7 @@
     "name": "Carton Small",
     "category": "Items",
     "modelUrl": "/assets/models/Carton%20Small.glb",
+    "thumbnailUrl": "/assets/thumbnails/carton_small.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -476,6 +525,7 @@
     "name": "Carton",
     "category": "Items",
     "modelUrl": "/assets/models/Carton.glb",
+    "thumbnailUrl": "/assets/thumbnails/carton.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -484,6 +534,7 @@
     "name": "Casual Character",
     "category": "Characters",
     "modelUrl": "/assets/models/Casual%20Character.glb",
+    "thumbnailUrl": "/assets/thumbnails/casual_character.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -492,6 +543,7 @@
     "name": "Cat",
     "category": "Animals",
     "modelUrl": "/assets/models/Cat.glb",
+    "thumbnailUrl": "/assets/thumbnails/cat.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -500,6 +552,7 @@
     "name": "Cauliflower",
     "category": "Food",
     "modelUrl": "/assets/models/Cauliflower.glb",
+    "thumbnailUrl": "/assets/thumbnails/cauliflower.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -508,6 +561,7 @@
     "name": "Cheese Cut",
     "category": "Food",
     "modelUrl": "/assets/models/Cheese%20Cut.glb",
+    "thumbnailUrl": "/assets/thumbnails/cheese_cut.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -516,6 +570,7 @@
     "name": "Cheese Slicer",
     "category": "Items",
     "modelUrl": "/assets/models/Cheese%20Slicer.glb",
+    "thumbnailUrl": "/assets/thumbnails/cheese_slicer.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -524,6 +579,7 @@
     "name": "Cherries",
     "category": "Food",
     "modelUrl": "/assets/models/Cherries.glb",
+    "thumbnailUrl": "/assets/thumbnails/cherries.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -532,6 +588,7 @@
     "name": "Chicken",
     "category": "Animals",
     "modelUrl": "/assets/models/Chicken.glb",
+    "thumbnailUrl": "/assets/thumbnails/chicken.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -540,6 +597,7 @@
     "name": "Chinese",
     "category": "Food",
     "modelUrl": "/assets/models/Chinese.glb",
+    "thumbnailUrl": "/assets/thumbnails/chinese.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -548,6 +606,7 @@
     "name": "Chocolate Wrapper",
     "category": "Food",
     "modelUrl": "/assets/models/Chocolate%20Wrapper.glb",
+    "thumbnailUrl": "/assets/thumbnails/chocolate_wrapper.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -556,6 +615,7 @@
     "name": "Chocolate",
     "category": "Food",
     "modelUrl": "/assets/models/Chocolate.glb",
+    "thumbnailUrl": "/assets/thumbnails/chocolate.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -564,6 +624,7 @@
     "name": "Chopstick Fancy",
     "category": "Items",
     "modelUrl": "/assets/models/Chopstick%20Fancy.glb",
+    "thumbnailUrl": "/assets/thumbnails/chopstick_fancy.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -572,6 +633,7 @@
     "name": "Cocktail",
     "category": "Food",
     "modelUrl": "/assets/models/Cocktail.glb",
+    "thumbnailUrl": "/assets/thumbnails/cocktail.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -580,6 +642,7 @@
     "name": "Coconut Half",
     "category": "Food",
     "modelUrl": "/assets/models/Coconut%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/coconut_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -588,6 +651,7 @@
     "name": "Cookie Chocolate",
     "category": "Food",
     "modelUrl": "/assets/models/Cookie%20Chocolate.glb",
+    "thumbnailUrl": "/assets/thumbnails/cookie_chocolate.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -596,54 +660,61 @@
     "name": "Cookie",
     "category": "Food",
     "modelUrl": "/assets/models/Cookie.glb",
+    "thumbnailUrl": "/assets/thumbnails/cookie.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
   {
     "id": "cooking_fork",
     "name": "Cooking Fork",
-    "category": "Characters",
+    "category": "Items",
     "modelUrl": "/assets/models/Cooking%20Fork.glb",
+    "thumbnailUrl": "/assets/thumbnails/cooking_fork.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#5b7fa3"
   },
   {
     "id": "cooking_knife_chopping",
     "name": "Cooking Knife Chopping",
-    "category": "Characters",
+    "category": "Items",
     "modelUrl": "/assets/models/Cooking%20Knife%20Chopping.glb",
+    "thumbnailUrl": "/assets/thumbnails/cooking_knife_chopping.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#5b7fa3"
   },
   {
     "id": "cooking_knife",
     "name": "Cooking Knife",
-    "category": "Characters",
+    "category": "Items",
     "modelUrl": "/assets/models/Cooking%20Knife.glb",
+    "thumbnailUrl": "/assets/thumbnails/cooking_knife.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#5b7fa3"
   },
   {
     "id": "cooking_spatula",
     "name": "Cooking Spatula",
-    "category": "Characters",
+    "category": "Items",
     "modelUrl": "/assets/models/Cooking%20Spatula.glb",
+    "thumbnailUrl": "/assets/thumbnails/cooking_spatula.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#5b7fa3"
   },
   {
     "id": "cooking_spoon",
     "name": "Cooking Spoon",
-    "category": "Characters",
+    "category": "Items",
     "modelUrl": "/assets/models/Cooking%20Spoon.glb",
+    "thumbnailUrl": "/assets/thumbnails/cooking_spoon.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#5b7fa3"
   },
   {
     "id": "corn_dog",
     "name": "Corn Dog",
     "category": "Animals",
     "modelUrl": "/assets/models/Corn%20Dog.glb",
+    "thumbnailUrl": "/assets/thumbnails/corn_dog.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -652,6 +723,7 @@
     "name": "Corn",
     "category": "Food",
     "modelUrl": "/assets/models/Corn.glb",
+    "thumbnailUrl": "/assets/thumbnails/corn.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -660,6 +732,7 @@
     "name": "Cow",
     "category": "Animals",
     "modelUrl": "/assets/models/Cow.glb",
+    "thumbnailUrl": "/assets/thumbnails/cow.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -668,6 +741,7 @@
     "name": "Coyote",
     "category": "Animals",
     "modelUrl": "/assets/models/Coyote.glb",
+    "thumbnailUrl": "/assets/thumbnails/coyote.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -676,6 +750,7 @@
     "name": "Crab",
     "category": "Animals",
     "modelUrl": "/assets/models/Crab.glb",
+    "thumbnailUrl": "/assets/thumbnails/crab.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -684,6 +759,7 @@
     "name": "Croissant",
     "category": "Food",
     "modelUrl": "/assets/models/Croissant.glb",
+    "thumbnailUrl": "/assets/thumbnails/croissant.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -692,6 +768,7 @@
     "name": "Cup Tea (Alt)",
     "category": "Food",
     "modelUrl": "/assets/models/Cup%20Tea-M2sVC8jbmi.glb",
+    "thumbnailUrl": "/assets/thumbnails/cup_tea_m2svc8jbmi.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -700,6 +777,7 @@
     "name": "Cup Tea",
     "category": "Food",
     "modelUrl": "/assets/models/Cup%20Tea.glb",
+    "thumbnailUrl": "/assets/thumbnails/cup_tea.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -708,6 +786,7 @@
     "name": "Cup",
     "category": "Food",
     "modelUrl": "/assets/models/Cup.glb",
+    "thumbnailUrl": "/assets/thumbnails/cup.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -716,6 +795,7 @@
     "name": "Cupcake",
     "category": "Food",
     "modelUrl": "/assets/models/Cupcake.glb",
+    "thumbnailUrl": "/assets/thumbnails/cupcake.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -724,6 +804,7 @@
     "name": "Cutting Board",
     "category": "Items",
     "modelUrl": "/assets/models/Cutting%20Board.glb",
+    "thumbnailUrl": "/assets/thumbnails/cutting_board.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -732,6 +813,7 @@
     "name": "Deer",
     "category": "Animals",
     "modelUrl": "/assets/models/Deer.glb",
+    "thumbnailUrl": "/assets/thumbnails/deer.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -740,6 +822,7 @@
     "name": "Dog",
     "category": "Animals",
     "modelUrl": "/assets/models/Dog.glb",
+    "thumbnailUrl": "/assets/thumbnails/dog.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -748,6 +831,7 @@
     "name": "Dolphin",
     "category": "Animals",
     "modelUrl": "/assets/models/Dolphin.glb",
+    "thumbnailUrl": "/assets/thumbnails/dolphin.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -756,6 +840,7 @@
     "name": "Donkey",
     "category": "Animals",
     "modelUrl": "/assets/models/Donkey.glb",
+    "thumbnailUrl": "/assets/thumbnails/donkey.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -764,6 +849,7 @@
     "name": "Donut Chocolate",
     "category": "Food",
     "modelUrl": "/assets/models/Donut%20Chocolate.glb",
+    "thumbnailUrl": "/assets/thumbnails/donut_chocolate.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -772,6 +858,7 @@
     "name": "Donut Sprinkles",
     "category": "Food",
     "modelUrl": "/assets/models/Donut%20Sprinkles.glb",
+    "thumbnailUrl": "/assets/thumbnails/donut_sprinkles.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -780,6 +867,7 @@
     "name": "Dragonfly",
     "category": "Animals",
     "modelUrl": "/assets/models/Dragonfly.glb",
+    "thumbnailUrl": "/assets/thumbnails/dragonfly.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -788,6 +876,7 @@
     "name": "Duck",
     "category": "Animals",
     "modelUrl": "/assets/models/Duck.glb",
+    "thumbnailUrl": "/assets/thumbnails/duck.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -796,6 +885,7 @@
     "name": "Egg Cooked",
     "category": "Food",
     "modelUrl": "/assets/models/Egg%20Cooked.glb",
+    "thumbnailUrl": "/assets/thumbnails/egg_cooked.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -804,6 +894,7 @@
     "name": "Egg Cup",
     "category": "Food",
     "modelUrl": "/assets/models/Egg%20Cup.glb",
+    "thumbnailUrl": "/assets/thumbnails/egg_cup.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -812,6 +903,7 @@
     "name": "Egg",
     "category": "Food",
     "modelUrl": "/assets/models/Egg.glb",
+    "thumbnailUrl": "/assets/thumbnails/egg.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -820,6 +912,7 @@
     "name": "Eggplant",
     "category": "Food",
     "modelUrl": "/assets/models/Eggplant.glb",
+    "thumbnailUrl": "/assets/thumbnails/eggplant.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -828,6 +921,7 @@
     "name": "Elephant",
     "category": "Animals",
     "modelUrl": "/assets/models/Elephant.glb",
+    "thumbnailUrl": "/assets/thumbnails/elephant.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -836,6 +930,7 @@
     "name": "Emu",
     "category": "Animals",
     "modelUrl": "/assets/models/Emu.glb",
+    "thumbnailUrl": "/assets/thumbnails/emu.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -844,6 +939,7 @@
     "name": "Farmer",
     "category": "Characters",
     "modelUrl": "/assets/models/Farmer.glb",
+    "thumbnailUrl": "/assets/thumbnails/farmer.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -852,6 +948,7 @@
     "name": "Fish Bones",
     "category": "Food",
     "modelUrl": "/assets/models/Fish%20Bones.glb",
+    "thumbnailUrl": "/assets/thumbnails/fish_bones.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -860,6 +957,7 @@
     "name": "Fish",
     "category": "Animals",
     "modelUrl": "/assets/models/Fish.glb",
+    "thumbnailUrl": "/assets/thumbnails/fish.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -868,6 +966,7 @@
     "name": "Fish2",
     "category": "Animals",
     "modelUrl": "/assets/models/Fish2.glb",
+    "thumbnailUrl": "/assets/thumbnails/fish2.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -876,6 +975,7 @@
     "name": "Fox",
     "category": "Animals",
     "modelUrl": "/assets/models/Fox.glb",
+    "thumbnailUrl": "/assets/thumbnails/fox.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -884,6 +984,7 @@
     "name": "Frappe",
     "category": "Food",
     "modelUrl": "/assets/models/Frappe.glb",
+    "thumbnailUrl": "/assets/thumbnails/frappe.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -892,6 +993,7 @@
     "name": "Fries",
     "category": "Food",
     "modelUrl": "/assets/models/Fries.glb",
+    "thumbnailUrl": "/assets/thumbnails/fries.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -900,6 +1002,7 @@
     "name": "Frog",
     "category": "Animals",
     "modelUrl": "/assets/models/Frog.glb",
+    "thumbnailUrl": "/assets/thumbnails/frog.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -908,6 +1011,7 @@
     "name": "Frying Pan",
     "category": "Items",
     "modelUrl": "/assets/models/Frying%20Pan.glb",
+    "thumbnailUrl": "/assets/thumbnails/frying_pan.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -916,6 +1020,7 @@
     "name": "Ginger Bread Cutter",
     "category": "Items",
     "modelUrl": "/assets/models/Ginger%20Bread%20Cutter.glb",
+    "thumbnailUrl": "/assets/thumbnails/ginger_bread_cutter.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -924,6 +1029,7 @@
     "name": "Ginger Bread",
     "category": "Food",
     "modelUrl": "/assets/models/Ginger%20Bread.glb",
+    "thumbnailUrl": "/assets/thumbnails/ginger_bread.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -932,6 +1038,7 @@
     "name": "Giraffe",
     "category": "Animals",
     "modelUrl": "/assets/models/Giraffe.glb",
+    "thumbnailUrl": "/assets/thumbnails/giraffe.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -940,6 +1047,7 @@
     "name": "Glass Wine",
     "category": "Food",
     "modelUrl": "/assets/models/Glass%20Wine.glb",
+    "thumbnailUrl": "/assets/thumbnails/glass_wine.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -948,6 +1056,7 @@
     "name": "Goat",
     "category": "Animals",
     "modelUrl": "/assets/models/Goat.glb",
+    "thumbnailUrl": "/assets/thumbnails/goat.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -956,6 +1065,7 @@
     "name": "Grapes",
     "category": "Food",
     "modelUrl": "/assets/models/Grapes.glb",
+    "thumbnailUrl": "/assets/thumbnails/grapes.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -964,6 +1074,7 @@
     "name": "Hamster",
     "category": "Animals",
     "modelUrl": "/assets/models/Hamster.glb",
+    "thumbnailUrl": "/assets/thumbnails/hamster.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -972,6 +1083,7 @@
     "name": "Honey",
     "category": "Food",
     "modelUrl": "/assets/models/Honey.glb",
+    "thumbnailUrl": "/assets/thumbnails/honey.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -980,6 +1092,7 @@
     "name": "Hoodie Character",
     "category": "Characters",
     "modelUrl": "/assets/models/Hoodie%20Character.glb",
+    "thumbnailUrl": "/assets/thumbnails/hoodie_character.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -988,6 +1101,7 @@
     "name": "Horse",
     "category": "Animals",
     "modelUrl": "/assets/models/Horse.glb",
+    "thumbnailUrl": "/assets/thumbnails/horse.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -996,6 +1110,7 @@
     "name": "Hot Dog",
     "category": "Animals",
     "modelUrl": "/assets/models/Hot%20Dog.glb",
+    "thumbnailUrl": "/assets/thumbnails/hot_dog.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1004,6 +1119,7 @@
     "name": "Husky",
     "category": "Animals",
     "modelUrl": "/assets/models/Husky.glb",
+    "thumbnailUrl": "/assets/thumbnails/husky.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1012,6 +1128,7 @@
     "name": "Ice Cream",
     "category": "Food",
     "modelUrl": "/assets/models/Ice%20Cream.glb",
+    "thumbnailUrl": "/assets/thumbnails/ice_cream.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1020,6 +1137,7 @@
     "name": "Jellyfish",
     "category": "Animals",
     "modelUrl": "/assets/models/Jellyfish.glb",
+    "thumbnailUrl": "/assets/thumbnails/jellyfish.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1028,6 +1146,7 @@
     "name": "Kangaroo",
     "category": "Animals",
     "modelUrl": "/assets/models/Kangaroo.glb",
+    "thumbnailUrl": "/assets/thumbnails/kangaroo.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1036,6 +1155,7 @@
     "name": "King",
     "category": "Characters",
     "modelUrl": "/assets/models/King.glb",
+    "thumbnailUrl": "/assets/thumbnails/king.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1044,6 +1164,7 @@
     "name": "Knife Block",
     "category": "Items",
     "modelUrl": "/assets/models/Knife%20Block.glb",
+    "thumbnailUrl": "/assets/thumbnails/knife_block.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1052,6 +1173,7 @@
     "name": "Koala",
     "category": "Animals",
     "modelUrl": "/assets/models/Koala.glb",
+    "thumbnailUrl": "/assets/thumbnails/koala.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1060,6 +1182,7 @@
     "name": "Leek",
     "category": "Food",
     "modelUrl": "/assets/models/Leek.glb",
+    "thumbnailUrl": "/assets/thumbnails/leek.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1068,6 +1191,7 @@
     "name": "Lemon Half",
     "category": "Food",
     "modelUrl": "/assets/models/Lemon%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/lemon_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1076,6 +1200,7 @@
     "name": "Lemon",
     "category": "Food",
     "modelUrl": "/assets/models/Lemon.glb",
+    "thumbnailUrl": "/assets/thumbnails/lemon.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1084,6 +1209,7 @@
     "name": "Lion",
     "category": "Animals",
     "modelUrl": "/assets/models/Lion.glb",
+    "thumbnailUrl": "/assets/thumbnails/lion.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1092,6 +1218,7 @@
     "name": "Lizard",
     "category": "Animals",
     "modelUrl": "/assets/models/Lizard.glb",
+    "thumbnailUrl": "/assets/thumbnails/lizard.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1100,6 +1227,7 @@
     "name": "Loaf Baguette",
     "category": "Items",
     "modelUrl": "/assets/models/Loaf%20Baguette.glb",
+    "thumbnailUrl": "/assets/thumbnails/loaf_baguette.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1108,6 +1236,7 @@
     "name": "Loaf Round",
     "category": "Food",
     "modelUrl": "/assets/models/Loaf%20Round.glb",
+    "thumbnailUrl": "/assets/thumbnails/loaf_round.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1116,6 +1245,7 @@
     "name": "Loaf",
     "category": "Food",
     "modelUrl": "/assets/models/Loaf.glb",
+    "thumbnailUrl": "/assets/thumbnails/loaf.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1124,6 +1254,7 @@
     "name": "Lollypop",
     "category": "Food",
     "modelUrl": "/assets/models/Lollypop.glb",
+    "thumbnailUrl": "/assets/thumbnails/lollypop.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1132,6 +1263,7 @@
     "name": "M21 EBR",
     "category": "Weapons",
     "modelUrl": "/assets/models/M21%20EBR.glb",
+    "thumbnailUrl": "/assets/thumbnails/m21_ebr.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1140,22 +1272,25 @@
     "name": "Macaw",
     "category": "Animals",
     "modelUrl": "/assets/models/Macaw.glb",
+    "thumbnailUrl": "/assets/thumbnails/macaw.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
   {
     "id": "manatee",
     "name": "Manatee",
-    "category": "Characters",
+    "category": "Animals",
     "modelUrl": "/assets/models/Manatee.glb",
+    "thumbnailUrl": "/assets/thumbnails/manatee.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#c88c4a"
   },
   {
     "id": "mdr",
     "name": "MDR",
     "category": "Weapons",
     "modelUrl": "/assets/models/MDR.glb",
+    "thumbnailUrl": "/assets/thumbnails/mdr.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1164,6 +1299,7 @@
     "name": "Meat Patty",
     "category": "Food",
     "modelUrl": "/assets/models/Meat%20Patty.glb",
+    "thumbnailUrl": "/assets/thumbnails/meat_patty.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1172,6 +1308,7 @@
     "name": "Meat Raw",
     "category": "Food",
     "modelUrl": "/assets/models/Meat%20Raw.glb",
+    "thumbnailUrl": "/assets/thumbnails/meat_raw.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1180,6 +1317,7 @@
     "name": "Meat Ribs",
     "category": "Food",
     "modelUrl": "/assets/models/Meat%20Ribs.glb",
+    "thumbnailUrl": "/assets/thumbnails/meat_ribs.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1188,6 +1326,7 @@
     "name": "Meat Sausage",
     "category": "Food",
     "modelUrl": "/assets/models/Meat%20Sausage.glb",
+    "thumbnailUrl": "/assets/thumbnails/meat_sausage.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1196,6 +1335,7 @@
     "name": "Meat Tenderizer",
     "category": "Items",
     "modelUrl": "/assets/models/Meat%20Tenderizer.glb",
+    "thumbnailUrl": "/assets/thumbnails/meat_tenderizer.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1204,6 +1344,7 @@
     "name": "Medieval",
     "category": "Characters",
     "modelUrl": "/assets/models/Medieval.glb",
+    "thumbnailUrl": "/assets/thumbnails/medieval.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1212,6 +1353,7 @@
     "name": "Mincemeat Pie",
     "category": "Food",
     "modelUrl": "/assets/models/Mincemeat%20Pie.glb",
+    "thumbnailUrl": "/assets/thumbnails/mincemeat_pie.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1220,6 +1362,7 @@
     "name": "MK14",
     "category": "Weapons",
     "modelUrl": "/assets/models/MK14.glb",
+    "thumbnailUrl": "/assets/thumbnails/mk14.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1228,6 +1371,7 @@
     "name": "Monkey",
     "category": "Animals",
     "modelUrl": "/assets/models/monkey.glb",
+    "thumbnailUrl": "/assets/thumbnails/monkey.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1236,6 +1380,7 @@
     "name": "Moose Antlers",
     "category": "Animals",
     "modelUrl": "/assets/models/Moose%20antlers.glb",
+    "thumbnailUrl": "/assets/thumbnails/moose_antlers.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1244,6 +1389,7 @@
     "name": "Mpa",
     "category": "Weapons",
     "modelUrl": "/assets/models/Mpa.glb",
+    "thumbnailUrl": "/assets/thumbnails/mpa.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1252,6 +1398,7 @@
     "name": "Mpsd",
     "category": "Weapons",
     "modelUrl": "/assets/models/Mpsd.glb",
+    "thumbnailUrl": "/assets/thumbnails/mpsd.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1260,6 +1407,7 @@
     "name": "MPX",
     "category": "Weapons",
     "modelUrl": "/assets/models/MPX.glb",
+    "thumbnailUrl": "/assets/thumbnails/mpx.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1268,6 +1416,7 @@
     "name": "Muffin",
     "category": "Food",
     "modelUrl": "/assets/models/Muffin.glb",
+    "thumbnailUrl": "/assets/thumbnails/muffin.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1276,6 +1425,7 @@
     "name": "Mug",
     "category": "Food",
     "modelUrl": "/assets/models/Mug.glb",
+    "thumbnailUrl": "/assets/thumbnails/mug.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1284,6 +1434,7 @@
     "name": "Mushroom Half",
     "category": "Food",
     "modelUrl": "/assets/models/Mushroom%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/mushroom_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1292,6 +1443,7 @@
     "name": "Mushroom",
     "category": "Food",
     "modelUrl": "/assets/models/Mushroom.glb",
+    "thumbnailUrl": "/assets/thumbnails/mushroom.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1300,6 +1452,7 @@
     "name": "Mussel Open",
     "category": "Food",
     "modelUrl": "/assets/models/Mussel%20Open.glb",
+    "thumbnailUrl": "/assets/thumbnails/mussel_open.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1308,6 +1461,7 @@
     "name": "Narwhal",
     "category": "Animals",
     "modelUrl": "/assets/models/Narwhal.glb",
+    "thumbnailUrl": "/assets/thumbnails/narwhal.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1316,6 +1470,7 @@
     "name": "Octopus",
     "category": "Animals",
     "modelUrl": "/assets/models/Octopus.glb",
+    "thumbnailUrl": "/assets/thumbnails/octopus.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1324,6 +1479,7 @@
     "name": "Onion Half",
     "category": "Food",
     "modelUrl": "/assets/models/Onion%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/onion_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1332,6 +1488,7 @@
     "name": "Onion",
     "category": "Food",
     "modelUrl": "/assets/models/Onion.glb",
+    "thumbnailUrl": "/assets/thumbnails/onion.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1340,6 +1497,7 @@
     "name": "Orange",
     "category": "Food",
     "modelUrl": "/assets/models/Orange.glb",
+    "thumbnailUrl": "/assets/thumbnails/orange.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1348,6 +1506,7 @@
     "name": "Ostrich",
     "category": "Animals",
     "modelUrl": "/assets/models/Ostrich.glb",
+    "thumbnailUrl": "/assets/thumbnails/ostrich.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1356,6 +1515,7 @@
     "name": "P226",
     "category": "Weapons",
     "modelUrl": "/assets/models/P226.glb",
+    "thumbnailUrl": "/assets/thumbnails/p226.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1364,6 +1524,7 @@
     "name": "P320",
     "category": "Weapons",
     "modelUrl": "/assets/models/P320.glb",
+    "thumbnailUrl": "/assets/thumbnails/p320.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1372,6 +1533,7 @@
     "name": "Pan Stew",
     "category": "Items",
     "modelUrl": "/assets/models/Pan%20Stew.glb",
+    "thumbnailUrl": "/assets/thumbnails/pan_stew.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1380,6 +1542,7 @@
     "name": "Pan",
     "category": "Items",
     "modelUrl": "/assets/models/Pan.glb",
+    "thumbnailUrl": "/assets/thumbnails/pan.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1388,6 +1551,7 @@
     "name": "Pancakes",
     "category": "Items",
     "modelUrl": "/assets/models/Pancakes.glb",
+    "thumbnailUrl": "/assets/thumbnails/pancakes.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1396,6 +1560,7 @@
     "name": "Parrot",
     "category": "Animals",
     "modelUrl": "/assets/models/Parrot.glb",
+    "thumbnailUrl": "/assets/thumbnails/parrot.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1404,6 +1569,7 @@
     "name": "Peanut Butter",
     "category": "Food",
     "modelUrl": "/assets/models/Peanut%20Butter.glb",
+    "thumbnailUrl": "/assets/thumbnails/peanut_butter.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1412,6 +1578,7 @@
     "name": "Pear Half",
     "category": "Food",
     "modelUrl": "/assets/models/Pear%20Half.glb",
+    "thumbnailUrl": "/assets/thumbnails/pear_half.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1420,6 +1587,7 @@
     "name": "Pear",
     "category": "Food",
     "modelUrl": "/assets/models/Pear.glb",
+    "thumbnailUrl": "/assets/thumbnails/pear.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1428,6 +1596,7 @@
     "name": "Penguin",
     "category": "Animals",
     "modelUrl": "/assets/models/Penguin.glb",
+    "thumbnailUrl": "/assets/thumbnails/penguin.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1436,6 +1605,7 @@
     "name": "Pepper Mill",
     "category": "Items",
     "modelUrl": "/assets/models/Pepper%20Mill.glb",
+    "thumbnailUrl": "/assets/thumbnails/pepper_mill.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1444,6 +1614,7 @@
     "name": "Pepper",
     "category": "Food",
     "modelUrl": "/assets/models/Pepper.glb",
+    "thumbnailUrl": "/assets/thumbnails/pepper.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1452,6 +1623,7 @@
     "name": "Pie",
     "category": "Food",
     "modelUrl": "/assets/models/Pie.glb",
+    "thumbnailUrl": "/assets/thumbnails/pie.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1460,6 +1632,7 @@
     "name": "Pineapple",
     "category": "Food",
     "modelUrl": "/assets/models/Pineapple.glb",
+    "thumbnailUrl": "/assets/thumbnails/pineapple.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1468,6 +1641,7 @@
     "name": "Pizza Box",
     "category": "Items",
     "modelUrl": "/assets/models/Pizza%20Box.glb",
+    "thumbnailUrl": "/assets/thumbnails/pizza_box.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1476,6 +1650,7 @@
     "name": "Pizza Cutter",
     "category": "Items",
     "modelUrl": "/assets/models/Pizza%20Cutter.glb",
+    "thumbnailUrl": "/assets/thumbnails/pizza_cutter.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1484,6 +1659,7 @@
     "name": "Pizza",
     "category": "Food",
     "modelUrl": "/assets/models/Pizza.glb",
+    "thumbnailUrl": "/assets/thumbnails/pizza.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1492,6 +1668,7 @@
     "name": "Popsicle Chocolate",
     "category": "Food",
     "modelUrl": "/assets/models/Popsicle%20Chocolate.glb",
+    "thumbnailUrl": "/assets/thumbnails/popsicle_chocolate.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1500,6 +1677,7 @@
     "name": "Popsicle",
     "category": "Food",
     "modelUrl": "/assets/models/Popsicle.glb",
+    "thumbnailUrl": "/assets/thumbnails/popsicle.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1508,6 +1686,7 @@
     "name": "Porcupine",
     "category": "Animals",
     "modelUrl": "/assets/models/Porcupine.glb",
+    "thumbnailUrl": "/assets/thumbnails/porcupine.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1516,6 +1695,7 @@
     "name": "Pot Stew",
     "category": "Items",
     "modelUrl": "/assets/models/Pot%20Stew.glb",
+    "thumbnailUrl": "/assets/thumbnails/pot_stew.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1524,6 +1704,7 @@
     "name": "Precision Rifle Chassis",
     "category": "Weapons",
     "modelUrl": "/assets/models/Precision%20Rifle%20Chassis.glb",
+    "thumbnailUrl": "/assets/thumbnails/precision_rifle_chassis.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1532,6 +1713,7 @@
     "name": "Pudding",
     "category": "Food",
     "modelUrl": "/assets/models/Pudding.glb",
+    "thumbnailUrl": "/assets/thumbnails/pudding.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1540,6 +1722,7 @@
     "name": "Pumpkin Basic",
     "category": "Food",
     "modelUrl": "/assets/models/Pumpkin%20Basic.glb",
+    "thumbnailUrl": "/assets/thumbnails/pumpkin_basic.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1548,6 +1731,7 @@
     "name": "Pumpkin",
     "category": "Food",
     "modelUrl": "/assets/models/Pumpkin.glb",
+    "thumbnailUrl": "/assets/thumbnails/pumpkin.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1556,6 +1740,7 @@
     "name": "Punk",
     "category": "Characters",
     "modelUrl": "/assets/models/Punk.glb",
+    "thumbnailUrl": "/assets/thumbnails/punk.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1564,6 +1749,7 @@
     "name": "Rabbit",
     "category": "Animals",
     "modelUrl": "/assets/models/Rabbit.glb",
+    "thumbnailUrl": "/assets/thumbnails/rabbit.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1572,6 +1758,7 @@
     "name": "Raccoon",
     "category": "Animals",
     "modelUrl": "/assets/models/Raccoon.glb",
+    "thumbnailUrl": "/assets/thumbnails/raccoon.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1580,6 +1767,7 @@
     "name": "Radish",
     "category": "Food",
     "modelUrl": "/assets/models/Radish.glb",
+    "thumbnailUrl": "/assets/thumbnails/radish.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1588,6 +1776,7 @@
     "name": "Revolver (Alt)",
     "category": "Weapons",
     "modelUrl": "/assets/models/Revolver-AnsEmKwuu7.glb",
+    "thumbnailUrl": "/assets/thumbnails/revolver_ansemkwuu7.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1596,6 +1785,7 @@
     "name": "Revolver",
     "category": "Weapons",
     "modelUrl": "/assets/models/Revolver.glb",
+    "thumbnailUrl": "/assets/thumbnails/revolver.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1604,6 +1794,7 @@
     "name": "Rhino",
     "category": "Animals",
     "modelUrl": "/assets/models/Rhino.glb",
+    "thumbnailUrl": "/assets/thumbnails/rhino.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1612,6 +1803,7 @@
     "name": "Rice Ball",
     "category": "Food",
     "modelUrl": "/assets/models/Rice%20Ball.glb",
+    "thumbnailUrl": "/assets/thumbnails/rice_ball.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1620,6 +1812,7 @@
     "name": "Rolling Pin",
     "category": "Items",
     "modelUrl": "/assets/models/Rolling%20Pin.glb",
+    "thumbnailUrl": "/assets/thumbnails/rolling_pin.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1628,6 +1821,7 @@
     "name": "RPG Launcher",
     "category": "Weapons",
     "modelUrl": "/assets/models/RPG%20Launcher.glb",
+    "thumbnailUrl": "/assets/thumbnails/rpg_launcher.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1636,22 +1830,25 @@
     "name": "Salad",
     "category": "Food",
     "modelUrl": "/assets/models/Salad.glb",
+    "thumbnailUrl": "/assets/thumbnails/salad.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
   {
     "id": "salamander",
     "name": "Salamander",
-    "category": "Characters",
+    "category": "Animals",
     "modelUrl": "/assets/models/Salamander.glb",
+    "thumbnailUrl": "/assets/thumbnails/salamander.webp",
     "defaultScale": 1,
-    "color": "#c97a53"
+    "color": "#c88c4a"
   },
   {
     "id": "sandwich",
     "name": "Sandwich",
     "category": "Food",
     "modelUrl": "/assets/models/Sandwich.glb",
+    "thumbnailUrl": "/assets/thumbnails/sandwich.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1660,6 +1857,7 @@
     "name": "Sausage",
     "category": "Food",
     "modelUrl": "/assets/models/Sausage.glb",
+    "thumbnailUrl": "/assets/thumbnails/sausage.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1668,6 +1866,7 @@
     "name": "Sci Fi Character",
     "category": "Characters",
     "modelUrl": "/assets/models/Sci%20Fi%20Character.glb",
+    "thumbnailUrl": "/assets/thumbnails/sci_fi_character.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1676,6 +1875,7 @@
     "name": "Scorpion",
     "category": "Animals",
     "modelUrl": "/assets/models/Scorpion.glb",
+    "thumbnailUrl": "/assets/thumbnails/scorpion.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1684,6 +1884,7 @@
     "name": "Seal",
     "category": "Animals",
     "modelUrl": "/assets/models/Seal.glb",
+    "thumbnailUrl": "/assets/thumbnails/seal.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1692,6 +1893,7 @@
     "name": "Shaker Salt",
     "category": "Items",
     "modelUrl": "/assets/models/Shaker%20Salt.glb",
+    "thumbnailUrl": "/assets/thumbnails/shaker_salt.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1700,6 +1902,7 @@
     "name": "Sheep",
     "category": "Animals",
     "modelUrl": "/assets/models/Sheep.glb",
+    "thumbnailUrl": "/assets/thumbnails/sheep.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1708,6 +1911,7 @@
     "name": "Shiba Inu",
     "category": "Animals",
     "modelUrl": "/assets/models/Shiba%20Inu.glb",
+    "thumbnailUrl": "/assets/thumbnails/shiba_inu.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1716,6 +1920,7 @@
     "name": "Skewer Vegetables",
     "category": "Food",
     "modelUrl": "/assets/models/Skewer%20Vegetables.glb",
+    "thumbnailUrl": "/assets/thumbnails/skewer_vegetables.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1724,6 +1929,7 @@
     "name": "Skunk",
     "category": "Animals",
     "modelUrl": "/assets/models/Skunk.glb",
+    "thumbnailUrl": "/assets/thumbnails/skunk.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1732,6 +1938,7 @@
     "name": "Sloth",
     "category": "Animals",
     "modelUrl": "/assets/models/Sloth.glb",
+    "thumbnailUrl": "/assets/thumbnails/sloth.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1740,6 +1947,7 @@
     "name": "Snake",
     "category": "Animals",
     "modelUrl": "/assets/models/Snake.glb",
+    "thumbnailUrl": "/assets/thumbnails/snake.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1748,6 +1956,7 @@
     "name": "Soda Can Crushed",
     "category": "Food",
     "modelUrl": "/assets/models/Soda%20Can%20Crushed.glb",
+    "thumbnailUrl": "/assets/thumbnails/soda_can_crushed.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1756,6 +1965,7 @@
     "name": "Soda Can",
     "category": "Food",
     "modelUrl": "/assets/models/Soda%20Can.glb",
+    "thumbnailUrl": "/assets/thumbnails/soda_can.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1764,6 +1974,7 @@
     "name": "Soda Glass",
     "category": "Food",
     "modelUrl": "/assets/models/Soda%20Glass.glb",
+    "thumbnailUrl": "/assets/thumbnails/soda_glass.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1772,6 +1983,7 @@
     "name": "Soda",
     "category": "Food",
     "modelUrl": "/assets/models/Soda.glb",
+    "thumbnailUrl": "/assets/thumbnails/soda.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1780,6 +1992,7 @@
     "name": "Soldier",
     "category": "Characters",
     "modelUrl": "/assets/models/Soldier.glb",
+    "thumbnailUrl": "/assets/thumbnails/soldier.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1788,6 +2001,7 @@
     "name": "Soy",
     "category": "Food",
     "modelUrl": "/assets/models/Soy.glb",
+    "thumbnailUrl": "/assets/thumbnails/soy.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1796,6 +2010,7 @@
     "name": "Spider",
     "category": "Animals",
     "modelUrl": "/assets/models/Spider.glb",
+    "thumbnailUrl": "/assets/thumbnails/spider.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1804,6 +2019,7 @@
     "name": "SR1MP",
     "category": "Weapons",
     "modelUrl": "/assets/models/SR1MP.glb",
+    "thumbnailUrl": "/assets/thumbnails/sr1mp.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1812,6 +2028,7 @@
     "name": "SRSA1",
     "category": "Weapons",
     "modelUrl": "/assets/models/SRSA1.glb",
+    "thumbnailUrl": "/assets/thumbnails/srsa1.webp",
     "defaultScale": 0.85,
     "color": "#64707d"
   },
@@ -1820,6 +2037,7 @@
     "name": "Stag",
     "category": "Animals",
     "modelUrl": "/assets/models/Stag.glb",
+    "thumbnailUrl": "/assets/thumbnails/stag.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1828,6 +2046,7 @@
     "name": "Starfish",
     "category": "Animals",
     "modelUrl": "/assets/models/Starfish.glb",
+    "thumbnailUrl": "/assets/thumbnails/starfish.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1836,6 +2055,7 @@
     "name": "Steamer",
     "category": "Items",
     "modelUrl": "/assets/models/Steamer.glb",
+    "thumbnailUrl": "/assets/thumbnails/steamer.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1844,6 +2064,7 @@
     "name": "Strawberry",
     "category": "Food",
     "modelUrl": "/assets/models/Strawberry.glb",
+    "thumbnailUrl": "/assets/thumbnails/strawberry.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1852,6 +2073,7 @@
     "name": "Styrofoam Dinner",
     "category": "Items",
     "modelUrl": "/assets/models/Styrofoam%20Dinner.glb",
+    "thumbnailUrl": "/assets/thumbnails/styrofoam_dinner.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1860,6 +2082,7 @@
     "name": "Styrofoam",
     "category": "Items",
     "modelUrl": "/assets/models/Styrofoam.glb",
+    "thumbnailUrl": "/assets/thumbnails/styrofoam.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1868,6 +2091,7 @@
     "name": "Sub",
     "category": "Food",
     "modelUrl": "/assets/models/Sub.glb",
+    "thumbnailUrl": "/assets/thumbnails/sub.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1876,6 +2100,7 @@
     "name": "Suit",
     "category": "Characters",
     "modelUrl": "/assets/models/Suit.glb",
+    "thumbnailUrl": "/assets/thumbnails/suit.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1884,6 +2109,7 @@
     "name": "Sundae",
     "category": "Food",
     "modelUrl": "/assets/models/Sundae.glb",
+    "thumbnailUrl": "/assets/thumbnails/sundae.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1892,6 +2118,7 @@
     "name": "Sushi Egg",
     "category": "Food",
     "modelUrl": "/assets/models/Sushi%20Egg.glb",
+    "thumbnailUrl": "/assets/thumbnails/sushi_egg.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1900,6 +2127,7 @@
     "name": "Sushi Salmon",
     "category": "Food",
     "modelUrl": "/assets/models/Sushi%20Salmon.glb",
+    "thumbnailUrl": "/assets/thumbnails/sushi_salmon.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1908,6 +2136,7 @@
     "name": "Swat",
     "category": "Characters",
     "modelUrl": "/assets/models/Swat.glb",
+    "thumbnailUrl": "/assets/thumbnails/swat.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -1916,6 +2145,7 @@
     "name": "Taco",
     "category": "Food",
     "modelUrl": "/assets/models/Taco.glb",
+    "thumbnailUrl": "/assets/thumbnails/taco.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1924,6 +2154,7 @@
     "name": "Tiger",
     "category": "Animals",
     "modelUrl": "/assets/models/Tiger.glb",
+    "thumbnailUrl": "/assets/thumbnails/tiger.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1932,6 +2163,7 @@
     "name": "Tomato Slice",
     "category": "Food",
     "modelUrl": "/assets/models/Tomato%20Slice.glb",
+    "thumbnailUrl": "/assets/thumbnails/tomato_slice.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1940,6 +2172,7 @@
     "name": "Tomato",
     "category": "Food",
     "modelUrl": "/assets/models/Tomato.glb",
+    "thumbnailUrl": "/assets/thumbnails/tomato.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -1948,6 +2181,7 @@
     "name": "Turkey Vulture",
     "category": "Animals",
     "modelUrl": "/assets/models/Turkey%20vulture.glb",
+    "thumbnailUrl": "/assets/thumbnails/turkey_vulture.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1956,6 +2190,7 @@
     "name": "Turkey",
     "category": "Animals",
     "modelUrl": "/assets/models/Turkey.glb",
+    "thumbnailUrl": "/assets/thumbnails/turkey.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1964,6 +2199,7 @@
     "name": "Turtle",
     "category": "Animals",
     "modelUrl": "/assets/models/Turtle.glb",
+    "thumbnailUrl": "/assets/thumbnails/turtle.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -1972,6 +2208,7 @@
     "name": "Utensil Fork",
     "category": "Items",
     "modelUrl": "/assets/models/Utensil%20Fork.glb",
+    "thumbnailUrl": "/assets/thumbnails/utensil_fork.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1980,6 +2217,7 @@
     "name": "Utensil Knife",
     "category": "Items",
     "modelUrl": "/assets/models/Utensil%20Knife.glb",
+    "thumbnailUrl": "/assets/thumbnails/utensil_knife.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1988,6 +2226,7 @@
     "name": "Utensil Spoon",
     "category": "Items",
     "modelUrl": "/assets/models/Utensil%20Spoon.glb",
+    "thumbnailUrl": "/assets/thumbnails/utensil_spoon.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -1996,6 +2235,7 @@
     "name": "Waffle",
     "category": "Food",
     "modelUrl": "/assets/models/Waffle.glb",
+    "thumbnailUrl": "/assets/thumbnails/waffle.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -2004,6 +2244,7 @@
     "name": "Walrus",
     "category": "Animals",
     "modelUrl": "/assets/models/Walrus.glb",
+    "thumbnailUrl": "/assets/thumbnails/walrus.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -2012,6 +2253,7 @@
     "name": "Watermelon",
     "category": "Food",
     "modelUrl": "/assets/models/Watermelon.glb",
+    "thumbnailUrl": "/assets/thumbnails/watermelon.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -2020,6 +2262,7 @@
     "name": "Whale",
     "category": "Animals",
     "modelUrl": "/assets/models/Whale.glb",
+    "thumbnailUrl": "/assets/thumbnails/whale.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -2028,6 +2271,7 @@
     "name": "Whipped Cream",
     "category": "Food",
     "modelUrl": "/assets/models/Whipped%20Cream.glb",
+    "thumbnailUrl": "/assets/thumbnails/whipped_cream.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -2036,6 +2280,7 @@
     "name": "Whisk",
     "category": "Items",
     "modelUrl": "/assets/models/Whisk.glb",
+    "thumbnailUrl": "/assets/thumbnails/whisk.webp",
     "defaultScale": 1,
     "color": "#5b7fa3"
   },
@@ -2044,6 +2289,7 @@
     "name": "White Horse",
     "category": "Animals",
     "modelUrl": "/assets/models/White%20Horse.glb",
+    "thumbnailUrl": "/assets/thumbnails/white_horse.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -2052,6 +2298,7 @@
     "name": "Whole Ham",
     "category": "Food",
     "modelUrl": "/assets/models/Whole%20Ham.glb",
+    "thumbnailUrl": "/assets/thumbnails/whole_ham.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -2060,6 +2307,7 @@
     "name": "Wine Red",
     "category": "Food",
     "modelUrl": "/assets/models/Wine%20Red.glb",
+    "thumbnailUrl": "/assets/thumbnails/wine_red.webp",
     "defaultScale": 0.85,
     "color": "#cf6a4c"
   },
@@ -2068,6 +2316,7 @@
     "name": "Witch",
     "category": "Characters",
     "modelUrl": "/assets/models/Witch.glb",
+    "thumbnailUrl": "/assets/thumbnails/witch.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -2076,6 +2325,7 @@
     "name": "Wolf",
     "category": "Animals",
     "modelUrl": "/assets/models/Wolf.glb",
+    "thumbnailUrl": "/assets/thumbnails/wolf.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   },
@@ -2084,6 +2334,7 @@
     "name": "Worker",
     "category": "Characters",
     "modelUrl": "/assets/models/Worker.glb",
+    "thumbnailUrl": "/assets/thumbnails/worker.webp",
     "defaultScale": 1,
     "color": "#c97a53"
   },
@@ -2092,6 +2343,7 @@
     "name": "Zebra",
     "category": "Animals",
     "modelUrl": "/assets/models/Zebra.glb",
+    "thumbnailUrl": "/assets/thumbnails/zebra.webp",
     "defaultScale": 1,
     "color": "#c88c4a"
   }
