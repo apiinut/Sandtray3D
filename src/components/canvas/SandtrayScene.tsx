@@ -1,0 +1,361 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { PLACEMENT_MARGIN, TRAY_FLOOR_Y } from '../../constants/sandtray';
+import { CAMERA_PRESETS } from '../../data/catalog';
+import type {
+  BrushSettings,
+  CameraPreset,
+  CatalogItem,
+  InteractionMode,
+  PlacedObject,
+  SandThemeId,
+} from '../../types/sandtray';
+import { clampToTray } from '../../utils/heightmap';
+import { WoodenTray } from './WoodenTray';
+import { WaterPlane } from './WaterPlane';
+import { SandMesh } from './SandMesh';
+import { PlacedObjectItem } from './PlacedObjectItem';
+
+export interface SceneBridge {
+  projectClientToSand: (clientX: number, clientY: number) => { x: number; z: number } | null;
+  captureSnapshot: () => string | null;
+}
+
+interface SandtraySceneProps {
+  heightmapRef: React.MutableRefObject<Float32Array>;
+  terrainVersion: number;
+  sandTheme: SandThemeId;
+  cameraPreset: CameraPreset;
+  cameraRequestNonce: number;
+  mode: InteractionMode;
+  brush: BrushSettings;
+  catalog: CatalogItem[];
+  objects: PlacedObject[];
+  selectedId: string | null;
+  onTerrainChanged: () => void;
+  onSelectObject: (id: string | null) => void;
+  onMoveObject: (id: string, x: number, z: number) => void;
+  onDropCatalogItem: (catalogId: string, x: number, z: number) => void;
+  sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
+}
+
+interface InnerSceneProps {
+  heightmapRef: React.MutableRefObject<Float32Array>;
+  terrainVersion: number;
+  sandTheme: SandThemeId;
+  cameraPreset: CameraPreset;
+  cameraRequestNonce: number;
+  mode: InteractionMode;
+  brush: BrushSettings;
+  catalog: CatalogItem[];
+  objects: PlacedObject[];
+  selectedId: string | null;
+  onTerrainChanged: () => void;
+  onSelectObject: (id: string | null) => void;
+  onMoveObject: (id: string, x: number, z: number) => void;
+  sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
+}
+
+function InnerScene({
+  heightmapRef,
+  terrainVersion,
+  sandTheme,
+  cameraPreset,
+  cameraRequestNonce,
+  mode,
+  brush,
+  catalog,
+  objects,
+  selectedId,
+  onTerrainChanged,
+  onSelectObject,
+  onMoveObject,
+  sceneBridgeRef,
+}: InnerSceneProps) {
+  const { camera, gl, scene } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const sandMeshRef = useRef<THREE.Mesh | null>(null);
+  const [isSculpting, setIsSculpting] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const groundPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+
+  // Smooth camera transition target
+  const transitionRef = useRef<{
+    active: boolean;
+    pos: THREE.Vector3;
+    target: THREE.Vector3;
+  }>({
+    active: false,
+    pos: new THREE.Vector3(...CAMERA_PRESETS.perspective.position),
+    target: new THREE.Vector3(...CAMERA_PRESETS.perspective.target),
+  });
+
+  useEffect(() => {
+    if (cameraRequestNonce === 0) return;
+    const preset = CAMERA_PRESETS[cameraPreset];
+    transitionRef.current = {
+      active: true,
+      pos: new THREE.Vector3(...preset.position),
+      target: new THREE.Vector3(...preset.target),
+    };
+  }, [cameraPreset, cameraRequestNonce]);
+
+  useFrame((_, delta) => {
+    if (!transitionRef.current.active || !controlsRef.current) return;
+    const step = 1 - Math.exp(-6.5 * Math.min(delta, 0.1));
+    camera.position.lerp(transitionRef.current.pos, step);
+    controlsRef.current.target.lerp(transitionRef.current.target, step);
+    controlsRef.current.update();
+
+    const posDist = camera.position.distanceTo(transitionRef.current.pos);
+    const tgtDist = controlsRef.current.target.distanceTo(transitionRef.current.target);
+    if (posDist < 0.02 && tgtDist < 0.02) {
+      camera.position.copy(transitionRef.current.pos);
+      controlsRef.current.target.copy(transitionRef.current.target);
+      controlsRef.current.update();
+      transitionRef.current.active = false;
+    }
+  });
+
+  const catalogMap = useMemo(() => {
+    const map = new Map<string, CatalogItem>();
+    for (const item of catalog) map.set(item.id, item);
+    return map;
+  }, [catalog]);
+
+  const projectClientToSand = useCallback(
+    (clientX: number, clientY: number): { x: number; z: number } | null => {
+      const rect = gl.domElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+
+      raycasterRef.current.setFromCamera(ndc, camera);
+
+      if (sandMeshRef.current) {
+        const hits = raycasterRef.current.intersectObject(sandMeshRef.current, false);
+        if (hits.length > 0) {
+          return clampToTray(hits[0].point.x, hits[0].point.z, PLACEMENT_MARGIN);
+        }
+      }
+
+      const fallbackPoint = new THREE.Vector3();
+      const intersected = raycasterRef.current.ray.intersectPlane(
+        groundPlaneRef.current,
+        fallbackPoint
+      );
+      if (intersected) {
+        return clampToTray(fallbackPoint.x, fallbackPoint.z, PLACEMENT_MARGIN);
+      }
+      return null;
+    },
+    [camera, gl]
+  );
+
+  const captureSnapshot = useCallback((): string | null => {
+    gl.render(scene, camera);
+    return gl.domElement.toDataURL('image/png', 1.0);
+  }, [gl, scene, camera]);
+
+  useEffect(() => {
+    sceneBridgeRef.current = { projectClientToSand, captureSnapshot };
+    return () => {
+      sceneBridgeRef.current = null;
+    };
+  }, [sceneBridgeRef, projectClientToSand, captureSnapshot]);
+
+  useEffect(() => {
+    if (!draggingId) return;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const pt = projectClientToSand(e.clientX, e.clientY);
+      if (!pt) return;
+      const clamped = clampToTray(
+        pt.x + dragOffsetRef.current.x,
+        pt.z + dragOffsetRef.current.z,
+        PLACEMENT_MARGIN
+      );
+      onMoveObject(draggingId, clamped.x, clamped.z);
+    };
+
+    const handlePointerUp = () => {
+      setDraggingId(null);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [draggingId, onMoveObject, projectClientToSand]);
+
+  const handleStartDrag = useCallback((id: string, grabOffsetX: number, grabOffsetZ: number) => {
+    dragOffsetRef.current = { x: grabOffsetX, z: grabOffsetZ };
+    setDraggingId(id);
+  }, []);
+
+  const orbitEnabled = !isSculpting && !draggingId;
+
+  return (
+    <>
+      <color attach="background" args={['#eae3d8']} />
+
+      {/* Warm, soft studio lighting */}
+      <Environment preset="sunset" environmentIntensity={0.55} />
+      <hemisphereLight args={['#fff6e8', '#c7b8a3', 0.55]} />
+      <directionalLight
+        position={[9, 14, 8]}
+        intensity={1.55}
+        color="#fff4e0"
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={1}
+        shadow-camera-far={40}
+        shadow-camera-left={-11}
+        shadow-camera-right={11}
+        shadow-camera-top={11}
+        shadow-camera-bottom={-11}
+        shadow-bias={-0.0004}
+        shadow-radius={3}
+      />
+      <directionalLight position={[-8, 7, -6]} intensity={0.35} color="#dce7f5" />
+
+      {/* Subtle ambient grounding shadow under the wooden tray */}
+      <ContactShadows
+        position={[0, TRAY_FLOOR_Y - 0.165, 0]}
+        opacity={0.34}
+        scale={24}
+        blur={2.1}
+        far={4}
+        resolution={512}
+        color="#4a3c2c"
+      />
+
+      {/* Core sandtray */}
+      <WoodenTray />
+      <WaterPlane />
+      <SandMesh
+        heightmapRef={heightmapRef}
+        terrainVersion={terrainVersion}
+        sandTheme={sandTheme}
+        mode={mode}
+        brush={brush}
+        onTerrainChanged={onTerrainChanged}
+        onSculptStateChange={setIsSculpting}
+        onBackgroundClick={() => onSelectObject(null)}
+        sandMeshRef={sandMeshRef}
+      />
+
+      {/* Placed 3D objects */}
+      {objects.map((obj) => (
+        <PlacedObjectItem
+          key={obj.id}
+          item={obj}
+          catalogItem={catalogMap.get(obj.catalogId)}
+          heightmapRef={heightmapRef}
+          terrainVersion={terrainVersion}
+          mode={mode}
+          isSelected={obj.id === selectedId}
+          onSelect={(id) => onSelectObject(id)}
+          onStartDrag={handleStartDrag}
+        />
+      ))}
+
+      <OrbitControls
+        ref={controlsRef}
+        makeDefault
+        enabled={orbitEnabled}
+        enableDamping
+        dampingFactor={0.08}
+        minDistance={4}
+        maxDistance={26}
+        maxPolarAngle={Math.PI / 2 - 0.04}
+        target={[0, 0, 0]}
+        onStart={() => {
+          // Immediately yield preset animation if user manually orbits
+          transitionRef.current.active = false;
+        }}
+      />
+    </>
+  );
+}
+
+export function SandtrayScene(props: SandtraySceneProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const catalogId = e.dataTransfer.getData('application/x-sandtray-object');
+    if (!catalogId) return;
+
+    const hit = props.sceneBridgeRef.current?.projectClientToSand(e.clientX, e.clientY);
+    if (hit) {
+      props.onDropCatalogItem(catalogId, hit.x, hit.z);
+    }
+  };
+
+  return (
+    <div
+      className={`relative w-full h-full ${
+        props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+      }`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        gl={{ preserveDrawingBuffer: true, antialias: true }}
+        camera={{ position: [0, 10.5, 11.5], fov: 40, near: 0.1, far: 120 }}
+        onPointerMissed={() => {
+          if (props.mode === 'select') {
+            props.onSelectObject(null);
+          }
+        }}
+      >
+        <InnerScene
+          heightmapRef={props.heightmapRef}
+          terrainVersion={props.terrainVersion}
+          sandTheme={props.sandTheme}
+          cameraPreset={props.cameraPreset}
+          cameraRequestNonce={props.cameraRequestNonce}
+          mode={props.mode}
+          brush={props.brush}
+          catalog={props.catalog}
+          objects={props.objects}
+          selectedId={props.selectedId}
+          onTerrainChanged={props.onTerrainChanged}
+          onSelectObject={props.onSelectObject}
+          onMoveObject={props.onMoveObject}
+          sceneBridgeRef={props.sceneBridgeRef}
+        />
+      </Canvas>
+
+      {isDragOver && (
+        <div className="pointer-events-none absolute inset-4 rounded-2xl border-2 border-dashed border-amber-600/60 bg-amber-500/5 transition-all" />
+      )}
+    </div>
+  );
+}

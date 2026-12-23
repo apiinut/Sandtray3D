@@ -1,0 +1,2098 @@
+[
+  {
+    "id": "tree",
+    "name": "Tree",
+    "category": "Nature",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#4d7c4f"
+  },
+  {
+    "id": "pine",
+    "name": "Pine",
+    "category": "Nature",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#2f6246"
+  },
+  {
+    "id": "rock",
+    "name": "Rock",
+    "category": "Nature",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "house",
+    "name": "House",
+    "category": "Structures",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#c96b4b"
+  },
+  {
+    "id": "castle",
+    "name": "Castle",
+    "category": "Structures",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#9e9589"
+  },
+  {
+    "id": "bridge",
+    "name": "Bridge",
+    "category": "Structures",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#9c6639"
+  },
+  {
+    "id": "fence",
+    "name": "Fence",
+    "category": "Structures",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#a8764a"
+  },
+  {
+    "id": "boat",
+    "name": "Boat",
+    "category": "Items",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#4f7ea8"
+  },
+  {
+    "id": "star",
+    "name": "Star",
+    "category": "Items",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#e2a93b"
+  },
+  {
+    "id": "heart",
+    "name": "Heart",
+    "category": "Items",
+    "modelUrl": null,
+    "defaultScale": 1,
+    "color": "#d65a6e"
+  },
+  {
+    "id": "adventurer",
+    "name": "Adventurer",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Adventurer.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "alpaca",
+    "name": "Alpaca",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Alpaca.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "animated_woman_niitlv9nxs",
+    "name": "Animated Woman (Alt)",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Animated%20Woman-nIItLV9nxS.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "animated_woman",
+    "name": "Animated Woman",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Animated%20Woman.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "ant",
+    "name": "Ant",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Ant.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "anteater",
+    "name": "Anteater",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Anteater.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "antelope",
+    "name": "Antelope",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Antelope.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "apple_half",
+    "name": "Apple Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Apple%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "apple",
+    "name": "Apple",
+    "category": "Food",
+    "modelUrl": "/assets/models/Apple.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "arabian_wildcat",
+    "name": "Arabian Wildcat",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Arabian%20wildcat.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "astronaut",
+    "name": "Astronaut",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Astronaut.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "avocado_half",
+    "name": "Avocado Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Avocado%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "baboon",
+    "name": "Baboon",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Baboon.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bacon",
+    "name": "Bacon",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bacon.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "badger",
+    "name": "Badger",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Badger.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bag_flat",
+    "name": "Bag Flat",
+    "category": "Items",
+    "modelUrl": "/assets/models/Bag%20Flat.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "bag",
+    "name": "Bag",
+    "category": "Items",
+    "modelUrl": "/assets/models/Bag.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "banana",
+    "name": "Banana",
+    "category": "Food",
+    "modelUrl": "/assets/models/Banana.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "barrel",
+    "name": "Barrel",
+    "category": "Items",
+    "modelUrl": "/assets/models/Barrel.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "beach_character",
+    "name": "Beach Character",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Beach%20Character.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "bear",
+    "name": "Bear",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Bear.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bee",
+    "name": "Bee",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Bee.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "beet",
+    "name": "Beet",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Beet.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bird",
+    "name": "Bird",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Bird.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bottle_ketchup",
+    "name": "Bottle Ketchup",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bottle%20Ketchup.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "bottle_musterd",
+    "name": "Bottle Musterd",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bottle%20Musterd.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "bowl_broth",
+    "name": "Bowl Broth",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bowl%20Broth.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "bowl_cereal",
+    "name": "Bowl Cereal",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bowl%20Cereal.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "bowl_soup",
+    "name": "Bowl Soup",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bowl%20Soup.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "bread",
+    "name": "Bread",
+    "category": "Food",
+    "modelUrl": "/assets/models/Bread.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "broccoli",
+    "name": "Broccoli",
+    "category": "Food",
+    "modelUrl": "/assets/models/Broccoli.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "buffalo_sunrise",
+    "name": "Buffalo Sunrise",
+    "category": "Animals",
+    "modelUrl": "/assets/models/BUFFALO.SUNRISE.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "bull",
+    "name": "Bull",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Bull.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "burger_cheese",
+    "name": "Burger Cheese",
+    "category": "Food",
+    "modelUrl": "/assets/models/Burger%20Cheese.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "burger",
+    "name": "Burger",
+    "category": "Food",
+    "modelUrl": "/assets/models/Burger.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "business_man",
+    "name": "Business Man",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Business%20Man.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "butterfly",
+    "name": "Butterfly",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Butterfly.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "cabbage",
+    "name": "Cabbage",
+    "category": "Items",
+    "modelUrl": "/assets/models/Cabbage.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "cake_birthday",
+    "name": "Cake Birthday",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cake%20Birthday.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cake_slicer",
+    "name": "Cake Slicer",
+    "category": "Items",
+    "modelUrl": "/assets/models/Cake%20Slicer.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "cake",
+    "name": "Cake",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cake.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "can_open",
+    "name": "Can Open",
+    "category": "Items",
+    "modelUrl": "/assets/models/Can%20Open.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "can_small",
+    "name": "Can Small",
+    "category": "Items",
+    "modelUrl": "/assets/models/Can%20Small.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "can",
+    "name": "Can",
+    "category": "Items",
+    "modelUrl": "/assets/models/Can.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "candy_bar_wrapper",
+    "name": "Candy Bar Wrapper",
+    "category": "Food",
+    "modelUrl": "/assets/models/Candy%20Bar%20Wrapper.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "capsicum",
+    "name": "Capsicum",
+    "category": "Food",
+    "modelUrl": "/assets/models/Capsicum.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "capybara",
+    "name": "Capybara",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Capybara.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "carrot",
+    "name": "Carrot",
+    "category": "Food",
+    "modelUrl": "/assets/models/Carrot.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "carton_small",
+    "name": "Carton Small",
+    "category": "Items",
+    "modelUrl": "/assets/models/Carton%20Small.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "carton",
+    "name": "Carton",
+    "category": "Items",
+    "modelUrl": "/assets/models/Carton.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "casual_character",
+    "name": "Casual Character",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Casual%20Character.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "cat",
+    "name": "Cat",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Cat.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "cauliflower",
+    "name": "Cauliflower",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cauliflower.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cheese_cut",
+    "name": "Cheese Cut",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cheese%20Cut.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cheese_slicer",
+    "name": "Cheese Slicer",
+    "category": "Items",
+    "modelUrl": "/assets/models/Cheese%20Slicer.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "cherries",
+    "name": "Cherries",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cherries.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "chicken",
+    "name": "Chicken",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Chicken.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "chinese",
+    "name": "Chinese",
+    "category": "Food",
+    "modelUrl": "/assets/models/Chinese.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "chocolate_wrapper",
+    "name": "Chocolate Wrapper",
+    "category": "Food",
+    "modelUrl": "/assets/models/Chocolate%20Wrapper.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "chocolate",
+    "name": "Chocolate",
+    "category": "Food",
+    "modelUrl": "/assets/models/Chocolate.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "chopstick_fancy",
+    "name": "Chopstick Fancy",
+    "category": "Items",
+    "modelUrl": "/assets/models/Chopstick%20Fancy.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "cocktail",
+    "name": "Cocktail",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cocktail.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "coconut_half",
+    "name": "Coconut Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Coconut%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cookie_chocolate",
+    "name": "Cookie Chocolate",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cookie%20Chocolate.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cookie",
+    "name": "Cookie",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cookie.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cooking_fork",
+    "name": "Cooking Fork",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Cooking%20Fork.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "cooking_knife_chopping",
+    "name": "Cooking Knife Chopping",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Cooking%20Knife%20Chopping.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "cooking_knife",
+    "name": "Cooking Knife",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Cooking%20Knife.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "cooking_spatula",
+    "name": "Cooking Spatula",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Cooking%20Spatula.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "cooking_spoon",
+    "name": "Cooking Spoon",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Cooking%20Spoon.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "corn_dog",
+    "name": "Corn Dog",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Corn%20Dog.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "corn",
+    "name": "Corn",
+    "category": "Food",
+    "modelUrl": "/assets/models/Corn.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cow",
+    "name": "Cow",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Cow.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "coyote",
+    "name": "Coyote",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Coyote.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "crab",
+    "name": "Crab",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Crab.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "croissant",
+    "name": "Croissant",
+    "category": "Food",
+    "modelUrl": "/assets/models/Croissant.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cup_tea_m2svc8jbmi",
+    "name": "Cup Tea (Alt)",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cup%20Tea-M2sVC8jbmi.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cup_tea",
+    "name": "Cup Tea",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cup%20Tea.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cup",
+    "name": "Cup",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cup.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cupcake",
+    "name": "Cupcake",
+    "category": "Food",
+    "modelUrl": "/assets/models/Cupcake.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cutting_board",
+    "name": "Cutting Board",
+    "category": "Items",
+    "modelUrl": "/assets/models/Cutting%20Board.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "deer",
+    "name": "Deer",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Deer.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "dog",
+    "name": "Dog",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Dog.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "dolphin",
+    "name": "Dolphin",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Dolphin.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "donkey",
+    "name": "Donkey",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Donkey.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "donut_chocolate",
+    "name": "Donut Chocolate",
+    "category": "Food",
+    "modelUrl": "/assets/models/Donut%20Chocolate.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "donut_sprinkles",
+    "name": "Donut Sprinkles",
+    "category": "Food",
+    "modelUrl": "/assets/models/Donut%20Sprinkles.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "dragonfly",
+    "name": "Dragonfly",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Dragonfly.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "duck",
+    "name": "Duck",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Duck.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "egg_cooked",
+    "name": "Egg Cooked",
+    "category": "Food",
+    "modelUrl": "/assets/models/Egg%20Cooked.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "egg_cup",
+    "name": "Egg Cup",
+    "category": "Food",
+    "modelUrl": "/assets/models/Egg%20Cup.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "egg",
+    "name": "Egg",
+    "category": "Food",
+    "modelUrl": "/assets/models/Egg.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "eggplant",
+    "name": "Eggplant",
+    "category": "Food",
+    "modelUrl": "/assets/models/Eggplant.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "elephant",
+    "name": "Elephant",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Elephant.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "emu",
+    "name": "Emu",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Emu.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "farmer",
+    "name": "Farmer",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Farmer.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "fish_bones",
+    "name": "Fish Bones",
+    "category": "Food",
+    "modelUrl": "/assets/models/Fish%20Bones.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "fish",
+    "name": "Fish",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Fish.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "fish2",
+    "name": "Fish2",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Fish2.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "fox",
+    "name": "Fox",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Fox.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "frappe",
+    "name": "Frappe",
+    "category": "Food",
+    "modelUrl": "/assets/models/Frappe.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "fries",
+    "name": "Fries",
+    "category": "Food",
+    "modelUrl": "/assets/models/Fries.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "frog",
+    "name": "Frog",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Frog.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "frying_pan",
+    "name": "Frying Pan",
+    "category": "Items",
+    "modelUrl": "/assets/models/Frying%20Pan.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "ginger_bread_cutter",
+    "name": "Ginger Bread Cutter",
+    "category": "Items",
+    "modelUrl": "/assets/models/Ginger%20Bread%20Cutter.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "ginger_bread",
+    "name": "Ginger Bread",
+    "category": "Food",
+    "modelUrl": "/assets/models/Ginger%20Bread.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "giraffe",
+    "name": "Giraffe",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Giraffe.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "glass_wine",
+    "name": "Glass Wine",
+    "category": "Food",
+    "modelUrl": "/assets/models/Glass%20Wine.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "goat",
+    "name": "Goat",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Goat.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "grapes",
+    "name": "Grapes",
+    "category": "Food",
+    "modelUrl": "/assets/models/Grapes.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "hamster",
+    "name": "Hamster",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Hamster.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "honey",
+    "name": "Honey",
+    "category": "Food",
+    "modelUrl": "/assets/models/Honey.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "hoodie_character",
+    "name": "Hoodie Character",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Hoodie%20Character.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "horse",
+    "name": "Horse",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Horse.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "hot_dog",
+    "name": "Hot Dog",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Hot%20Dog.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "husky",
+    "name": "Husky",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Husky.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "ice_cream",
+    "name": "Ice Cream",
+    "category": "Food",
+    "modelUrl": "/assets/models/Ice%20Cream.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "jellyfish",
+    "name": "Jellyfish",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Jellyfish.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "kangaroo",
+    "name": "Kangaroo",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Kangaroo.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "king",
+    "name": "King",
+    "category": "Characters",
+    "modelUrl": "/assets/models/King.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "knife_block",
+    "name": "Knife Block",
+    "category": "Items",
+    "modelUrl": "/assets/models/Knife%20Block.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "koala",
+    "name": "Koala",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Koala.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "leek",
+    "name": "Leek",
+    "category": "Food",
+    "modelUrl": "/assets/models/Leek.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "lemon_half",
+    "name": "Lemon Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Lemon%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "lemon",
+    "name": "Lemon",
+    "category": "Food",
+    "modelUrl": "/assets/models/Lemon.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "lion",
+    "name": "Lion",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Lion.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "lizard",
+    "name": "Lizard",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Lizard.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "loaf_baguette",
+    "name": "Loaf Baguette",
+    "category": "Items",
+    "modelUrl": "/assets/models/Loaf%20Baguette.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "loaf_round",
+    "name": "Loaf Round",
+    "category": "Food",
+    "modelUrl": "/assets/models/Loaf%20Round.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "loaf",
+    "name": "Loaf",
+    "category": "Food",
+    "modelUrl": "/assets/models/Loaf.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "lollypop",
+    "name": "Lollypop",
+    "category": "Food",
+    "modelUrl": "/assets/models/Lollypop.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "m21_ebr",
+    "name": "M21 EBR",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/M21%20EBR.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "macaw",
+    "name": "Macaw",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Macaw.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "manatee",
+    "name": "Manatee",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Manatee.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "mdr",
+    "name": "MDR",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/MDR.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "meat_patty",
+    "name": "Meat Patty",
+    "category": "Food",
+    "modelUrl": "/assets/models/Meat%20Patty.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "meat_raw",
+    "name": "Meat Raw",
+    "category": "Food",
+    "modelUrl": "/assets/models/Meat%20Raw.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "meat_ribs",
+    "name": "Meat Ribs",
+    "category": "Food",
+    "modelUrl": "/assets/models/Meat%20Ribs.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "meat_sausage",
+    "name": "Meat Sausage",
+    "category": "Food",
+    "modelUrl": "/assets/models/Meat%20Sausage.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "meat_tenderizer",
+    "name": "Meat Tenderizer",
+    "category": "Items",
+    "modelUrl": "/assets/models/Meat%20Tenderizer.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "medieval",
+    "name": "Medieval",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Medieval.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "mincemeat_pie",
+    "name": "Mincemeat Pie",
+    "category": "Food",
+    "modelUrl": "/assets/models/Mincemeat%20Pie.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "mk14",
+    "name": "MK14",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/MK14.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "monkey",
+    "name": "Monkey",
+    "category": "Animals",
+    "modelUrl": "/assets/models/monkey.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "moose_antlers",
+    "name": "Moose Antlers",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Moose%20antlers.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "mpa",
+    "name": "Mpa",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/Mpa.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "mpsd",
+    "name": "Mpsd",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/Mpsd.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "mpx",
+    "name": "MPX",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/MPX.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "muffin",
+    "name": "Muffin",
+    "category": "Food",
+    "modelUrl": "/assets/models/Muffin.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "mug",
+    "name": "Mug",
+    "category": "Food",
+    "modelUrl": "/assets/models/Mug.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "mushroom_half",
+    "name": "Mushroom Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Mushroom%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "mushroom",
+    "name": "Mushroom",
+    "category": "Food",
+    "modelUrl": "/assets/models/Mushroom.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "mussel_open",
+    "name": "Mussel Open",
+    "category": "Food",
+    "modelUrl": "/assets/models/Mussel%20Open.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "narwhal",
+    "name": "Narwhal",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Narwhal.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "octopus",
+    "name": "Octopus",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Octopus.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "onion_half",
+    "name": "Onion Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Onion%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "onion",
+    "name": "Onion",
+    "category": "Food",
+    "modelUrl": "/assets/models/Onion.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "orange",
+    "name": "Orange",
+    "category": "Food",
+    "modelUrl": "/assets/models/Orange.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "ostrich",
+    "name": "Ostrich",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Ostrich.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "p226",
+    "name": "P226",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/P226.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "p320",
+    "name": "P320",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/P320.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "pan_stew",
+    "name": "Pan Stew",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pan%20Stew.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "pan",
+    "name": "Pan",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pan.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "pancakes",
+    "name": "Pancakes",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pancakes.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "parrot",
+    "name": "Parrot",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Parrot.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "peanut_butter",
+    "name": "Peanut Butter",
+    "category": "Food",
+    "modelUrl": "/assets/models/Peanut%20Butter.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pear_half",
+    "name": "Pear Half",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pear%20Half.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pear",
+    "name": "Pear",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pear.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "penguin",
+    "name": "Penguin",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Penguin.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "pepper_mill",
+    "name": "Pepper Mill",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pepper%20Mill.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "pepper",
+    "name": "Pepper",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pepper.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pie",
+    "name": "Pie",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pie.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pineapple",
+    "name": "Pineapple",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pineapple.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pizza_box",
+    "name": "Pizza Box",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pizza%20Box.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "pizza_cutter",
+    "name": "Pizza Cutter",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pizza%20Cutter.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "pizza",
+    "name": "Pizza",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pizza.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "popsicle_chocolate",
+    "name": "Popsicle Chocolate",
+    "category": "Food",
+    "modelUrl": "/assets/models/Popsicle%20Chocolate.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "popsicle",
+    "name": "Popsicle",
+    "category": "Food",
+    "modelUrl": "/assets/models/Popsicle.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "porcupine",
+    "name": "Porcupine",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Porcupine.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "pot_stew",
+    "name": "Pot Stew",
+    "category": "Items",
+    "modelUrl": "/assets/models/Pot%20Stew.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "precision_rifle_chassis",
+    "name": "Precision Rifle Chassis",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/Precision%20Rifle%20Chassis.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "pudding",
+    "name": "Pudding",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pudding.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pumpkin_basic",
+    "name": "Pumpkin Basic",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pumpkin%20Basic.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "pumpkin",
+    "name": "Pumpkin",
+    "category": "Food",
+    "modelUrl": "/assets/models/Pumpkin.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "punk",
+    "name": "Punk",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Punk.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "rabbit",
+    "name": "Rabbit",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Rabbit.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "raccoon",
+    "name": "Raccoon",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Raccoon.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "radish",
+    "name": "Radish",
+    "category": "Food",
+    "modelUrl": "/assets/models/Radish.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "revolver_ansemkwuu7",
+    "name": "Revolver (Alt)",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/Revolver-AnsEmKwuu7.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "revolver",
+    "name": "Revolver",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/Revolver.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "rhino",
+    "name": "Rhino",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Rhino.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "rice_ball",
+    "name": "Rice Ball",
+    "category": "Food",
+    "modelUrl": "/assets/models/Rice%20Ball.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "rolling_pin",
+    "name": "Rolling Pin",
+    "category": "Items",
+    "modelUrl": "/assets/models/Rolling%20Pin.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "rpg_launcher",
+    "name": "RPG Launcher",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/RPG%20Launcher.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "salad",
+    "name": "Salad",
+    "category": "Food",
+    "modelUrl": "/assets/models/Salad.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "salamander",
+    "name": "Salamander",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Salamander.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "sandwich",
+    "name": "Sandwich",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sandwich.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "sausage",
+    "name": "Sausage",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sausage.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "sci_fi_character",
+    "name": "Sci Fi Character",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Sci%20Fi%20Character.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "scorpion",
+    "name": "Scorpion",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Scorpion.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "seal",
+    "name": "Seal",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Seal.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "shaker_salt",
+    "name": "Shaker Salt",
+    "category": "Items",
+    "modelUrl": "/assets/models/Shaker%20Salt.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "sheep",
+    "name": "Sheep",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Sheep.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "shiba_inu",
+    "name": "Shiba Inu",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Shiba%20Inu.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "skewer_vegetables",
+    "name": "Skewer Vegetables",
+    "category": "Food",
+    "modelUrl": "/assets/models/Skewer%20Vegetables.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "skunk",
+    "name": "Skunk",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Skunk.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "sloth",
+    "name": "Sloth",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Sloth.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "snake",
+    "name": "Snake",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Snake.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "soda_can_crushed",
+    "name": "Soda Can Crushed",
+    "category": "Food",
+    "modelUrl": "/assets/models/Soda%20Can%20Crushed.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "soda_can",
+    "name": "Soda Can",
+    "category": "Food",
+    "modelUrl": "/assets/models/Soda%20Can.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "soda_glass",
+    "name": "Soda Glass",
+    "category": "Food",
+    "modelUrl": "/assets/models/Soda%20Glass.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "soda",
+    "name": "Soda",
+    "category": "Food",
+    "modelUrl": "/assets/models/Soda.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "soldier",
+    "name": "Soldier",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Soldier.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "soy",
+    "name": "Soy",
+    "category": "Food",
+    "modelUrl": "/assets/models/Soy.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "spider",
+    "name": "Spider",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Spider.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "sr1mp",
+    "name": "SR1MP",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/SR1MP.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "srsa1",
+    "name": "SRSA1",
+    "category": "Weapons",
+    "modelUrl": "/assets/models/SRSA1.glb",
+    "defaultScale": 0.85,
+    "color": "#64707d"
+  },
+  {
+    "id": "stag",
+    "name": "Stag",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Stag.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "starfish",
+    "name": "Starfish",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Starfish.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "steamer",
+    "name": "Steamer",
+    "category": "Items",
+    "modelUrl": "/assets/models/Steamer.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "strawberry",
+    "name": "Strawberry",
+    "category": "Food",
+    "modelUrl": "/assets/models/Strawberry.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "styrofoam_dinner",
+    "name": "Styrofoam Dinner",
+    "category": "Items",
+    "modelUrl": "/assets/models/Styrofoam%20Dinner.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "styrofoam",
+    "name": "Styrofoam",
+    "category": "Items",
+    "modelUrl": "/assets/models/Styrofoam.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "sub",
+    "name": "Sub",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sub.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "suit",
+    "name": "Suit",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Suit.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "sundae",
+    "name": "Sundae",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sundae.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "sushi_egg",
+    "name": "Sushi Egg",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sushi%20Egg.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "sushi_salmon",
+    "name": "Sushi Salmon",
+    "category": "Food",
+    "modelUrl": "/assets/models/Sushi%20Salmon.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "swat",
+    "name": "Swat",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Swat.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "taco",
+    "name": "Taco",
+    "category": "Food",
+    "modelUrl": "/assets/models/Taco.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "tiger",
+    "name": "Tiger",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Tiger.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "tomato_slice",
+    "name": "Tomato Slice",
+    "category": "Food",
+    "modelUrl": "/assets/models/Tomato%20Slice.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "tomato",
+    "name": "Tomato",
+    "category": "Food",
+    "modelUrl": "/assets/models/Tomato.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "turkey_vulture",
+    "name": "Turkey Vulture",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Turkey%20vulture.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "turkey",
+    "name": "Turkey",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Turkey.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "turtle",
+    "name": "Turtle",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Turtle.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "utensil_fork",
+    "name": "Utensil Fork",
+    "category": "Items",
+    "modelUrl": "/assets/models/Utensil%20Fork.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "utensil_knife",
+    "name": "Utensil Knife",
+    "category": "Items",
+    "modelUrl": "/assets/models/Utensil%20Knife.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "utensil_spoon",
+    "name": "Utensil Spoon",
+    "category": "Items",
+    "modelUrl": "/assets/models/Utensil%20Spoon.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "waffle",
+    "name": "Waffle",
+    "category": "Food",
+    "modelUrl": "/assets/models/Waffle.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "walrus",
+    "name": "Walrus",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Walrus.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "watermelon",
+    "name": "Watermelon",
+    "category": "Food",
+    "modelUrl": "/assets/models/Watermelon.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "whale",
+    "name": "Whale",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Whale.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "whipped_cream",
+    "name": "Whipped Cream",
+    "category": "Food",
+    "modelUrl": "/assets/models/Whipped%20Cream.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "whisk",
+    "name": "Whisk",
+    "category": "Items",
+    "modelUrl": "/assets/models/Whisk.glb",
+    "defaultScale": 1,
+    "color": "#5b7fa3"
+  },
+  {
+    "id": "white_horse",
+    "name": "White Horse",
+    "category": "Animals",
+    "modelUrl": "/assets/models/White%20Horse.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "whole_ham",
+    "name": "Whole Ham",
+    "category": "Food",
+    "modelUrl": "/assets/models/Whole%20Ham.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "wine_red",
+    "name": "Wine Red",
+    "category": "Food",
+    "modelUrl": "/assets/models/Wine%20Red.glb",
+    "defaultScale": 0.85,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "witch",
+    "name": "Witch",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Witch.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "wolf",
+    "name": "Wolf",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Wolf.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  },
+  {
+    "id": "worker",
+    "name": "Worker",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Worker.glb",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
+    "id": "zebra",
+    "name": "Zebra",
+    "category": "Animals",
+    "modelUrl": "/assets/models/Zebra.glb",
+    "defaultScale": 1,
+    "color": "#c88c4a"
+  }
+]
