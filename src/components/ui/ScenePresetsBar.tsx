@@ -177,6 +177,11 @@ export function ScenePresetsBar({
                 className="hidden"
               />
             </section>
+
+            {/* Credit */}
+            <div className="border-t border-stone-200/70 pt-2.5 text-center text-[11px] font-medium tracking-wide text-stone-400">
+              Muzzy@2026
+            </div>
           </div>
         )}
       </div>

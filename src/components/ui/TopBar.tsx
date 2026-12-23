@@ -37,9 +37,14 @@ export function TopBar({
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
             <Mountain className="h-4 w-4" />
           </div>
-          <span className="text-sm font-semibold tracking-tight text-stone-800">
-            Sandtray 3D
-          </span>
+          <div className="flex flex-col leading-none">
+            <span className="text-sm font-semibold tracking-tight text-stone-800">
+              Sandtray 3D
+            </span>
+            <span className="mt-0.5 text-[10px] font-medium text-stone-400">
+              by Muzzy
+            </span>
+          </div>
         </div>
 
         {/* Clear Mode Toggle: Sculpt vs Move / Select */}
