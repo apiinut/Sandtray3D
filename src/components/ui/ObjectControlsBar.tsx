@@ -123,9 +123,9 @@ export function ObjectControlsBar({
               </span>
               <input
                 type="range"
-                min={-0.6}
-                max={1.0}
-                step={0.02}
+                min={-0.8}
+                max={4.0}
+                step={0.05}
                 value={selected.heightOffset}
                 onPointerDown={onBeginEdit}
                 onChange={(e) =>
@@ -193,9 +193,9 @@ export function ObjectControlsBar({
             <span className="font-medium">Y</span>
             <input
               type="range"
-              min={-0.6}
-              max={1.0}
-              step={0.02}
+              min={-0.8}
+              max={4.0}
+              step={0.05}
               value={selected.heightOffset}
               onPointerDown={onBeginEdit}
               onChange={(e) =>
@@ -295,9 +295,9 @@ export function ObjectControlsBar({
           <span className="font-medium">Height</span>
           <input
             type="range"
-            min={-0.6}
-            max={1.0}
-            step={0.02}
+            min={-0.8}
+            max={4.0}
+            step={0.05}
             value={selected.heightOffset}
             onPointerDown={onBeginEdit}
             onChange={(e) =>

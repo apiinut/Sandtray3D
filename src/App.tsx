@@ -27,6 +27,7 @@ import { SetupModal } from './components/ui/SetupModal';
 import { useViewportMode } from './hooks/useViewportMode';
 
 const MAX_HISTORY = 40;
+const AUTOSAVE_KEY = 'sandtray3d:autosave:v1';
 
 interface HistorySnapshot {
   heightmap: Float32Array;
@@ -36,6 +37,67 @@ interface HistorySnapshot {
   trayColor: string;
 }
 
+interface AutoSavedSession {
+  version: 1;
+  savedAt: string;
+  sandTheme: SandThemeId;
+  trayShape: TrayShapeId;
+  trayColor: string;
+  heightmap: number[];
+  objects: PlacedObject[];
+  hasCompletedSetup: boolean;
+}
+
+function loadAutoSavedSession(): AutoSavedSession | null {
+  try {
+    const raw = window.localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AutoSavedSession>;
+    const expectedLen = GRID_SIZE * GRID_SIZE;
+    if (!Array.isArray(parsed.heightmap) || parsed.heightmap.length !== expectedLen) {
+      return null;
+    }
+
+    const validTheme: SandThemeId =
+      parsed.sandTheme && parsed.sandTheme in SAND_THEMES ? parsed.sandTheme : 'natural';
+    const validShape: TrayShapeId =
+      parsed.trayShape && TRAY_SHAPE_LIST.some((s) => s.id === parsed.trayShape)
+        ? parsed.trayShape
+        : 'rectangle';
+    const validColor =
+      typeof parsed.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayColor)
+        ? parsed.trayColor
+        : DEFAULT_TRAY_COLOR;
+
+    const sanitizedObjects: PlacedObject[] = Array.isArray(parsed.objects)
+      ? parsed.objects
+          .filter((o) => o && typeof o.x === 'number' && typeof o.z === 'number')
+          .map((o) => ({
+            id: typeof o.id === 'string' ? o.id : createObjectId(),
+            catalogId: typeof o.catalogId === 'string' ? o.catalogId : 'rock',
+            x: o.x,
+            z: o.z,
+            rotationY: typeof o.rotationY === 'number' ? o.rotationY : 0,
+            scale: typeof o.scale === 'number' ? o.scale : 1,
+            heightOffset: typeof o.heightOffset === 'number' ? o.heightOffset : 0,
+          }))
+      : [];
+
+    return {
+      version: 1,
+      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
+      sandTheme: validTheme,
+      trayShape: validShape,
+      trayColor: validColor,
+      heightmap: parsed.heightmap,
+      objects: sanitizedObjects,
+      hasCompletedSetup: Boolean(parsed.hasCompletedSetup),
+    };
+  } catch {
+    return null;
+  }
+}
+
 let nextIdCounter = 1;
 function createObjectId(): string {
   return `obj_${Date.now()}_${nextIdCounter++}`;
@@ -43,21 +105,31 @@ function createObjectId(): string {
 
 export default function App() {
   const { isCompact, isLandscapeCompact } = useViewportMode();
-  const heightmapRef = useRef<Float32Array>(createInitialHeightmap());
+  const initialSavedRef = useRef<AutoSavedSession | null | undefined>(undefined);
+  if (initialSavedRef.current === undefined) {
+    initialSavedRef.current = loadAutoSavedSession();
+  }
+  const initialSaved = initialSavedRef.current;
+
+  const heightmapRef = useRef<Float32Array>(
+    initialSaved ? Float32Array.from(initialSaved.heightmap) : createInitialHeightmap()
+  );
   const sceneBridgeRef = useRef<SceneBridge | null>(null);
 
   const [terrainVersion, setTerrainVersion] = useState(0);
   const [catalog, setCatalog] = useState<CatalogItem[]>(DEFAULT_CATALOG);
   const [mode, setMode] = useState<InteractionMode>('sculpt');
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
-  const [sandTheme, setSandTheme] = useState<SandThemeId>('natural');
-  const [trayShape, setTrayShape] = useState<TrayShapeId>('rectangle');
-  const [trayColor, setTrayColor] = useState<string>(DEFAULT_TRAY_COLOR);
-  const [showSetupModal, setShowSetupModal] = useState<boolean>(true);
+  const [sandTheme, setSandTheme] = useState<SandThemeId>(initialSaved?.sandTheme ?? 'natural');
+  const [trayShape, setTrayShape] = useState<TrayShapeId>(initialSaved?.trayShape ?? 'rectangle');
+  const [trayColor, setTrayColor] = useState<string>(initialSaved?.trayColor ?? DEFAULT_TRAY_COLOR);
+  const [showSetupModal, setShowSetupModal] = useState<boolean>(
+    initialSaved ? !initialSaved.hasCompletedSetup : true
+  );
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'miniatures' | 'scene'>('none');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('perspective');
   const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
-  const [objects, setObjects] = useState<PlacedObject[]>([]);
+  const [objects, setObjects] = useState<PlacedObject[]>(initialSaved?.objects ?? []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -145,6 +217,47 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(null), 2600);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // Auto-save scene state to localStorage so browser refresh preserves all work
+  const persistAutoSave = useCallback(() => {
+    try {
+      const s = stateRef.current;
+      const payload: AutoSavedSession = {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        sandTheme: s.sandTheme,
+        trayShape: s.trayShape,
+        trayColor: s.trayColor,
+        heightmap: Array.from(heightmapRef.current, (v) => Math.round(v * 1000) / 1000),
+        objects: s.objects,
+        hasCompletedSetup: !s.showSetupModal,
+      };
+      window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(persistAutoSave, 400);
+    return () => window.clearTimeout(timer);
+  }, [terrainVersion, objects, sandTheme, trayShape, trayColor, showSetupModal, persistAutoSave]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        persistAutoSave();
+      }
+    };
+    window.addEventListener('beforeunload', persistAutoSave);
+    window.addEventListener('pagehide', persistAutoSave);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('beforeunload', persistAutoSave);
+      window.removeEventListener('pagehide', persistAutoSave);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [persistAutoSave]);
 
   // Load data-driven catalog from public/assets/catalog.json
   useEffect(() => {
