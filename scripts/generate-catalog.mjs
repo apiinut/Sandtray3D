@@ -89,7 +89,7 @@ function classifyModel(baseName) {
   if (lower.includes('egg cup')) return 'Food';
 
   if (WEAPON_KEYWORDS.some((k) => lower === k || lower.includes(k))) return 'Weapons';
-  if (CHARACTER_KEYWORDS.some((k) => lower === k || new RegExp(`\\b${k}\\b`).test(lower))) {
+  if (CHARACTER_KEYWORDS.some((k) => lower === k || new RegExp(`\\b${k}\\d*\\b`).test(lower))) {
     return 'Characters';
   }
   if (ITEM_KEYWORDS.some((k) => lower.includes(k))) return 'Items';

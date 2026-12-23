@@ -980,6 +980,15 @@
     "color": "#c97a53"
   },
   {
+    "id": "flamme1",
+    "name": "Flamme1",
+    "category": "Characters",
+    "modelUrl": "/assets/models/Flamme1.glb",
+    "thumbnailUrl": "/assets/thumbnails/flamme1.webp",
+    "defaultScale": 1,
+    "color": "#c97a53"
+  },
+  {
     "id": "fox",
     "name": "Fox",
     "category": "Animals",
