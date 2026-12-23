@@ -95,6 +95,7 @@ function InnerScene({
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const sandMeshRef = useRef<THREE.Mesh | null>(null);
   const hasFramedInitialRef = useRef(false);
+  const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
   const [isSculpting, setIsSculpting] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
@@ -127,18 +128,34 @@ function InnerScene({
     target: new THREE.Vector3(...CAMERA_PRESETS.perspective.target),
   });
 
-  // Frame initial view cleanly on portrait mobile devices
+  // Frame initial view and smoothly refit when rotating phone portrait <-> landscape
   useEffect(() => {
-    if (hasFramedInitialRef.current || size.width === 0 || size.height === 0) return;
-    hasFramedInitialRef.current = true;
-    const preset = CAMERA_PRESETS.perspective;
-    const pos = getResponsiveCameraPos(preset.position, preset.target);
-    camera.position.copy(pos);
-    if (controlsRef.current) {
-      controlsRef.current.target.set(...preset.target);
-      controlsRef.current.update();
+    if (size.width === 0 || size.height === 0) return;
+    const orientation = size.width < size.height ? 'portrait' : 'landscape';
+
+    if (!hasFramedInitialRef.current) {
+      hasFramedInitialRef.current = true;
+      lastOrientationRef.current = orientation;
+      const preset = CAMERA_PRESETS.perspective;
+      const pos = getResponsiveCameraPos(preset.position, preset.target);
+      camera.position.copy(pos);
+      if (controlsRef.current) {
+        controlsRef.current.target.set(...preset.target);
+        controlsRef.current.update();
+      }
+      return;
     }
-  }, [camera, getResponsiveCameraPos, size.width, size.height]);
+
+    if (lastOrientationRef.current !== orientation) {
+      lastOrientationRef.current = orientation;
+      const preset = CAMERA_PRESETS[cameraPreset];
+      transitionRef.current = {
+        active: true,
+        pos: getResponsiveCameraPos(preset.position, preset.target),
+        target: new THREE.Vector3(...preset.target),
+      };
+    }
+  }, [camera, cameraPreset, getResponsiveCameraPos, size.width, size.height]);
 
   useEffect(() => {
     if (cameraRequestNonce === 0) return;

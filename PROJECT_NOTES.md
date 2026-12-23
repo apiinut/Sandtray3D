@@ -4,6 +4,7 @@
 Interactive 3D Virtual Sandtray web application built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS v3**, **Three.js**, **@react-three/fiber**, and **@react-three/drei**.
 
 > **Important:** Always respond to the user in **Thai** (ภาษาไทย) unless requested otherwise.
+> **Git Workflow Rule:** Default to **local edits only** — do NOT commit or push to GitHub unless the user explicitly asks to push.
 
 ---
 

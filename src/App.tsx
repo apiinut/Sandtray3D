@@ -24,6 +24,7 @@ import { ObjectSidebar } from './components/ui/ObjectSidebar';
 import { ObjectControlsBar } from './components/ui/ObjectControlsBar';
 import { ScenePresetsBar } from './components/ui/ScenePresetsBar';
 import { SetupModal } from './components/ui/SetupModal';
+import { useViewportMode } from './hooks/useViewportMode';
 
 const MAX_HISTORY = 40;
 
@@ -41,6 +42,7 @@ function createObjectId(): string {
 }
 
 export default function App() {
+  const { isCompact, isLandscapeCompact } = useViewportMode();
   const heightmapRef = useRef<Float32Array>(createInitialHeightmap());
   const sceneBridgeRef = useRef<SceneBridge | null>(null);
 
@@ -248,18 +250,12 @@ export default function App() {
     [catalog, pushHistory, trayShape]
   );
 
-  // Clicking a sidebar item places it at the center of the tray (with gentle spiral offset if center is busy)
+  // Clicking a sidebar item always places it at the center of the tray (0, 0)
   const handleQuickPlace = useCallback(
     (catalogId: string) => {
-      if (objects.length === 0) {
-        placeObjectAt(catalogId, 0, 0);
-        return;
-      }
-      const angle = (objects.length * 2.39996) % (Math.PI * 2);
-      const radius = Math.min(2.4, 0.65 + (objects.length % 5) * 0.38);
-      placeObjectAt(catalogId, Math.cos(angle) * radius, Math.sin(angle) * radius);
+      placeObjectAt(catalogId, 0, 0);
     },
-    [objects.length, placeObjectAt]
+    [placeObjectAt]
   );
 
   const handleObjectDragStart = useCallback(() => {
@@ -470,6 +466,8 @@ export default function App() {
         brush={brush}
         canUndo={historyCounts.past > 0}
         canRedo={historyCounts.future > 0}
+        isCompact={isCompact}
+        isLandscapeCompact={isLandscapeCompact}
         onModeChange={setMode}
         onBrushChange={handleBrushChange}
         onResetSand={handleResetSand}
@@ -480,6 +478,8 @@ export default function App() {
       <ObjectSidebar
         catalog={catalog}
         onQuickPlace={handleQuickPlace}
+        isCompact={isCompact}
+        isLandscapeCompact={isLandscapeCompact}
         mobileOpen={mobileDrawer === 'miniatures'}
         onMobileClose={() => setMobileDrawer('none')}
       />
@@ -489,6 +489,8 @@ export default function App() {
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
+        isCompact={isCompact}
+        isLandscapeCompact={isLandscapeCompact}
         onSelectCameraPreset={handleSelectCameraPreset}
         onSelectSandTheme={handleSelectSandTheme}
         onSelectTrayShape={handleSelectTrayShape}
@@ -500,13 +502,13 @@ export default function App() {
         onMobileClose={() => setMobileDrawer('none')}
       />
 
-      {/* Mobile Bottom Dock (hidden when an object is selected or a drawer is open) */}
-      {!selectedObject && mobileDrawer === 'none' && !showSetupModal && (
-        <div className="pointer-events-none fixed bottom-3 left-0 right-0 z-20 flex items-center justify-center gap-2.5 px-3 md:hidden">
+      {/* Compact Bottom Dock for Mobile Portrait & Landscape */}
+      {isCompact && !selectedObject && mobileDrawer === 'none' && !showSetupModal && (
+        <div className="pointer-events-none fixed bottom-2.5 left-0 right-0 z-20 flex items-center justify-center gap-2 px-3">
           <button
             type="button"
             onClick={() => setMobileDrawer('miniatures')}
-            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-4 py-2.5 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
+            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
           >
             <Package className="h-4 w-4 text-amber-700" />
             <span>Miniatures</span>
@@ -517,7 +519,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setMobileDrawer('scene')}
-            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-4 py-2.5 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
+            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
           >
             <SlidersHorizontal className="h-4 w-4 text-amber-700" />
             <span>Scene</span>
@@ -551,6 +553,8 @@ export default function App() {
       <ObjectControlsBar
         selected={selectedObject}
         catalog={catalog}
+        isCompact={isCompact}
+        isLandscapeCompact={isLandscapeCompact}
         onBeginEdit={pushHistory}
         onUpdate={handleUpdateObject}
         onDuplicate={handleDuplicateObject}

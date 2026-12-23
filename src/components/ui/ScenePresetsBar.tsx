@@ -27,6 +27,8 @@ interface ScenePresetsBarProps {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  isCompact: boolean;
+  isLandscapeCompact: boolean;
   onSelectCameraPreset: (preset: CameraPreset) => void;
   onSelectSandTheme: (theme: SandThemeId) => void;
   onSelectTrayShape: (shape: TrayShapeId) => void;
@@ -43,6 +45,8 @@ export function ScenePresetsBar({
   sandTheme,
   trayShape,
   trayColor,
+  isCompact,
+  isLandscapeCompact,
   onSelectCameraPreset,
   onSelectSandTheme,
   onSelectTrayShape,
@@ -65,15 +69,15 @@ export function ScenePresetsBar({
     e.target.value = '';
   };
 
-  const renderSections = (isMobile: boolean) => (
-    <div className="flex flex-col gap-3.5 overflow-y-auto p-3.5 md:p-3">
+  const renderSections = (isBottomSheet: boolean) => (
+    <div className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto p-3">
       {/* Camera Presets */}
       <section>
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
           <Eye className="h-3.5 w-3.5 text-amber-700" />
           <span>Camera View</span>
         </div>
-        <div className={isMobile ? 'grid grid-cols-3 gap-1.5' : 'flex flex-col gap-1'}>
+        <div className={isBottomSheet ? 'grid grid-cols-3 gap-1.5' : 'flex flex-col gap-1'}>
           {CAMERA_PRESET_LIST.map((preset) => {
             const active = cameraPreset === preset.id;
             return (
@@ -81,8 +85,8 @@ export function ScenePresetsBar({
                 key={preset.id}
                 type="button"
                 onClick={() => onSelectCameraPreset(preset.id)}
-                className={`rounded-xl px-2.5 py-2 md:py-1.5 text-xs font-medium transition-all ${
-                  isMobile ? 'text-center' : 'text-left'
+                className={`rounded-xl px-2.5 py-1.5 text-xs font-medium transition-all ${
+                  isBottomSheet ? 'text-center' : 'text-left'
                 } ${
                   active
                     ? 'bg-amber-600 text-white shadow-sm'
@@ -120,7 +124,7 @@ export function ScenePresetsBar({
             />
           </label>
         </div>
-        <div className={isMobile ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
+        <div className={isBottomSheet ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
           {TRAY_COLOR_PRESETS.map((preset) => {
             const active = trayColor.toLowerCase() === preset.color.toLowerCase();
             return (
@@ -129,7 +133,7 @@ export function ScenePresetsBar({
                 type="button"
                 title={preset.label}
                 onClick={() => onSelectTrayColor(preset.color)}
-                className={`group flex h-8 md:h-7 items-center justify-center rounded-lg border transition-all ${
+                className={`group flex h-7 items-center justify-center rounded-lg border transition-all ${
                   active
                     ? 'border-amber-600 bg-amber-50 ring-2 ring-amber-500/40'
                     : 'border-stone-200/90 bg-stone-50 hover:border-stone-400'
@@ -151,7 +155,7 @@ export function ScenePresetsBar({
           <Palette className="h-3.5 w-3.5 text-amber-700" />
           <span>Sand Theme</span>
         </div>
-        <div className={isMobile ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1'}>
+        <div className={isBottomSheet ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1'}>
           {SAND_THEME_LIST.map((theme) => {
             const active = sandTheme === theme.id;
             return (
@@ -159,7 +163,7 @@ export function ScenePresetsBar({
                 key={theme.id}
                 type="button"
                 onClick={() => onSelectSandTheme(theme.id)}
-                className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 md:py-1.5 text-left text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
                   active
                     ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
                     : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
@@ -182,7 +186,7 @@ export function ScenePresetsBar({
           <Shapes className="h-3.5 w-3.5 text-amber-700" />
           <span>Tray Shape</span>
         </div>
-        <div className={isMobile ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 gap-1'}>
+        <div className={isBottomSheet ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 gap-1'}>
           {TRAY_SHAPE_LIST.map((shape) => {
             const active = trayShape === shape.id;
             return (
@@ -190,7 +194,7 @@ export function ScenePresetsBar({
                 key={shape.id}
                 type="button"
                 onClick={() => onSelectTrayShape(shape.id)}
-                className={`flex items-center gap-1.5 md:gap-2 rounded-xl border px-2 md:px-2.5 py-2 md:py-1.5 text-left text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
                   active
                     ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
                     : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
@@ -220,7 +224,7 @@ export function ScenePresetsBar({
             <button
               type="button"
               onClick={onSaveScene}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-2 md:py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               <Save className="h-3.5 w-3.5" />
               Save
@@ -228,7 +232,7 @@ export function ScenePresetsBar({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-2 md:py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               <FolderOpen className="h-3.5 w-3.5" />
               Load
@@ -238,9 +242,9 @@ export function ScenePresetsBar({
             type="button"
             onClick={() => {
               onTakeSnapshot();
-              if (isMobile) onMobileClose();
+              if (isCompact) onMobileClose();
             }}
-            className="flex items-center justify-center gap-1.5 rounded-xl bg-stone-800 px-2.5 py-2 md:py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-stone-900"
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-stone-800 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-stone-900"
           >
             <Camera className="h-3.5 w-3.5" />
             Take Snapshot
@@ -255,6 +259,59 @@ export function ScenePresetsBar({
     </div>
   );
 
+  // ==================== COMPACT MODE: BOTTOM SHEET (PORTRAIT) OR RIGHT SLIDE-OVER (LANDSCAPE) ====================
+  if (isCompact) {
+    return (
+      <>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        {mobileOpen && (
+          <div
+            className={`fixed inset-0 z-40 flex ${
+              isLandscapeCompact ? 'flex-row justify-end' : 'flex-col justify-end'
+            }`}
+          >
+            <div
+              className="absolute inset-0 bg-stone-900/35 backdrop-blur-[1px]"
+              onClick={onMobileClose}
+            />
+            <div
+              className={`relative z-10 flex flex-col overflow-hidden bg-white shadow-2xl ${
+                isLandscapeCompact
+                  ? 'h-full w-64 max-w-[78vw] rounded-l-3xl border-l border-stone-300'
+                  : 'max-h-[76dvh] w-full rounded-t-3xl border-t border-stone-300'
+              }`}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-amber-700" />
+                  <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                    Scene Settings
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onMobileClose}
+                  aria-label="Close scene settings"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {renderSections(!isLandscapeCompact)}
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  // ==================== DESKTOP RIGHT COLLAPSIBLE PANEL ====================
   return (
     <>
       <input
@@ -264,15 +321,12 @@ export function ScenePresetsBar({
         onChange={handleFileChange}
         className="hidden"
       />
-
-      {/* Desktop Right Collapsible Panel */}
-      <aside className="pointer-events-none fixed top-[4.5rem] right-3 bottom-4 z-20 hidden md:flex items-start">
+      <aside className="pointer-events-none fixed top-[4.5rem] right-3 bottom-4 z-20 flex items-start">
         <div
           className={`pointer-events-auto flex max-h-full flex-col rounded-2xl border border-stone-300/80 bg-white/95 shadow-md backdrop-blur-md transition-all duration-200 ${
             collapsed ? 'w-11' : 'w-52'
           }`}
         >
-          {/* Header */}
           <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-2.5 py-2">
             <button
               type="button"
@@ -299,35 +353,6 @@ export function ScenePresetsBar({
           {!collapsed && renderSections(false)}
         </div>
       </aside>
-
-      {/* Mobile Bottom Sheet Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end md:hidden">
-          <div
-            className="absolute inset-0 bg-stone-900/30 backdrop-blur-[1px]"
-            onClick={onMobileClose}
-          />
-          <div className="relative z-10 flex max-h-[75dvh] w-full flex-col rounded-t-3xl border-t border-stone-300 bg-white/98 shadow-2xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-amber-700" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                  Scene Settings
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onMobileClose}
-                aria-label="Close scene settings"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {renderSections(true)}
-          </div>
-        </div>
-      )}
     </>
   );
 }

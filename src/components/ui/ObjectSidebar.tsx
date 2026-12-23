@@ -27,6 +27,8 @@ import type { CatalogItem } from '../../types/sandtray';
 interface ObjectSidebarProps {
   catalog: CatalogItem[];
   onQuickPlace: (catalogId: string) => void;
+  isCompact: boolean;
+  isLandscapeCompact: boolean;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
@@ -59,6 +61,8 @@ const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
 export function ObjectSidebar({
   catalog,
   onQuickPlace,
+  isCompact,
+  isLandscapeCompact,
   mobileOpen,
   onMobileClose,
 }: ObjectSidebarProps) {
@@ -89,10 +93,10 @@ export function ObjectSidebar({
     e.dataTransfer.effectAllowed = 'copy';
   };
 
-  const renderContent = (isMobile: boolean) => (
+  const renderContent = (isDrawer: boolean) => (
     <>
       {/* Search Box */}
-      <div className="px-3 pt-2.5">
+      <div className="shrink-0 px-3 pt-2.5">
         <div className="relative flex items-center">
           <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-stone-400" />
           <input
@@ -116,8 +120,8 @@ export function ObjectSidebar({
 
       {/* Category Tabs */}
       <div
-        className={`gap-1 px-3 pt-2 pb-1 ${
-          isMobile ? 'flex overflow-x-auto no-scrollbar' : 'flex flex-wrap'
+        className={`shrink-0 gap-1.5 px-3 pt-2 pb-1.5 ${
+          isDrawer ? 'flex flex-nowrap items-center overflow-x-auto no-scrollbar' : 'flex flex-wrap'
         }`}
       >
         {categories.map((cat) => {
@@ -139,14 +143,14 @@ export function ObjectSidebar({
         })}
       </div>
 
-      <p className="px-3 pt-1 text-[11px] text-stone-400">
-        {isMobile ? 'Tap an item to place onto the sand' : 'Click or drag onto the sand'}
+      <p className="shrink-0 px-3 pb-1 text-[11px] text-stone-400">
+        {isDrawer ? 'Tap an item to place onto the sand' : 'Click or drag onto the sand'}
       </p>
 
       {/* Miniature Grid */}
       <div
-        className={`grid gap-2 overflow-y-auto p-3 pt-2 ${
-          isMobile ? 'grid-cols-3' : 'grid-cols-2'
+        className={`min-h-0 flex-1 grid content-start gap-2 overflow-y-auto p-3 pt-1.5 ${
+          isDrawer ? 'grid-cols-3' : 'grid-cols-2'
         }`}
       >
         {filteredItems.length === 0 ? (
@@ -161,16 +165,16 @@ export function ObjectSidebar({
               <button
                 key={item.id}
                 type="button"
-                draggable={!isMobile}
+                draggable={!isDrawer}
                 onDragStart={(e) => handleDragStart(e, item.id)}
                 onClick={() => {
                   onQuickPlace(item.id);
-                  if (isMobile) onMobileClose();
+                  if (isDrawer) onMobileClose();
                 }}
-                className="group relative flex flex-col items-center justify-center gap-1.5 rounded-xl border border-stone-200/80 bg-stone-50/80 px-2 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
+                className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
                 {showThumb ? (
-                  <div className="flex h-14 w-14 items-center justify-center">
+                  <div className="flex h-12 w-12 md:h-14 md:w-14 items-center justify-center">
                     <img
                       src={item.thumbnailUrl!}
                       alt={item.name}
@@ -179,12 +183,12 @@ export function ObjectSidebar({
                       onError={() =>
                         setFailedThumbs((prev) => ({ ...prev, [item.id]: true }))
                       }
-                      className="h-14 w-14 select-none object-contain drop-shadow-sm transition-transform duration-150 group-hover:scale-110"
+                      className="h-12 w-12 md:h-14 md:w-14 select-none object-contain drop-shadow-sm transition-transform duration-150 group-hover:scale-110"
                     />
                   </div>
                 ) : (
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm transition-transform group-hover:scale-105"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-sm transition-transform group-hover:scale-105"
                     style={{ backgroundColor: item.color }}
                   >
                     <Icon className="h-5 w-5" />
@@ -201,77 +205,88 @@ export function ObjectSidebar({
     </>
   );
 
-  return (
-    <>
-      {/* Desktop Left Collapsible Sidebar */}
-      <aside className="pointer-events-none fixed top-[4.5rem] left-3 bottom-6 z-20 hidden md:flex items-start">
+  // ==================== COMPACT MODE: BOTTOM SHEET (PORTRAIT) OR LEFT SLIDE-OVER (LANDSCAPE) ====================
+  if (isCompact) {
+    if (!mobileOpen) return null;
+
+    return (
+      <div
+        className={`fixed inset-0 z-40 flex ${
+          isLandscapeCompact ? 'flex-row justify-start' : 'flex-col justify-end'
+        }`}
+      >
         <div
-          className={`pointer-events-auto flex max-h-full flex-col rounded-2xl border border-stone-300/80 bg-white/95 shadow-md backdrop-blur-md transition-all duration-200 ${
-            collapsed ? 'w-12' : 'w-64'
+          className="absolute inset-0 bg-stone-900/35 backdrop-blur-[1px]"
+          onClick={onMobileClose}
+        />
+        <div
+          className={`relative z-10 flex flex-col overflow-hidden bg-white shadow-2xl ${
+            isLandscapeCompact
+              ? 'h-full w-80 max-w-[82vw] rounded-r-3xl border-r border-stone-300'
+              : 'h-[70dvh] w-full rounded-t-3xl border-t border-stone-300'
           }`}
         >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-stone-200/70 px-3 py-2.5">
-            {!collapsed && (
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-amber-700" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                  Miniatures
-                </span>
-                <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
-                  {catalog.length}
-                </span>
-              </div>
-            )}
+          <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4 text-amber-700" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                Miniatures
+              </span>
+              <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
+                {catalog.length}
+              </span>
+            </div>
             <button
               type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              title={collapsed ? 'Expand miniature library' : 'Collapse miniature library'}
-              className="flex h-6 w-6 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800"
+              onClick={onMobileClose}
+              aria-label="Close miniatures"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
             >
-              {collapsed ? (
-                <ChevronRight className="h-4 w-4" />
-              ) : (
-                <ChevronLeft className="h-4 w-4" />
-              )}
+              <X className="h-4 w-4" />
             </button>
           </div>
-
-          {!collapsed && renderContent(false)}
+          {renderContent(true)}
         </div>
-      </aside>
+      </div>
+    );
+  }
 
-      {/* Mobile Bottom Sheet Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex flex-col justify-end md:hidden">
-          <div
-            className="absolute inset-0 bg-stone-900/30 backdrop-blur-[1px]"
-            onClick={onMobileClose}
-          />
-          <div className="relative z-10 flex h-[68dvh] w-full flex-col rounded-t-3xl border-t border-stone-300 bg-white/98 shadow-2xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-amber-700" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                  Miniatures
-                </span>
-                <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
-                  {catalog.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onMobileClose}
-                aria-label="Close miniatures"
-                className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+  // ==================== DESKTOP LEFT COLLAPSIBLE SIDEBAR ====================
+  return (
+    <aside className="pointer-events-none fixed top-[4.5rem] left-3 bottom-6 z-20 flex items-start">
+      <div
+        className={`pointer-events-auto flex max-h-full flex-col rounded-2xl border border-stone-300/80 bg-white/95 shadow-md backdrop-blur-md transition-all duration-200 ${
+          collapsed ? 'w-12' : 'w-64'
+        }`}
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-3 py-2.5">
+          {!collapsed && (
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4 text-amber-700" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                Miniatures
+              </span>
+              <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
+                {catalog.length}
+              </span>
             </div>
-            {renderContent(true)}
-          </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            title={collapsed ? 'Expand miniature library' : 'Collapse miniature library'}
+            className="flex h-6 w-6 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
         </div>
-      )}
-    </>
+
+        {!collapsed && renderContent(false)}
+      </div>
+    </aside>
   );
 }
