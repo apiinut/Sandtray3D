@@ -3,7 +3,9 @@ import {
   ArrowUpFromLine,
   Hand,
   Mountain,
+  Redo2,
   RotateCcw,
+  Undo2,
   Waves,
 } from 'lucide-react';
 import type { BrushSettings, InteractionMode, SculptTool } from '../../types/sandtray';
@@ -11,9 +13,13 @@ import type { BrushSettings, InteractionMode, SculptTool } from '../../types/san
 interface TopBarProps {
   mode: InteractionMode;
   brush: BrushSettings;
+  canUndo: boolean;
+  canRedo: boolean;
   onModeChange: (mode: InteractionMode) => void;
   onBrushChange: (patch: Partial<BrushSettings>) => void;
   onResetSand: () => void;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
 const SCULPT_TOOLS: { id: SculptTool; label: string; icon: typeof ArrowUpFromLine }[] = [
@@ -25,9 +31,13 @@ const SCULPT_TOOLS: { id: SculptTool; label: string; icon: typeof ArrowUpFromLin
 export function TopBar({
   mode,
   brush,
+  canUndo,
+  canRedo,
   onModeChange,
   onBrushChange,
   onResetSand,
+  onUndo,
+  onRedo,
 }: TopBarProps) {
   return (
     <header className="pointer-events-none fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2">
@@ -76,7 +86,40 @@ export function TopBar({
         </div>
       </div>
 
-      {/* Right: Sculpt Controls (shown when in Sculpt mode) */}
+      {/* Center: Undo / Redo */}
+      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1.5 shadow-md backdrop-blur-md xl:fixed xl:top-3 xl:left-1/2 xl:-translate-x-1/2">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          title="Undo (Ctrl+Z)"
+          aria-label="Undo"
+          className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
+            canUndo
+              ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
+              : 'cursor-not-allowed text-stone-300'
+          }`}
+        >
+          <Undo2 className="h-4 w-4" />
+        </button>
+        <div className="h-4 w-px bg-stone-200" />
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          title="Redo (Ctrl+Y)"
+          aria-label="Redo"
+          className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
+            canRedo
+              ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
+              : 'cursor-not-allowed text-stone-300'
+          }`}
+        >
+          <Redo2 className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Right: Sculpt Controls or Move/Select Hint + Reset Sand */}
       {mode === 'sculpt' ? (
         <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
           {/* Raise / Dig / Smooth */}
@@ -147,8 +190,19 @@ export function TopBar({
           </button>
         </div>
       ) : (
-        <div className="pointer-events-auto hidden sm:flex items-center gap-2 rounded-2xl border border-stone-200/80 bg-white/80 px-3.5 py-2 text-xs text-stone-600 shadow-sm backdrop-blur-md">
-          <span>Click an object to select · Drag across sand to move · Drag empty space to orbit</span>
+        <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+          <span className="hidden lg:inline text-xs text-stone-500">
+            Click to select · Drag to move · Drag empty space to orbit
+          </span>
+          <button
+            type="button"
+            onClick={onResetSand}
+            title="Reset sand to flat"
+            className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Sand
+          </button>
         </div>
       )}
     </header>

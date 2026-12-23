@@ -24,6 +24,16 @@ import { ObjectControlsBar } from './components/ui/ObjectControlsBar';
 import { ScenePresetsBar } from './components/ui/ScenePresetsBar';
 import { SetupModal } from './components/ui/SetupModal';
 
+const MAX_HISTORY = 40;
+
+interface HistorySnapshot {
+  heightmap: Float32Array;
+  objects: PlacedObject[];
+  sandTheme: SandThemeId;
+  trayShape: TrayShapeId;
+  trayColor: string;
+}
+
 let nextIdCounter = 1;
 function createObjectId(): string {
   return `obj_${Date.now()}_${nextIdCounter++}`;
@@ -47,9 +57,84 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Refs mirroring latest scene state so history snapshots are never stale
+  const stateRef = useRef({
+    objects,
+    sandTheme,
+    trayShape,
+    trayColor,
+    showSetupModal,
+  });
+  stateRef.current = { objects, sandTheme, trayShape, trayColor, showSetupModal };
+
+  // Undo / Redo stacks
+  const pastRef = useRef<HistorySnapshot[]>([]);
+  const futureRef = useRef<HistorySnapshot[]>([]);
+  const pendingDragSnapRef = useRef<HistorySnapshot | null>(null);
+  const dragMovedRef = useRef(false);
+  const lastColorPushRef = useRef(0);
+  const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
+
+  const syncHistoryCounts = useCallback(() => {
+    setHistoryCounts({
+      past: pastRef.current.length,
+      future: futureRef.current.length,
+    });
+  }, []);
+
+  const captureCurrentSnapshot = useCallback((): HistorySnapshot => {
+    const s = stateRef.current;
+    return {
+      heightmap: new Float32Array(heightmapRef.current),
+      objects: s.objects.map((o) => ({ ...o })),
+      sandTheme: s.sandTheme,
+      trayShape: s.trayShape,
+      trayColor: s.trayColor,
+    };
+  }, []);
+
+  const pushHistory = useCallback(() => {
+    const snap = captureCurrentSnapshot();
+    pastRef.current.push(snap);
+    if (pastRef.current.length > MAX_HISTORY) {
+      pastRef.current.shift();
+    }
+    futureRef.current = [];
+    syncHistoryCounts();
+  }, [captureCurrentSnapshot, syncHistoryCounts]);
+
+  const applySnapshot = useCallback((snap: HistorySnapshot) => {
+    heightmapRef.current.set(snap.heightmap);
+    setTerrainVersion((v) => v + 1);
+    const clonedObjects = snap.objects.map((o) => ({ ...o }));
+    setObjects(clonedObjects);
+    setSandTheme(snap.sandTheme);
+    setTrayShape(snap.trayShape);
+    setTrayColor(snap.trayColor);
+    setSelectedId((curr) =>
+      curr && clonedObjects.some((o) => o.id === curr) ? curr : null
+    );
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
   }, []);
+
+  const handleUndo = useCallback(() => {
+    if (pastRef.current.length === 0) return;
+    const previous = pastRef.current.pop()!;
+    futureRef.current.push(captureCurrentSnapshot());
+    applySnapshot(previous);
+    syncHistoryCounts();
+  }, [applySnapshot, captureCurrentSnapshot, syncHistoryCounts]);
+
+  const handleRedo = useCallback(() => {
+    if (futureRef.current.length === 0) return;
+    const next = futureRef.current.pop()!;
+    pastRef.current.push(captureCurrentSnapshot());
+    applySnapshot(next);
+    syncHistoryCounts();
+  }, [applySnapshot, captureCurrentSnapshot, syncHistoryCounts]);
 
   useEffect(() => {
     if (!toast) return;
@@ -89,25 +174,60 @@ export default function App() {
   }, []);
 
   const handleResetSand = useCallback(() => {
+    pushHistory();
     resetHeightmap(heightmapRef.current);
     setTerrainVersion((v) => v + 1);
     showToast('Sand reset to flat');
-  }, [showToast]);
+  }, [pushHistory, showToast]);
 
-  const handleSelectTrayShape = useCallback((nextShape: TrayShapeId) => {
-    setTrayShape(nextShape);
-    setObjects((prev) =>
-      prev.map((obj) => {
-        const clamped = clampToTray(obj.x, obj.z, PLACEMENT_MARGIN, nextShape);
-        return clamped.x === obj.x && clamped.z === obj.z
-          ? obj
-          : { ...obj, x: clamped.x, z: clamped.z };
-      })
-    );
-  }, []);
+  const handleSelectSandTheme = useCallback(
+    (nextTheme: SandThemeId) => {
+      if (nextTheme === stateRef.current.sandTheme) return;
+      if (!stateRef.current.showSetupModal) {
+        pushHistory();
+      }
+      setSandTheme(nextTheme);
+    },
+    [pushHistory]
+  );
+
+  const handleSelectTrayColor = useCallback(
+    (nextColor: string) => {
+      if (nextColor.toLowerCase() === stateRef.current.trayColor.toLowerCase()) return;
+      if (!stateRef.current.showSetupModal) {
+        const now = Date.now();
+        if (now - lastColorPushRef.current > 600) {
+          pushHistory();
+          lastColorPushRef.current = now;
+        }
+      }
+      setTrayColor(nextColor);
+    },
+    [pushHistory]
+  );
+
+  const handleSelectTrayShape = useCallback(
+    (nextShape: TrayShapeId) => {
+      if (nextShape === stateRef.current.trayShape) return;
+      if (!stateRef.current.showSetupModal) {
+        pushHistory();
+      }
+      setTrayShape(nextShape);
+      setObjects((prev) =>
+        prev.map((obj) => {
+          const clamped = clampToTray(obj.x, obj.z, PLACEMENT_MARGIN, nextShape);
+          return clamped.x === obj.x && clamped.z === obj.z
+            ? obj
+            : { ...obj, x: clamped.x, z: clamped.z };
+        })
+      );
+    },
+    [pushHistory]
+  );
 
   const placeObjectAt = useCallback(
     (catalogId: string, x: number, z: number) => {
+      pushHistory();
       const clamped = clampToTray(x, z, PLACEMENT_MARGIN, trayShape);
       const meta = catalog.find((c) => c.id === catalogId);
       const newObj: PlacedObject = {
@@ -123,7 +243,7 @@ export default function App() {
       setSelectedId(newObj.id);
       setMode('select');
     },
-    [catalog, trayShape]
+    [catalog, pushHistory, trayShape]
   );
 
   // Clicking a sidebar item places it at the center of the tray (with gentle spiral offset if center is busy)
@@ -140,7 +260,26 @@ export default function App() {
     [objects.length, placeObjectAt]
   );
 
+  const handleObjectDragStart = useCallback(() => {
+    pendingDragSnapRef.current = captureCurrentSnapshot();
+    dragMovedRef.current = false;
+  }, [captureCurrentSnapshot]);
+
+  const handleObjectDragEnd = useCallback(() => {
+    if (pendingDragSnapRef.current && dragMovedRef.current) {
+      pastRef.current.push(pendingDragSnapRef.current);
+      if (pastRef.current.length > MAX_HISTORY) {
+        pastRef.current.shift();
+      }
+      futureRef.current = [];
+      syncHistoryCounts();
+    }
+    pendingDragSnapRef.current = null;
+    dragMovedRef.current = false;
+  }, [syncHistoryCounts]);
+
   const handleMoveObject = useCallback((id: string, x: number, z: number) => {
+    dragMovedRef.current = true;
     setObjects((prev) =>
       prev.map((obj) => (obj.id === id ? { ...obj, x, z } : obj))
     );
@@ -154,6 +293,7 @@ export default function App() {
 
   const handleDuplicateObject = useCallback(
     (id: string) => {
+      pushHistory();
       setObjects((prev) => {
         const target = prev.find((o) => o.id === id);
         if (!target) return prev;
@@ -168,13 +308,17 @@ export default function App() {
         return [...prev, copy];
       });
     },
-    [trayShape]
+    [pushHistory, trayShape]
   );
 
-  const handleDeleteObject = useCallback((id: string) => {
-    setObjects((prev) => prev.filter((o) => o.id !== id));
-    setSelectedId((curr) => (curr === id ? null : curr));
-  }, []);
+  const handleDeleteObject = useCallback(
+    (id: string) => {
+      pushHistory();
+      setObjects((prev) => prev.filter((o) => o.id !== id));
+      setSelectedId((curr) => (curr === id ? null : curr));
+    },
+    [pushHistory]
+  );
 
   const handleSelectCameraPreset = useCallback((preset: CameraPreset) => {
     setCameraPreset(preset);
@@ -217,6 +361,8 @@ export default function App() {
             showToast('Invalid scene file: heightmap mismatch');
             return;
           }
+
+          pushHistory();
 
           heightmapRef.current.set(parsed.heightmap);
           setTerrainVersion((v) => v + 1);
@@ -261,7 +407,7 @@ export default function App() {
       };
       reader.readAsText(file);
     },
-    [showToast]
+    [pushHistory, showToast]
   );
 
   const handleTakeSnapshot = useCallback(() => {
@@ -278,16 +424,33 @@ export default function App() {
     showToast('Snapshot downloaded');
   }, [showToast]);
 
-  // Keyboard Delete / Backspace / Escape shortcuts
+  // Keyboard shortcuts: Undo/Redo + Delete / Backspace / Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (!selectedId) return;
+      if (stateRef.current.showSetupModal) return;
       if (
         document.activeElement?.tagName === 'INPUT' ||
         document.activeElement?.tagName === 'TEXTAREA'
       ) {
         return;
       }
+
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if (
+        (mod && e.key.toLowerCase() === 'y') ||
+        (mod && e.shiftKey && e.key.toLowerCase() === 'z')
+      ) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+
+      if (!selectedId) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         handleDeleteObject(selectedId);
       } else if (e.key === 'Escape') {
@@ -296,16 +459,20 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId, handleDeleteObject]);
+  }, [selectedId, handleDeleteObject, handleUndo, handleRedo]);
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#eae3d8]">
       <TopBar
         mode={mode}
         brush={brush}
+        canUndo={historyCounts.past > 0}
+        canRedo={historyCounts.future > 0}
         onModeChange={setMode}
         onBrushChange={handleBrushChange}
         onResetSand={handleResetSand}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
       />
 
       <ObjectSidebar catalog={catalog} onQuickPlace={handleQuickPlace} />
@@ -316,9 +483,9 @@ export default function App() {
         trayShape={trayShape}
         trayColor={trayColor}
         onSelectCameraPreset={handleSelectCameraPreset}
-        onSelectSandTheme={setSandTheme}
+        onSelectSandTheme={handleSelectSandTheme}
         onSelectTrayShape={handleSelectTrayShape}
-        onSelectTrayColor={setTrayColor}
+        onSelectTrayColor={handleSelectTrayColor}
         onSaveScene={handleSaveScene}
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
@@ -338,7 +505,10 @@ export default function App() {
         objects={objects}
         selectedId={selectedId}
         onTerrainChanged={handleTerrainChanged}
+        onSculptStart={pushHistory}
         onSelectObject={setSelectedId}
+        onObjectDragStart={handleObjectDragStart}
+        onObjectDragEnd={handleObjectDragEnd}
         onMoveObject={handleMoveObject}
         onDropCatalogItem={placeObjectAt}
         sceneBridgeRef={sceneBridgeRef}
@@ -347,6 +517,7 @@ export default function App() {
       <ObjectControlsBar
         selected={selectedObject}
         catalog={catalog}
+        onBeginEdit={pushHistory}
         onUpdate={handleUpdateObject}
         onDuplicate={handleDuplicateObject}
         onDelete={handleDeleteObject}
@@ -359,8 +530,8 @@ export default function App() {
           trayColor={trayColor}
           sandTheme={sandTheme}
           onSelectTrayShape={handleSelectTrayShape}
-          onSelectTrayColor={setTrayColor}
-          onSelectSandTheme={setSandTheme}
+          onSelectTrayColor={handleSelectTrayColor}
+          onSelectSandTheme={handleSelectSandTheme}
           onStart={() => setShowSetupModal(false)}
         />
       )}

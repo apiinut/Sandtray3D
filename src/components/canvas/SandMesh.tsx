@@ -22,6 +22,7 @@ interface SandMeshProps {
   mode: InteractionMode;
   brush: BrushSettings;
   onTerrainChanged: () => void;
+  onSculptStart: () => void;
   onSculptStateChange: (sculpting: boolean) => void;
   onBackgroundClick: () => void;
   sandMeshRef: React.MutableRefObject<THREE.Mesh | null>;
@@ -35,6 +36,7 @@ export function SandMesh({
   mode,
   brush,
   onTerrainChanged,
+  onSculptStart,
   onSculptStateChange,
   onBackgroundClick,
   sandMeshRef,
@@ -185,6 +187,7 @@ export function SandMesh({
 
     if (mode === 'sculpt') {
       e.stopPropagation();
+      onSculptStart();
       isSculptingRef.current = true;
       onSculptStateChange(true);
       sculptAtPoint(e.point);

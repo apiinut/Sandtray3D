@@ -127,13 +127,12 @@ export const TRAY_COLOR_PRESETS: TrayColorPreset[] = [
 export interface TrayShapeConfig {
   id: TrayShapeId;
   label: string;
-  thaiLabel: string;
 }
 
 export const TRAY_SHAPE_LIST: TrayShapeConfig[] = [
-  { id: 'rectangle', label: 'Rectangle', thaiLabel: 'สี่เหลี่ยมผืนผ้า' },
-  { id: 'square', label: 'Square', thaiLabel: 'สี่เหลี่ยมจัตุรัส' },
-  { id: 'circle', label: 'Circle', thaiLabel: 'วงกลม' },
-  { id: 'hexagon', label: 'Hexagon', thaiLabel: 'หกเหลี่ยม' },
-  { id: 'octagon', label: 'Octagon', thaiLabel: 'แปดเหลี่ยม' },
+  { id: 'rectangle', label: 'Rectangle' },
+  { id: 'square', label: 'Square' },
+  { id: 'circle', label: 'Circle' },
+  { id: 'hexagon', label: 'Hexagon' },
+  { id: 'octagon', label: 'Octagon' },
 ];

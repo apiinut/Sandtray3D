@@ -39,7 +39,10 @@ interface SandtraySceneProps {
   objects: PlacedObject[];
   selectedId: string | null;
   onTerrainChanged: () => void;
+  onSculptStart: () => void;
   onSelectObject: (id: string | null) => void;
+  onObjectDragStart: () => void;
+  onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
   onDropCatalogItem: (catalogId: string, x: number, z: number) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
@@ -59,7 +62,10 @@ interface InnerSceneProps {
   objects: PlacedObject[];
   selectedId: string | null;
   onTerrainChanged: () => void;
+  onSculptStart: () => void;
   onSelectObject: (id: string | null) => void;
+  onObjectDragStart: () => void;
+  onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
 }
@@ -78,7 +84,10 @@ function InnerScene({
   objects,
   selectedId,
   onTerrainChanged,
+  onSculptStart,
   onSelectObject,
+  onObjectDragStart,
+  onObjectDragEnd,
   onMoveObject,
   sceneBridgeRef,
 }: InnerSceneProps) {
@@ -196,6 +205,7 @@ function InnerScene({
 
     const handlePointerUp = () => {
       setDraggingId(null);
+      onObjectDragEnd();
     };
 
     window.addEventListener('pointermove', handlePointerMove);
@@ -204,7 +214,7 @@ function InnerScene({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [draggingId, onMoveObject, projectClientToSand, trayShape]);
+  }, [draggingId, onMoveObject, onObjectDragEnd, projectClientToSand, trayShape]);
 
   const handleStartDrag = useCallback(
     (id: string, clientX: number, clientY: number) => {
@@ -215,9 +225,10 @@ function InnerScene({
       } else {
         dragOffsetRef.current = { x: 0, z: 0 };
       }
+      onObjectDragStart();
       setDraggingId(id);
     },
-    [objects, projectClientToSand]
+    [objects, onObjectDragStart, projectClientToSand]
   );
 
   const orbitEnabled = !isSculpting && !draggingId;
@@ -269,6 +280,7 @@ function InnerScene({
         mode={mode}
         brush={brush}
         onTerrainChanged={onTerrainChanged}
+        onSculptStart={onSculptStart}
         onSculptStateChange={setIsSculpting}
         onBackgroundClick={() => onSelectObject(null)}
         sandMeshRef={sandMeshRef}
@@ -367,7 +379,10 @@ export function SandtrayScene(props: SandtraySceneProps) {
           objects={props.objects}
           selectedId={props.selectedId}
           onTerrainChanged={props.onTerrainChanged}
+          onSculptStart={props.onSculptStart}
           onSelectObject={props.onSelectObject}
+          onObjectDragStart={props.onObjectDragStart}
+          onObjectDragEnd={props.onObjectDragEnd}
           onMoveObject={props.onMoveObject}
           sceneBridgeRef={props.sceneBridgeRef}
         />

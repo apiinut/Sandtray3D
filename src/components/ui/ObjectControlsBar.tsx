@@ -4,6 +4,7 @@ import type { CatalogItem, PlacedObject } from '../../types/sandtray';
 interface ObjectControlsBarProps {
   selected: PlacedObject | null;
   catalog: CatalogItem[];
+  onBeginEdit: () => void;
   onUpdate: (id: string, patch: Partial<PlacedObject>) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
@@ -13,6 +14,7 @@ interface ObjectControlsBarProps {
 export function ObjectControlsBar({
   selected,
   catalog,
+  onBeginEdit,
   onUpdate,
   onDuplicate,
   onDelete,
@@ -47,6 +49,7 @@ export function ObjectControlsBar({
             max={360}
             step={1}
             value={rotationDeg}
+            onPointerDown={onBeginEdit}
             onChange={(e) =>
               onUpdate(selected.id, {
                 rotationY: (parseFloat(e.target.value) * Math.PI) / 180,
@@ -68,6 +71,7 @@ export function ObjectControlsBar({
             max={2.4}
             step={0.05}
             value={selected.scale}
+            onPointerDown={onBeginEdit}
             onChange={(e) =>
               onUpdate(selected.id, { scale: parseFloat(e.target.value) })
             }
@@ -87,6 +91,7 @@ export function ObjectControlsBar({
             max={1.0}
             step={0.02}
             value={selected.heightOffset}
+            onPointerDown={onBeginEdit}
             onChange={(e) =>
               onUpdate(selected.id, { heightOffset: parseFloat(e.target.value) })
             }

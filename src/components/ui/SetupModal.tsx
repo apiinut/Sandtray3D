@@ -41,7 +41,7 @@ export function SetupModal({
                 <span className="text-xs font-medium text-stone-400">by Muzzy</span>
               </h1>
               <p className="text-xs text-stone-500">
-                เลือกสไตล์ถาดทรายของคุณก่อนเริ่มใช้งาน (เปลี่ยนภายหลังได้ทุกเมื่อ)
+                Choose your sandtray style to begin (you can change these anytime)
               </p>
             </div>
           </div>
@@ -52,7 +52,7 @@ export function SetupModal({
           <section>
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-600">
               <Shapes className="h-3.5 w-3.5 text-amber-700" />
-              <span>1. Tray Shape · รูปทรงถาด</span>
+              <span>1. Tray Shape</span>
             </div>
             <div className="grid grid-cols-5 gap-2">
               {TRAY_SHAPE_LIST.map((shape) => {
@@ -62,7 +62,7 @@ export function SetupModal({
                     key={shape.id}
                     type="button"
                     onClick={() => onSelectTrayShape(shape.id)}
-                    className={`flex flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-center transition-all ${
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-center transition-all ${
                       active
                         ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-sm ring-2 ring-amber-500/25'
                         : 'border-stone-200 bg-stone-50/80 text-stone-600 hover:border-stone-300 hover:bg-stone-100'
@@ -75,9 +75,6 @@ export function SetupModal({
                     <span className="text-[11px] font-semibold leading-tight">
                       {shape.label}
                     </span>
-                    <span className="text-[9px] text-stone-400 leading-tight">
-                      {shape.thaiLabel}
-                    </span>
                   </button>
                 );
               })}
@@ -89,7 +86,7 @@ export function SetupModal({
             <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-stone-600">
               <span className="flex items-center gap-1.5">
                 <Paintbrush className="h-3.5 w-3.5 text-amber-700" />
-                <span>2. Choose Tray Color · สีขอบถาด</span>
+                <span>2. Choose Tray Color</span>
               </span>
               <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium normal-case text-stone-600 hover:bg-stone-100">
                 <span
@@ -134,7 +131,7 @@ export function SetupModal({
           <section>
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-600">
               <Palette className="h-3.5 w-3.5 text-amber-700" />
-              <span>3. Sand Theme · ธีมทราย</span>
+              <span>3. Sand Theme</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {SAND_THEME_LIST.map((theme) => {
