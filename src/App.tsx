@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_BRUSH, PLACEMENT_MARGIN } from './constants/sandtray';
-import { DEFAULT_CATALOG, SAND_THEMES } from './data/catalog';
+import { DEFAULT_CATALOG, DEFAULT_TRAY_COLOR, SAND_THEMES, TRAY_SHAPE_LIST } from './data/catalog';
 import type {
   BrushSettings,
   CameraPreset,
@@ -9,6 +9,7 @@ import type {
   PlacedObject,
   SandThemeId,
   SavedSandtrayScene,
+  TrayShapeId,
 } from './types/sandtray';
 import {
   clampToTray,
@@ -21,6 +22,7 @@ import { TopBar } from './components/ui/TopBar';
 import { ObjectSidebar } from './components/ui/ObjectSidebar';
 import { ObjectControlsBar } from './components/ui/ObjectControlsBar';
 import { ScenePresetsBar } from './components/ui/ScenePresetsBar';
+import { SetupModal } from './components/ui/SetupModal';
 
 let nextIdCounter = 1;
 function createObjectId(): string {
@@ -36,6 +38,9 @@ export default function App() {
   const [mode, setMode] = useState<InteractionMode>('sculpt');
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
   const [sandTheme, setSandTheme] = useState<SandThemeId>('natural');
+  const [trayShape, setTrayShape] = useState<TrayShapeId>('rectangle');
+  const [trayColor, setTrayColor] = useState<string>(DEFAULT_TRAY_COLOR);
+  const [showSetupModal, setShowSetupModal] = useState<boolean>(true);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('perspective');
   const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
   const [objects, setObjects] = useState<PlacedObject[]>([]);
@@ -89,9 +94,21 @@ export default function App() {
     showToast('Sand reset to flat');
   }, [showToast]);
 
+  const handleSelectTrayShape = useCallback((nextShape: TrayShapeId) => {
+    setTrayShape(nextShape);
+    setObjects((prev) =>
+      prev.map((obj) => {
+        const clamped = clampToTray(obj.x, obj.z, PLACEMENT_MARGIN, nextShape);
+        return clamped.x === obj.x && clamped.z === obj.z
+          ? obj
+          : { ...obj, x: clamped.x, z: clamped.z };
+      })
+    );
+  }, []);
+
   const placeObjectAt = useCallback(
     (catalogId: string, x: number, z: number) => {
-      const clamped = clampToTray(x, z, PLACEMENT_MARGIN);
+      const clamped = clampToTray(x, z, PLACEMENT_MARGIN, trayShape);
       const meta = catalog.find((c) => c.id === catalogId);
       const newObj: PlacedObject = {
         id: createObjectId(),
@@ -106,7 +123,7 @@ export default function App() {
       setSelectedId(newObj.id);
       setMode('select');
     },
-    [catalog]
+    [catalog, trayShape]
   );
 
   // Clicking a sidebar item places it at the center of the tray (with gentle spiral offset if center is busy)
@@ -135,21 +152,24 @@ export default function App() {
     );
   }, []);
 
-  const handleDuplicateObject = useCallback((id: string) => {
-    setObjects((prev) => {
-      const target = prev.find((o) => o.id === id);
-      if (!target) return prev;
-      const clamped = clampToTray(target.x + 0.75, target.z + 0.55, PLACEMENT_MARGIN);
-      const copy: PlacedObject = {
-        ...target,
-        id: createObjectId(),
-        x: clamped.x,
-        z: clamped.z,
-      };
-      setSelectedId(copy.id);
-      return [...prev, copy];
-    });
-  }, []);
+  const handleDuplicateObject = useCallback(
+    (id: string) => {
+      setObjects((prev) => {
+        const target = prev.find((o) => o.id === id);
+        if (!target) return prev;
+        const clamped = clampToTray(target.x + 0.75, target.z + 0.55, PLACEMENT_MARGIN, trayShape);
+        const copy: PlacedObject = {
+          ...target,
+          id: createObjectId(),
+          x: clamped.x,
+          z: clamped.z,
+        };
+        setSelectedId(copy.id);
+        return [...prev, copy];
+      });
+    },
+    [trayShape]
+  );
 
   const handleDeleteObject = useCallback((id: string) => {
     setObjects((prev) => prev.filter((o) => o.id !== id));
@@ -163,9 +183,11 @@ export default function App() {
 
   const handleSaveScene = useCallback(() => {
     const payload: SavedSandtrayScene = {
-      version: 1,
+      version: 2,
       savedAt: new Date().toISOString(),
       sandTheme,
+      trayShape,
+      trayColor,
       heightmap: Array.from(heightmapRef.current, (v) => Math.round(v * 10000) / 10000),
       objects,
     };
@@ -181,7 +203,7 @@ export default function App() {
     link.click();
     URL.revokeObjectURL(url);
     showToast('Scene saved as JSON');
-  }, [objects, sandTheme, showToast]);
+  }, [objects, sandTheme, trayShape, trayColor, showToast]);
 
   const handleLoadScene = useCallback(
     (file: File) => {
@@ -201,6 +223,14 @@ export default function App() {
 
           if (parsed.sandTheme && parsed.sandTheme in SAND_THEMES) {
             setSandTheme(parsed.sandTheme);
+          }
+
+          if (parsed.trayShape && TRAY_SHAPE_LIST.some((s) => s.id === parsed.trayShape)) {
+            setTrayShape(parsed.trayShape);
+          }
+
+          if (typeof parsed.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayColor)) {
+            setTrayColor(parsed.trayColor);
           }
 
           if (Array.isArray(parsed.objects)) {
@@ -283,8 +313,12 @@ export default function App() {
       <ScenePresetsBar
         cameraPreset={cameraPreset}
         sandTheme={sandTheme}
+        trayShape={trayShape}
+        trayColor={trayColor}
         onSelectCameraPreset={handleSelectCameraPreset}
         onSelectSandTheme={setSandTheme}
+        onSelectTrayShape={handleSelectTrayShape}
+        onSelectTrayColor={setTrayColor}
         onSaveScene={handleSaveScene}
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
@@ -294,6 +328,8 @@ export default function App() {
         heightmapRef={heightmapRef}
         terrainVersion={terrainVersion}
         sandTheme={sandTheme}
+        trayShape={trayShape}
+        trayColor={trayColor}
         cameraPreset={cameraPreset}
         cameraRequestNonce={cameraRequestNonce}
         mode={mode}
@@ -316,6 +352,18 @@ export default function App() {
         onDelete={handleDeleteObject}
         onClose={() => setSelectedId(null)}
       />
+
+      {showSetupModal && (
+        <SetupModal
+          trayShape={trayShape}
+          trayColor={trayColor}
+          sandTheme={sandTheme}
+          onSelectTrayShape={handleSelectTrayShape}
+          onSelectTrayColor={setTrayColor}
+          onSelectSandTheme={setSandTheme}
+          onStart={() => setShowSetupModal(false)}
+        />
+      )}
 
       {/* Subtle status toast */}
       {toast && (

@@ -1,13 +1,33 @@
-import { TRAY_DEPTH, TRAY_WIDTH, WATER_LEVEL } from '../../constants/sandtray';
+import { useEffect, useMemo } from 'react';
+import * as THREE from 'three';
+import { WATER_LEVEL } from '../../constants/sandtray';
+import type { TrayShapeId } from '../../types/sandtray';
+import { createTray2DShape } from '../../utils/trayShape';
 
-export function WaterPlane() {
+interface WaterPlaneProps {
+  trayShape: TrayShapeId;
+}
+
+export function WaterPlane({ trayShape }: WaterPlaneProps) {
+  const geometry = useMemo(() => {
+    const curveSegments = trayShape === 'circle' ? 72 : 12;
+    const shape = createTray2DShape(trayShape, -0.02);
+    return new THREE.ShapeGeometry(shape, curveSegments);
+  }, [trayShape]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
+
   return (
     <mesh
+      geometry={geometry}
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, WATER_LEVEL, 0]}
       receiveShadow
     >
-      <planeGeometry args={[TRAY_WIDTH - 0.04, TRAY_DEPTH - 0.04]} />
       <meshPhysicalMaterial
         color="#2f93c9"
         roughness={0.1}

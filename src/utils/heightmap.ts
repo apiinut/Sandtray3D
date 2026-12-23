@@ -5,7 +5,8 @@ import {
   TRAY_DEPTH,
   TRAY_WIDTH,
 } from '../constants/sandtray';
-import type { SculptTool } from '../types/sandtray';
+import type { SculptTool, TrayShapeId } from '../types/sandtray';
+import { clampToTrayShape, signedDistanceToTray } from './trayShape';
 
 export const GRID_SIZE = SAND_SEGMENTS + 1;
 
@@ -34,15 +35,15 @@ export function resetHeightmap(heightmap: Float32Array): void {
 }
 
 /**
- * Clamp a world X/Z coordinate inside the sand tray bounds.
+ * Clamp a world X/Z coordinate inside the active sand tray shape bounds.
  */
-export function clampToTray(x: number, z: number, margin = 0): { x: number; z: number } {
-  const halfW = TRAY_WIDTH / 2 - margin;
-  const halfD = TRAY_DEPTH / 2 - margin;
-  return {
-    x: Math.max(-halfW, Math.min(halfW, x)),
-    z: Math.max(-halfD, Math.min(halfD, z)),
-  };
+export function clampToTray(
+  x: number,
+  z: number,
+  margin = 0,
+  trayShape: TrayShapeId = 'rectangle'
+): { x: number; z: number } {
+  return clampToTrayShape(x, z, margin, trayShape);
 }
 
 /**
@@ -83,7 +84,8 @@ export function applyBrush(
   worldZ: number,
   tool: SculptTool,
   radius: number,
-  strength: number
+  strength: number,
+  trayShape: TrayShapeId = 'rectangle'
 ): boolean {
   const halfW = TRAY_WIDTH / 2;
   const halfD = TRAY_DEPTH / 2;
@@ -113,8 +115,6 @@ export function applyBrush(
   for (let iz = minZ; iz <= maxZ; iz++) {
     const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
     const dz = vz - worldZ;
-    // Soft edge damping near tray border so sand meets walls neatly
-    const edgeZ = Math.min(halfD - Math.abs(vz), 0.35) / 0.35;
 
     for (let ix = minX; ix <= maxX; ix++) {
       const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
@@ -123,11 +123,15 @@ export function applyBrush(
 
       if (distSq >= radius * radius) continue;
 
+      // Signed distance to active tray wall (negative inside, positive outside)
+      const sd = signedDistanceToTray(vx, vz, trayShape);
+      if (sd > 0.25) continue;
+
       const t = Math.sqrt(distSq) / radius;
       // Smooth cosine/cubic falloff
       const falloff = 0.5 * (1 + Math.cos(Math.PI * t));
-      const edgeX = Math.min(halfW - Math.abs(vx), 0.35) / 0.35;
-      const edgeFactor = Math.max(0.15, Math.min(edgeX, edgeZ));
+      const distInsideWall = Math.max(0, -sd);
+      const edgeFactor = Math.max(0.15, Math.min(1, distInsideWall / 0.38));
 
       const idx = iz * GRID_SIZE + ix;
       const current = heightmap[idx];
@@ -155,7 +159,9 @@ export function applyBrush(
         next = current + (avg - current) * blend;
       }
 
-      next = Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, next));
+      // Keep wall-tucked border vertices safely below the wooden rim top (+0.90)
+      const localMaxH = sd > -0.08 ? 0.68 : SAND_MAX_HEIGHT;
+      next = Math.max(SAND_MIN_HEIGHT, Math.min(localMaxH, next));
       if (Math.abs(next - current) > 1e-6) {
         heightmap[idx] = next;
         modified = true;

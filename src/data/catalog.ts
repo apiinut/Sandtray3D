@@ -1,4 +1,4 @@
-import type { CameraPreset, CatalogItem, SandThemeId } from '../types/sandtray';
+import type { CameraPreset, CatalogItem, SandThemeId, TrayShapeId } from '../types/sandtray';
 
 export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'tree', name: 'Tree', category: 'Nature', modelUrl: null, defaultScale: 1.0, color: '#4d7c4f' },
@@ -103,4 +103,37 @@ export const CAMERA_PRESET_LIST: CameraPresetConfig[] = [
   CAMERA_PRESETS.perspective,
   CAMERA_PRESETS.topDown,
   CAMERA_PRESETS.eyeLevel,
+];
+
+export interface TrayColorPreset {
+  id: string;
+  label: string;
+  color: string;
+}
+
+export const DEFAULT_TRAY_COLOR = '#b77f4d';
+
+export const TRAY_COLOR_PRESETS: TrayColorPreset[] = [
+  { id: 'honey', label: 'Honey Wood', color: '#b77f4d' },
+  { id: 'walnut', label: 'Dark Walnut', color: '#5c3d28' },
+  { id: 'oak', label: 'Natural Oak', color: '#d4b48c' },
+  { id: 'cream', label: 'Cream White', color: '#ede7dd' },
+  { id: 'sage', label: 'Sage Green', color: '#6b8772' },
+  { id: 'slate', label: 'Slate Blue', color: '#4f6b84' },
+  { id: 'terracotta', label: 'Terracotta', color: '#b86349' },
+  { id: 'charcoal', label: 'Charcoal', color: '#3b3938' },
+];
+
+export interface TrayShapeConfig {
+  id: TrayShapeId;
+  label: string;
+  thaiLabel: string;
+}
+
+export const TRAY_SHAPE_LIST: TrayShapeConfig[] = [
+  { id: 'rectangle', label: 'Rectangle', thaiLabel: 'สี่เหลี่ยมผืนผ้า' },
+  { id: 'square', label: 'Square', thaiLabel: 'สี่เหลี่ยมจัตุรัส' },
+  { id: 'circle', label: 'Circle', thaiLabel: 'วงกลม' },
+  { id: 'hexagon', label: 'Hexagon', thaiLabel: 'หกเหลี่ยม' },
+  { id: 'octagon', label: 'Octagon', thaiLabel: 'แปดเหลี่ยม' },
 ];

@@ -6,6 +6,8 @@ export type CameraPreset = 'perspective' | 'topDown' | 'eyeLevel';
 
 export type SandThemeId = 'natural' | 'zen' | 'earth' | 'snow';
 
+export type TrayShapeId = 'rectangle' | 'square' | 'circle' | 'hexagon' | 'octagon';
+
 export type ProceduralObjectType =
   | 'tree'
   | 'pine'
@@ -50,6 +52,8 @@ export interface SavedSandtrayScene {
   version: number;
   savedAt: string;
   sandTheme: SandThemeId;
+  trayShape?: TrayShapeId;
+  trayColor?: string;
   heightmap: number[];
   objects: PlacedObject[];
 }

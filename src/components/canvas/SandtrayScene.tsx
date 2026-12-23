@@ -12,6 +12,7 @@ import type {
   InteractionMode,
   PlacedObject,
   SandThemeId,
+  TrayShapeId,
 } from '../../types/sandtray';
 import { clampToTray } from '../../utils/heightmap';
 import { WoodenTray } from './WoodenTray';
@@ -28,6 +29,8 @@ interface SandtraySceneProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
   sandTheme: SandThemeId;
+  trayShape: TrayShapeId;
+  trayColor: string;
   cameraPreset: CameraPreset;
   cameraRequestNonce: number;
   mode: InteractionMode;
@@ -46,6 +49,8 @@ interface InnerSceneProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
   sandTheme: SandThemeId;
+  trayShape: TrayShapeId;
+  trayColor: string;
   cameraPreset: CameraPreset;
   cameraRequestNonce: number;
   mode: InteractionMode;
@@ -63,6 +68,8 @@ function InnerScene({
   heightmapRef,
   terrainVersion,
   sandTheme,
+  trayShape,
+  trayColor,
   cameraPreset,
   cameraRequestNonce,
   mode,
@@ -143,7 +150,7 @@ function InnerScene({
       if (sandMeshRef.current) {
         const hits = raycasterRef.current.intersectObject(sandMeshRef.current, false);
         if (hits.length > 0) {
-          return clampToTray(hits[0].point.x, hits[0].point.z, PLACEMENT_MARGIN);
+          return clampToTray(hits[0].point.x, hits[0].point.z, PLACEMENT_MARGIN, trayShape);
         }
       }
 
@@ -153,11 +160,11 @@ function InnerScene({
         fallbackPoint
       );
       if (intersected) {
-        return clampToTray(fallbackPoint.x, fallbackPoint.z, PLACEMENT_MARGIN);
+        return clampToTray(fallbackPoint.x, fallbackPoint.z, PLACEMENT_MARGIN, trayShape);
       }
       return null;
     },
-    [camera, gl]
+    [camera, gl, trayShape]
   );
 
   const captureSnapshot = useCallback((): string | null => {
@@ -181,7 +188,8 @@ function InnerScene({
       const clamped = clampToTray(
         pt.x + dragOffsetRef.current.x,
         pt.z + dragOffsetRef.current.z,
-        PLACEMENT_MARGIN
+        PLACEMENT_MARGIN,
+        trayShape
       );
       onMoveObject(draggingId, clamped.x, clamped.z);
     };
@@ -196,7 +204,7 @@ function InnerScene({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
-  }, [draggingId, onMoveObject, projectClientToSand]);
+  }, [draggingId, onMoveObject, projectClientToSand, trayShape]);
 
   const handleStartDrag = useCallback(
     (id: string, clientX: number, clientY: number) => {
@@ -251,12 +259,13 @@ function InnerScene({
       />
 
       {/* Core sandtray */}
-      <WoodenTray />
-      <WaterPlane />
+      <WoodenTray trayShape={trayShape} trayColor={trayColor} />
+      <WaterPlane trayShape={trayShape} />
       <SandMesh
         heightmapRef={heightmapRef}
         terrainVersion={terrainVersion}
         sandTheme={sandTheme}
+        trayShape={trayShape}
         mode={mode}
         brush={brush}
         onTerrainChanged={onTerrainChanged}
@@ -348,6 +357,8 @@ export function SandtrayScene(props: SandtraySceneProps) {
           heightmapRef={props.heightmapRef}
           terrainVersion={props.terrainVersion}
           sandTheme={props.sandTheme}
+          trayShape={props.trayShape}
+          trayColor={props.trayColor}
           cameraPreset={props.cameraPreset}
           cameraRequestNonce={props.cameraRequestNonce}
           mode={props.mode}

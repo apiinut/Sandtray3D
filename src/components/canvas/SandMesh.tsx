@@ -9,14 +9,16 @@ import {
   WATER_LEVEL,
 } from '../../constants/sandtray';
 import { SAND_THEMES } from '../../data/catalog';
-import type { BrushSettings, InteractionMode, SandThemeId } from '../../types/sandtray';
+import type { BrushSettings, InteractionMode, SandThemeId, TrayShapeId } from '../../types/sandtray';
 import { applyBrush, GRID_SIZE, sampleSandHeight } from '../../utils/heightmap';
 import { createSandTextures } from '../../utils/sandTexture';
+import { signedDistanceToTray } from '../../utils/trayShape';
 
 interface SandMeshProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
   sandTheme: SandThemeId;
+  trayShape: TrayShapeId;
   mode: InteractionMode;
   brush: BrushSettings;
   onTerrainChanged: () => void;
@@ -29,6 +31,7 @@ export function SandMesh({
   heightmapRef,
   terrainVersion,
   sandTheme,
+  trayShape,
   mode,
   brush,
   onTerrainChanged,
@@ -42,16 +45,42 @@ export function SandMesh({
   const themeConfig = SAND_THEMES[sandTheme];
   const textures = useMemo(() => createSandTextures(sandTheme), [sandTheme]);
 
-  // Build 128x128 PlaneGeometry rotated flat onto XZ plane with vertex colors for wet-sand & elevation shading
-  const geometry = useMemo(() => {
+  // Build 128x128 PlaneGeometry clipped cleanly to the active tray shape
+  const { geometry, vertexSignedDists } = useMemo(() => {
     const geo = new THREE.PlaneGeometry(TRAY_WIDTH, TRAY_DEPTH, SAND_SEGMENTS, SAND_SEGMENTS);
     geo.rotateX(-Math.PI / 2);
+
+    const pos = geo.attributes.position as THREE.BufferAttribute;
     const vertexCount = GRID_SIZE * GRID_SIZE;
     const colors = new Float32Array(vertexCount * 3);
     colors.fill(1);
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return geo;
-  }, []);
+
+    const sdArr = new Float32Array(vertexCount);
+    for (let i = 0; i < vertexCount; i++) {
+      sdArr[i] = signedDistanceToTray(pos.getX(i), pos.getZ(i), trayShape);
+    }
+
+    // Keep triangles that stay within the inner wall + hidden overlap (wall thickness is 0.55)
+    if (trayShape !== 'rectangle') {
+      const origIndex = geo.getIndex();
+      if (origIndex) {
+        const filtered: number[] = [];
+        const maxAllowedSd = 0.36;
+        for (let i = 0; i < origIndex.count; i += 3) {
+          const a = origIndex.getX(i);
+          const b = origIndex.getX(i + 1);
+          const c = origIndex.getX(i + 2);
+          if (sdArr[a] <= maxAllowedSd && sdArr[b] <= maxAllowedSd && sdArr[c] <= maxAllowedSd) {
+            filtered.push(a, b, c);
+          }
+        }
+        geo.setIndex(filtered);
+      }
+    }
+
+    return { geometry: geo, vertexSignedDists: sdArr };
+  }, [trayShape]);
 
   useEffect(() => {
     return () => {
@@ -78,7 +107,9 @@ export function SandMesh({
     const wetFull = WATER_LEVEL - 0.08;
 
     for (let i = 0; i < count; i++) {
-      const h = data[i];
+      // Keep border vertices tucked inside the wooden wall safely below the rim top
+      const rawH = data[i];
+      const h = vertexSignedDists[i] > -0.06 ? Math.min(rawH, 0.68) : rawH;
       pos.setY(i, h);
 
       // Smooth wet-sand darkening near water + subtle dry-ridge warmth on peaks
@@ -120,7 +151,7 @@ export function SandMesh({
   useEffect(() => {
     syncGeometryFromHeightmap();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terrainVersion, sandTheme]);
+  }, [terrainVersion, sandTheme, trayShape]);
 
   useEffect(() => {
     const handleWindowPointerUp = () => {
@@ -140,7 +171,8 @@ export function SandMesh({
       point.z,
       brush.tool,
       brush.size,
-      brush.strength
+      brush.strength,
+      trayShape
     );
     if (changed) {
       syncGeometryFromHeightmap();
