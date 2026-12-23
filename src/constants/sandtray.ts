@@ -6,7 +6,7 @@ export const TRAY_FLOOR_Y = -0.7;
 
 export const SAND_SEGMENTS = 128;
 export const SAND_MIN_HEIGHT = -0.58;
-export const SAND_MAX_HEIGHT = 1.15;
+export const SAND_MAX_HEIGHT = 2.6;
 export const WATER_LEVEL = -0.15;
 
 export const PLACEMENT_MARGIN = 0.55;

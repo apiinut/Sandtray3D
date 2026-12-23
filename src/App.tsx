@@ -18,6 +18,14 @@ import {
   GRID_SIZE,
   resetHeightmap,
 } from './utils/heightmap';
+import {
+  clearWaterMap,
+  createEmptyWaterMap,
+  hasAnyWater,
+  NO_WATER,
+  syncWaterWithTerrain,
+  toggleWaterAtPoint,
+} from './utils/water';
 import { SandtrayScene, type SceneBridge } from './components/canvas/SandtrayScene';
 import { TopBar } from './components/ui/TopBar';
 import { ObjectSidebar } from './components/ui/ObjectSidebar';
@@ -31,6 +39,7 @@ const AUTOSAVE_KEY = 'sandtray3d:autosave:v1';
 
 interface HistorySnapshot {
   heightmap: Float32Array;
+  waterMap: Float32Array;
   objects: PlacedObject[];
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
@@ -43,6 +52,7 @@ interface AutoSavedSession {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  waterMap?: number[] | null;
   heightmap: number[];
   objects: PlacedObject[];
   hasCompletedSetup: boolean;
@@ -83,12 +93,18 @@ function loadAutoSavedSession(): AutoSavedSession | null {
           }))
       : [];
 
+    const validWaterMap =
+      Array.isArray(parsed.waterMap) && parsed.waterMap.length === expectedLen
+        ? parsed.waterMap
+        : null;
+
     return {
       version: 1,
       savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : new Date().toISOString(),
       sandTheme: validTheme,
       trayShape: validShape,
       trayColor: validColor,
+      waterMap: validWaterMap,
       heightmap: parsed.heightmap,
       objects: sanitizedObjects,
       hasCompletedSetup: Boolean(parsed.hasCompletedSetup),
@@ -114,9 +130,14 @@ export default function App() {
   const heightmapRef = useRef<Float32Array>(
     initialSaved ? Float32Array.from(initialSaved.heightmap) : createInitialHeightmap()
   );
+  const waterMapRef = useRef<Float32Array>(
+    initialSaved?.waterMap ? Float32Array.from(initialSaved.waterMap) : createEmptyWaterMap()
+  );
   const sceneBridgeRef = useRef<SceneBridge | null>(null);
 
   const [terrainVersion, setTerrainVersion] = useState(0);
+  const [waterVersion, setWaterVersion] = useState(0);
+  const [hasWater, setHasWater] = useState<boolean>(() => hasAnyWater(waterMapRef.current));
   const [catalog, setCatalog] = useState<CatalogItem[]>(DEFAULT_CATALOG);
   const [mode, setMode] = useState<InteractionMode>('sculpt');
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
@@ -162,6 +183,7 @@ export default function App() {
     const s = stateRef.current;
     return {
       heightmap: new Float32Array(heightmapRef.current),
+      waterMap: new Float32Array(waterMapRef.current),
       objects: s.objects.map((o) => ({ ...o })),
       sandTheme: s.sandTheme,
       trayShape: s.trayShape,
@@ -181,7 +203,10 @@ export default function App() {
 
   const applySnapshot = useCallback((snap: HistorySnapshot) => {
     heightmapRef.current.set(snap.heightmap);
+    waterMapRef.current.set(snap.waterMap);
     setTerrainVersion((v) => v + 1);
+    setWaterVersion((v) => v + 1);
+    setHasWater(hasAnyWater(waterMapRef.current));
     const clonedObjects = snap.objects.map((o) => ({ ...o }));
     setObjects(clonedObjects);
     setSandTheme(snap.sandTheme);
@@ -222,12 +247,16 @@ export default function App() {
   const persistAutoSave = useCallback(() => {
     try {
       const s = stateRef.current;
+      const waterPresent = hasAnyWater(waterMapRef.current);
       const payload: AutoSavedSession = {
         version: 1,
         savedAt: new Date().toISOString(),
         sandTheme: s.sandTheme,
         trayShape: s.trayShape,
         trayColor: s.trayColor,
+        waterMap: waterPresent
+          ? Array.from(waterMapRef.current, (v) => (v < NO_WATER - 1 ? Math.round(v * 1000) / 1000 : NO_WATER))
+          : null,
         heightmap: Array.from(heightmapRef.current, (v) => Math.round(v * 1000) / 1000),
         objects: s.objects,
         hasCompletedSetup: !s.showSetupModal,
@@ -241,7 +270,16 @@ export default function App() {
   useEffect(() => {
     const timer = window.setTimeout(persistAutoSave, 400);
     return () => window.clearTimeout(timer);
-  }, [terrainVersion, objects, sandTheme, trayShape, trayColor, showSetupModal, persistAutoSave]);
+  }, [
+    terrainVersion,
+    waterVersion,
+    objects,
+    sandTheme,
+    trayShape,
+    trayColor,
+    showSetupModal,
+    persistAutoSave,
+  ]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -283,6 +321,10 @@ export default function App() {
   );
 
   const handleTerrainChanged = useCallback(() => {
+    if (syncWaterWithTerrain(heightmapRef.current, waterMapRef.current, stateRef.current.trayShape)) {
+      setWaterVersion((v) => v + 1);
+      setHasWater(hasAnyWater(waterMapRef.current));
+    }
     setTerrainVersion((v) => v + 1);
   }, []);
 
@@ -293,8 +335,64 @@ export default function App() {
   const handleResetSand = useCallback(() => {
     pushHistory();
     resetHeightmap(heightmapRef.current);
+    clearWaterMap(waterMapRef.current);
     setTerrainVersion((v) => v + 1);
+    setWaterVersion((v) => v + 1);
+    setHasWater(false);
     showToast('Sand reset to flat');
+  }, [pushHistory, showToast]);
+
+  const handleClearObjects = useCallback(() => {
+    if (stateRef.current.objects.length === 0) return;
+    pushHistory();
+    setObjects([]);
+    setSelectedId(null);
+    showToast('All objects cleared');
+  }, [pushHistory, showToast]);
+
+  const handleWaterClick = useCallback(
+    (worldX: number, worldZ: number) => {
+      const snap = captureCurrentSnapshot();
+      const result = toggleWaterAtPoint(
+        heightmapRef.current,
+        waterMapRef.current,
+        worldX,
+        worldZ,
+        stateRef.current.trayShape
+      );
+
+      if (result === 'too_shallow') {
+        showToast('Dig a hole first, then click inside it to fill water');
+        return;
+      }
+
+      pastRef.current.push(snap);
+      if (pastRef.current.length > MAX_HISTORY) {
+        pastRef.current.shift();
+      }
+      futureRef.current = [];
+      syncHistoryCounts();
+
+      setWaterVersion((v) => v + 1);
+      setHasWater(hasAnyWater(waterMapRef.current));
+      showToast(result === 'filled' ? 'Hole filled with water' : 'Water drained from hole');
+    },
+    [captureCurrentSnapshot, showToast, syncHistoryCounts]
+  );
+
+  const handleActivateWaterTool = useCallback(() => {
+    setMode('sculpt');
+    setBrush((prev) => ({ ...prev, tool: 'water' }));
+    showToast('Click inside a dug hole to fill or drain water');
+  }, [showToast]);
+
+  const handleDrainAllWater = useCallback(() => {
+    if (!hasAnyWater(waterMapRef.current)) return;
+    pushHistory();
+    clearWaterMap(waterMapRef.current);
+    setWaterVersion((v) => v + 1);
+    setHasWater(false);
+    showToast('All water drained');
   }, [pushHistory, showToast]);
 
   const handleSelectSandTheme = useCallback(
@@ -330,6 +428,10 @@ export default function App() {
         pushHistory();
       }
       setTrayShape(nextShape);
+      if (syncWaterWithTerrain(heightmapRef.current, waterMapRef.current, nextShape)) {
+        setWaterVersion((v) => v + 1);
+        setHasWater(hasAnyWater(waterMapRef.current));
+      }
       setObjects((prev) =>
         prev.map((obj) => {
           const clamped = clampToTray(obj.x, obj.z, PLACEMENT_MARGIN, nextShape);
@@ -437,12 +539,16 @@ export default function App() {
   }, []);
 
   const handleSaveScene = useCallback(() => {
+    const waterPresent = hasAnyWater(waterMapRef.current);
     const payload: SavedSandtrayScene = {
-      version: 2,
+      version: 3,
       savedAt: new Date().toISOString(),
       sandTheme,
       trayShape,
       trayColor,
+      waterMap: waterPresent
+        ? Array.from(waterMapRef.current, (v) => (v < NO_WATER - 1 ? Math.round(v * 1000) / 1000 : NO_WATER))
+        : null,
       heightmap: Array.from(heightmapRef.current, (v) => Math.round(v * 10000) / 10000),
       objects,
     };
@@ -489,6 +595,14 @@ export default function App() {
           if (typeof parsed.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayColor)) {
             setTrayColor(parsed.trayColor);
           }
+
+          if (Array.isArray(parsed.waterMap) && parsed.waterMap.length === expectedLen) {
+            waterMapRef.current.set(parsed.waterMap);
+          } else {
+            clearWaterMap(waterMapRef.current);
+          }
+          setWaterVersion((v) => v + 1);
+          setHasWater(hasAnyWater(waterMapRef.current));
 
           if (Array.isArray(parsed.objects)) {
             const sanitized: PlacedObject[] = parsed.objects
@@ -579,11 +693,13 @@ export default function App() {
         brush={brush}
         canUndo={historyCounts.past > 0}
         canRedo={historyCounts.future > 0}
+        hasObjects={objects.length > 0}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onModeChange={setMode}
         onBrushChange={handleBrushChange}
         onResetSand={handleResetSand}
+        onClearObjects={handleClearObjects}
         onUndo={handleUndo}
         onRedo={handleRedo}
       />
@@ -602,12 +718,16 @@ export default function App() {
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
+        hasWater={hasWater}
+        isWaterToolActive={mode === 'sculpt' && brush.tool === 'water'}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onSelectCameraPreset={handleSelectCameraPreset}
         onSelectSandTheme={handleSelectSandTheme}
         onSelectTrayShape={handleSelectTrayShape}
         onSelectTrayColor={handleSelectTrayColor}
+        onActivateWaterTool={handleActivateWaterTool}
+        onDrainAllWater={handleDrainAllWater}
         onSaveScene={handleSaveScene}
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
@@ -642,7 +762,9 @@ export default function App() {
 
       <SandtrayScene
         heightmapRef={heightmapRef}
+        waterMapRef={waterMapRef}
         terrainVersion={terrainVersion}
+        waterVersion={waterVersion}
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
@@ -655,6 +777,7 @@ export default function App() {
         selectedId={selectedId}
         onTerrainChanged={handleTerrainChanged}
         onSculptStart={pushHistory}
+        onWaterClick={handleWaterClick}
         onSelectObject={setSelectedId}
         onObjectDragStart={handleObjectDragStart}
         onObjectDragEnd={handleObjectDragEnd}

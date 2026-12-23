@@ -1,6 +1,6 @@
 export type InteractionMode = 'sculpt' | 'select';
 
-export type SculptTool = 'raise' | 'dig' | 'smooth';
+export type SculptTool = 'raise' | 'dig' | 'smooth' | 'water';
 
 export type CameraPreset = 'perspective' | 'topDown' | 'eyeLevel';
 
@@ -54,6 +54,7 @@ export interface SavedSandtrayScene {
   sandTheme: SandThemeId;
   trayShape?: TrayShapeId;
   trayColor?: string;
+  waterMap?: number[] | null;
   heightmap: number[];
   objects: PlacedObject[];
 }

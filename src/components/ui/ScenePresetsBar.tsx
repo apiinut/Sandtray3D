@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Droplets,
   Eye,
   FolderOpen,
   Paintbrush,
@@ -27,12 +28,16 @@ interface ScenePresetsBarProps {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  hasWater: boolean;
+  isWaterToolActive: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onSelectCameraPreset: (preset: CameraPreset) => void;
   onSelectSandTheme: (theme: SandThemeId) => void;
   onSelectTrayShape: (shape: TrayShapeId) => void;
   onSelectTrayColor: (color: string) => void;
+  onActivateWaterTool: () => void;
+  onDrainAllWater: () => void;
   onSaveScene: () => void;
   onLoadScene: (file: File) => void;
   onTakeSnapshot: () => void;
@@ -45,12 +50,16 @@ export function ScenePresetsBar({
   sandTheme,
   trayShape,
   trayColor,
+  hasWater,
+  isWaterToolActive,
   isCompact,
   isLandscapeCompact,
   onSelectCameraPreset,
   onSelectSandTheme,
   onSelectTrayShape,
   onSelectTrayColor,
+  onActivateWaterTool,
+  onDrainAllWater,
   onSaveScene,
   onLoadScene,
   onTakeSnapshot,
@@ -177,6 +186,34 @@ export function ScenePresetsBar({
               </button>
             );
           })}
+        </div>
+
+        {/* Water Tool & Drain All */}
+        <div className="mt-2 flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              onActivateWaterTool();
+              if (isCompact) onMobileClose();
+            }}
+            className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
+              isWaterToolActive
+                ? 'border-sky-500 bg-sky-500 text-white shadow-sm'
+                : 'border-sky-200 bg-sky-50/80 text-sky-700 hover:bg-sky-100'
+            }`}
+          >
+            <Droplets className="h-3.5 w-3.5" />
+            <span>Fill Water (Click Hole)</span>
+          </button>
+          {hasWater && (
+            <button
+              type="button"
+              onClick={onDrainAllWater}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-600 transition-colors hover:bg-stone-100"
+            >
+              <span>Drain All Water</span>
+            </button>
+          )}
         </div>
       </section>
 

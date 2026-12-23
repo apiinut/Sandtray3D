@@ -2,11 +2,13 @@ import { useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  Droplets,
   Hand,
   Mountain,
   Redo2,
   RotateCcw,
   SlidersHorizontal,
+  Trash2,
   Undo2,
   Waves,
 } from 'lucide-react';
@@ -17,11 +19,13 @@ interface TopBarProps {
   brush: BrushSettings;
   canUndo: boolean;
   canRedo: boolean;
+  hasObjects: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onModeChange: (mode: InteractionMode) => void;
   onBrushChange: (patch: Partial<BrushSettings>) => void;
   onResetSand: () => void;
+  onClearObjects: () => void;
   onUndo: () => void;
   onRedo: () => void;
 }
@@ -30,6 +34,7 @@ const SCULPT_TOOLS: { id: SculptTool; label: string; icon: typeof ArrowUpFromLin
   { id: 'raise', label: 'Raise', icon: ArrowUpFromLine },
   { id: 'dig', label: 'Dig', icon: ArrowDownToLine },
   { id: 'smooth', label: 'Smooth', icon: Waves },
+  { id: 'water', label: 'Water', icon: Droplets },
 ];
 
 export function TopBar({
@@ -37,11 +42,13 @@ export function TopBar({
   brush,
   canUndo,
   canRedo,
+  hasObjects,
   isCompact,
   isLandscapeCompact,
   onModeChange,
   onBrushChange,
   onResetSand,
+  onClearObjects,
   onUndo,
   onRedo,
 }: TopBarProps) {
@@ -136,16 +143,18 @@ export function TopBar({
               <>
                 {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
                   const active = brush.tool === id;
+                  const activeCls =
+                    id === 'water'
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : 'bg-amber-100 text-amber-900 shadow-sm';
                   return (
                     <button
                       key={id}
                       type="button"
                       onClick={() => onBrushChange({ tool: id })}
-                      title={label}
+                      title={id === 'water' ? 'Click a hole to fill or drain water' : label}
                       className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition-all ${
-                        active
-                          ? 'bg-amber-100 text-amber-900 shadow-sm'
-                          : 'text-stone-600'
+                        active ? activeCls : 'text-stone-600'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -178,6 +187,22 @@ export function TopBar({
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearObjects}
+              disabled={!hasObjects}
+              title="Clear all objects"
+              aria-label="Clear Objects"
+              className={`flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-medium transition-colors ${
+                hasObjects
+                  ? 'border-red-200 bg-red-50 text-red-700 active:scale-95'
+                  : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
+              }`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Clear</span>
             </button>
           </div>
         </div>
@@ -309,17 +334,33 @@ export function TopBar({
 
           <div className="h-4 w-px shrink-0 bg-stone-200" />
 
-          {/* Reset Sand */}
-          <button
-            type="button"
-            onClick={onResetSand}
-            title="Reset sand to flat"
-            aria-label="Reset Sand"
-            className="flex h-7 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 text-[10px] font-semibold text-stone-700 active:scale-95"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span className="hidden min-[375px]:inline">Reset</span>
-          </button>
+          {/* Reset Sand & Clear Objects */}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onResetSand}
+              title="Reset sand to flat"
+              aria-label="Reset Sand"
+              className="flex h-7 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-1.5 text-[10px] font-semibold text-stone-700 active:scale-95"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden min-[395px]:inline">Reset</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClearObjects}
+              disabled={!hasObjects}
+              title="Clear all objects"
+              aria-label="Clear Objects"
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                hasObjects
+                  ? 'border-red-200 bg-red-50 text-red-700 active:scale-95'
+                  : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
+              }`}
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
         </div>
 
         {/* Row 2 (Sculpt mode only): Compact Raise / Dig / Smooth + Brush settings */}
@@ -328,16 +369,18 @@ export function TopBar({
             <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-sm backdrop-blur-md">
               {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
                 const active = brush.tool === id;
+                const activeCls =
+                  id === 'water'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : 'bg-amber-100 text-amber-900 shadow-sm';
                 return (
                   <button
                     key={id}
                     type="button"
                     onClick={() => onBrushChange({ tool: id })}
-                    title={label}
-                    className={`flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-medium transition-all ${
-                      active
-                        ? 'bg-amber-100 text-amber-900 shadow-sm'
-                        : 'text-stone-600'
+                    title={id === 'water' ? 'Click a hole to fill or drain water' : label}
+                    className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition-all ${
+                      active ? activeCls : 'text-stone-600'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -486,19 +529,22 @@ export function TopBar({
       {/* Right: Sculpt Controls or Move/Select Hint + Reset Sand */}
       {mode === 'sculpt' ? (
         <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-          {/* Raise / Dig / Smooth */}
+          {/* Raise / Dig / Smooth / Water */}
           <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-1">
             {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
               const active = brush.tool === id;
+              const activeCls =
+                id === 'water'
+                  ? 'bg-sky-500 text-white shadow-sm'
+                  : 'bg-white text-amber-800 shadow-sm';
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => onBrushChange({ tool: id })}
+                  title={id === 'water' ? 'Click inside a dug hole to fill or drain water' : label}
                   className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
-                    active
-                      ? 'bg-white text-amber-800 shadow-sm'
-                      : 'text-stone-600 hover:text-stone-900'
+                    active ? activeCls : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -508,39 +554,47 @@ export function TopBar({
             })}
           </div>
 
-          {/* Brush Size slider */}
-          <label className="flex items-center gap-2 text-xs text-stone-600">
-            <span className="font-medium">Size</span>
-            <input
-              type="range"
-              min={0.45}
-              max={2.8}
-              step={0.05}
-              value={brush.size}
-              onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-              className="w-16 cursor-pointer"
-            />
-            <span className="w-6 text-right font-mono text-[11px] text-stone-500">
-              {brush.size.toFixed(1)}
+          {/* Brush Size slider (hidden when Water bucket tool is active) */}
+          {brush.tool === 'water' ? (
+            <span className="hidden lg:inline px-1 text-xs text-sky-700">
+              Click a dug hole to fill or drain water
             </span>
-          </label>
+          ) : (
+            <>
+              <label className="flex items-center gap-2 text-xs text-stone-600">
+                <span className="font-medium">Size</span>
+                <input
+                  type="range"
+                  min={0.45}
+                  max={2.8}
+                  step={0.05}
+                  value={brush.size}
+                  onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
+                  className="w-16 cursor-pointer"
+                />
+                <span className="w-6 text-right font-mono text-[11px] text-stone-500">
+                  {brush.size.toFixed(1)}
+                </span>
+              </label>
 
-          {/* Brush Strength slider */}
-          <label className="flex items-center gap-1.5 text-xs text-stone-600">
-            <span className="font-medium">Strength</span>
-            <input
-              type="range"
-              min={0.1}
-              max={1.0}
-              step={0.05}
-              value={brush.strength}
-              onChange={(e) => onBrushChange({ strength: parseFloat(e.target.value) })}
-              className="w-16 cursor-pointer"
-            />
-            <span className="w-8 text-right font-mono text-[11px] text-stone-500">
-              {Math.round(brush.strength * 100)}%
-            </span>
-          </label>
+              {/* Brush Strength slider */}
+              <label className="flex items-center gap-1.5 text-xs text-stone-600">
+                <span className="font-medium">Strength</span>
+                <input
+                  type="range"
+                  min={0.1}
+                  max={1.0}
+                  step={0.05}
+                  value={brush.strength}
+                  onChange={(e) => onBrushChange({ strength: parseFloat(e.target.value) })}
+                  className="w-16 cursor-pointer"
+                />
+                <span className="w-8 text-right font-mono text-[11px] text-stone-500">
+                  {Math.round(brush.strength * 100)}%
+                </span>
+              </label>
+            </>
+          )}
 
           {/* Reset Sand */}
           <button
@@ -552,10 +606,26 @@ export function TopBar({
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Sand
           </button>
+
+          {/* Clear Objects */}
+          <button
+            type="button"
+            onClick={onClearObjects}
+            disabled={!hasObjects}
+            title="Clear all objects from tray"
+            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              hasObjects
+                ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
+                : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
+            }`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear Objects
+          </button>
         </div>
       ) : (
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-          <span className="hidden lg:inline text-xs text-stone-500">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+          <span className="hidden xl:inline text-xs text-stone-500">
             Click to select · Drag to move · Middle-drag to orbit
           </span>
           <button
@@ -566,6 +636,20 @@ export function TopBar({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Sand
+          </button>
+          <button
+            type="button"
+            onClick={onClearObjects}
+            disabled={!hasObjects}
+            title="Clear all objects from tray"
+            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              hasObjects
+                ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
+                : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
+            }`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear Objects
           </button>
         </div>
       )}

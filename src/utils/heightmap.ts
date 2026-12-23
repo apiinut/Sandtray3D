@@ -177,7 +177,7 @@ export function applyBrush(
   }
 
   let modified = false;
-  const deltaScale = 0.055 * strength;
+  const deltaScale = 0.075 * strength;
 
   for (let iz = minZ; iz <= maxZ; iz++) {
     const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
@@ -216,8 +216,9 @@ export function applyBrush(
         next = current + (targetHeight - current) * blend;
       }
 
-      // Keep wall-tucked border vertices safely below the wooden rim top (+0.90)
-      const localMaxH = sd > -0.08 ? 0.68 : SAND_MAX_HEIGHT;
+      // Smoothly taper max height near tray rim so tall mountains never poke over the wooden wall
+      const wallTaper = Math.min(1, Math.max(0, -sd / 0.85));
+      const localMaxH = 0.72 + (SAND_MAX_HEIGHT - 0.72) * wallTaper;
       next = Math.max(SAND_MIN_HEIGHT, Math.min(localMaxH, next));
       if (Math.abs(next - current) > 1e-6) {
         heightmap[idx] = next;

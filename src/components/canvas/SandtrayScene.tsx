@@ -27,7 +27,9 @@ export interface SceneBridge {
 
 interface SandtraySceneProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
+  waterMapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
+  waterVersion: number;
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
@@ -40,6 +42,7 @@ interface SandtraySceneProps {
   selectedId: string | null;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
+  onWaterClick: (worldX: number, worldZ: number) => void;
   onSelectObject: (id: string | null) => void;
   onObjectDragStart: () => void;
   onObjectDragEnd: () => void;
@@ -50,7 +53,9 @@ interface SandtraySceneProps {
 
 interface InnerSceneProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
+  waterMapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
+  waterVersion: number;
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
@@ -63,6 +68,7 @@ interface InnerSceneProps {
   selectedId: string | null;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
+  onWaterClick: (worldX: number, worldZ: number) => void;
   onSelectObject: (id: string | null) => void;
   onObjectDragStart: () => void;
   onObjectDragEnd: () => void;
@@ -72,7 +78,9 @@ interface InnerSceneProps {
 
 function InnerScene({
   heightmapRef,
+  waterMapRef,
   terrainVersion,
+  waterVersion,
   sandTheme,
   trayShape,
   trayColor,
@@ -85,6 +93,7 @@ function InnerScene({
   selectedId,
   onTerrainChanged,
   onSculptStart,
+  onWaterClick,
   onSelectObject,
   onObjectDragStart,
   onObjectDragEnd,
@@ -319,16 +328,23 @@ function InnerScene({
 
       {/* Core sandtray */}
       <WoodenTray trayShape={trayShape} trayColor={trayColor} />
-      <WaterPlane trayShape={trayShape} />
+      <WaterPlane
+        waterMapRef={waterMapRef}
+        waterVersion={waterVersion}
+        trayShape={trayShape}
+      />
       <SandMesh
         heightmapRef={heightmapRef}
+        waterMapRef={waterMapRef}
         terrainVersion={terrainVersion}
+        waterVersion={waterVersion}
         sandTheme={sandTheme}
         trayShape={trayShape}
         mode={mode}
         brush={brush}
         onTerrainChanged={onTerrainChanged}
         onSculptStart={onSculptStart}
+        onWaterClick={onWaterClick}
         onSculptStateChange={setIsSculpting}
         onBackgroundClick={() => onSelectObject(null)}
         sandMeshRef={sandMeshRef}
@@ -423,7 +439,9 @@ export function SandtrayScene(props: SandtraySceneProps) {
       >
         <InnerScene
           heightmapRef={props.heightmapRef}
+          waterMapRef={props.waterMapRef}
           terrainVersion={props.terrainVersion}
+          waterVersion={props.waterVersion}
           sandTheme={props.sandTheme}
           trayShape={props.trayShape}
           trayColor={props.trayColor}
@@ -436,6 +454,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           selectedId={props.selectedId}
           onTerrainChanged={props.onTerrainChanged}
           onSculptStart={props.onSculptStart}
+          onWaterClick={props.onWaterClick}
           onSelectObject={props.onSelectObject}
           onObjectDragStart={props.onObjectDragStart}
           onObjectDragEnd={props.onObjectDragEnd}
