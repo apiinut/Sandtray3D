@@ -305,6 +305,11 @@ function InnerScene({
         ref={controlsRef}
         makeDefault
         enabled={orbitEnabled}
+        mouseButtons={{
+          LEFT: THREE.MOUSE.ROTATE,
+          MIDDLE: THREE.MOUSE.ROTATE,
+          RIGHT: THREE.MOUSE.PAN,
+        }}
         enableDamping
         dampingFactor={0.08}
         minDistance={4}
@@ -350,6 +355,9 @@ export function SandtrayScene(props: SandtraySceneProps) {
       className={`relative w-full h-full ${
         props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
       }`}
+      onMouseDown={(e) => {
+        if (e.button === 1) e.preventDefault();
+      }}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}

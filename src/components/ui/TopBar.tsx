@@ -192,7 +192,7 @@ export function TopBar({
       ) : (
         <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
           <span className="hidden lg:inline text-xs text-stone-500">
-            Click to select · Drag to move · Drag empty space to orbit
+            Click to select · Drag to move · Middle-drag to orbit
           </span>
           <button
             type="button"
