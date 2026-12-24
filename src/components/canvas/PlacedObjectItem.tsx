@@ -1,10 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html, TransformControls } from '@react-three/drei';
 import {
   ChevronDown,
   Move,
+  Rotate3d,
   RotateCcw,
   RotateCw,
   Trash2,
@@ -20,7 +21,8 @@ interface PlacedObjectItemProps {
   item: PlacedObject;
   catalogItem: CatalogItem | undefined;
   bottomY: number;
-  liftY: number;
+  centerY: number;
+  localCenterY: number;
   height: number;
   halfX: number;
   halfZ: number;
@@ -29,12 +31,17 @@ interface PlacedObjectItemProps {
   mode: InteractionMode;
   isSelected: boolean;
   isFineTuneOpen: boolean;
+  isFreeRotateOpen: boolean;
   t: Translations;
   onSelect: (id: string) => void;
   onStartDrag: (id: string, clientX: number, clientY: number) => void;
+  onBeginEdit: () => void;
+  onUpdateObject: (id: string, patch: Partial<PlacedObject>) => void;
   onRotateStep: (id: string, deltaRad: number) => void;
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
+  onToggleFreeRotate: () => void;
+  onGizmoDraggingChange: (dragging: boolean) => void;
   onDelete: (id: string) => void;
 }
 
@@ -42,7 +49,8 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   item,
   catalogItem,
   bottomY,
-  liftY,
+  centerY,
+  localCenterY,
   height,
   halfX,
   halfZ,
@@ -51,15 +59,22 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   mode,
   isSelected,
   isFineTuneOpen,
+  isFreeRotateOpen,
   t,
   onSelect,
   onStartDrag,
+  onBeginEdit,
+  onUpdateObject,
   onRotateStep,
   onSelectPosture,
   onToggleFineTune,
+  onToggleFreeRotate,
+  onGizmoDraggingChange,
   onDelete,
 }: PlacedObjectItemProps) {
   const proceduralRef = useRef<THREE.Group | null>(null);
+  const [pivotGroup, setPivotGroup] = useState<THREE.Group | null>(null);
+  const isGizmoActiveRef = useRef(false);
   const [postureMenuOpen, setPostureMenuOpen] = useState(false);
   const sizeFactor = catalogItem?.sizeFactor ?? 1;
   const ringRadius = Math.max(0.34, Math.min(1.6, Math.max(halfX, halfZ) + 0.16));
@@ -69,6 +84,12 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
       setPostureMenuOpen(false);
     }
   }, [isSelected]);
+
+  // Keep pivotGroup rotation in sync with React state when not actively dragging gizmo
+  useEffect(() => {
+    if (!pivotGroup || isGizmoActiveRef.current) return;
+    pivotGroup.rotation.set(item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0, 'XYZ');
+  }, [pivotGroup, item.rotationX, item.rotationY, item.rotationZ]);
 
   // Measure procedural starter models once on mount so their collision boxes match their geometry
   useEffect(() => {
@@ -89,6 +110,8 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (mode !== 'select' || e.button !== 0) return;
+    // When Free 3D Rotate gizmo is open on this selected object, let the gizmo handle drags
+    if (isSelected && isFreeRotateOpen) return;
     e.stopPropagation();
     onSelect(item.id);
     onStartDrag(item.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
@@ -105,28 +128,57 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     ? t.postures[activePosture] ?? activePosture
     : t.customPosture;
   const displayName = catalogItem?.name ?? item.catalogId;
+  const showGizmo = isSelected && isFreeRotateOpen && mode === 'select' && pivotGroup !== null;
 
   return (
     <group position={[item.x, bottomY, item.z]} onPointerDown={handlePointerDown}>
-      {/* Rotated & scaled 3D miniature; liftY keeps lowest rotated corner resting cleanly on bottomY */}
-      <group
-        position={[0, liftY, 0]}
-        rotation={[item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0]}
-        scale={item.scale}
-      >
-        {catalogItem?.modelUrl ? (
-          <GLTFModelWithFallback
-            url={catalogItem.modelUrl}
-            sizeFactor={sizeFactor}
-            catalogId={item.catalogId}
-            fallback={fallbackModel}
-          />
-        ) : (
-          fallbackModel
-        )}
+      {/* Pivot group centered at the exact geometric center of the object (0, centerY, 0).
+          Rotation is synced imperatively in useEffect when not dragging the gizmo so
+          TransformControls never fights React re-renders. */}
+      <group ref={setPivotGroup} position={[0, centerY, 0]}>
+        {/* Shift model down by localCenterY so its geometric center sits at the pivot origin */}
+        <group scale={item.scale}>
+          <group position={[0, -localCenterY, 0]}>
+            {catalogItem?.modelUrl ? (
+              <GLTFModelWithFallback
+                url={catalogItem.modelUrl}
+                sizeFactor={sizeFactor}
+                catalogId={item.catalogId}
+                fallback={fallbackModel}
+              />
+            ) : (
+              fallbackModel
+            )}
+          </group>
+        </group>
       </group>
 
-      {/* Crisp selection ring stays flat on the support plane regardless of X/Z tilt */}
+      {/* Free 3D Rotation Gizmo (X/Y/Z rings + free trackball sphere) centered on the object */}
+      {showGizmo && (
+        <TransformControls
+          object={pivotGroup}
+          mode="rotate"
+          size={0.85}
+          onMouseDown={() => {
+            isGizmoActiveRef.current = true;
+            onGizmoDraggingChange(true);
+            onBeginEdit();
+          }}
+          onMouseUp={() => {
+            if (pivotGroup) {
+              onUpdateObject(item.id, {
+                rotationX: pivotGroup.rotation.x,
+                rotationY: pivotGroup.rotation.y,
+                rotationZ: pivotGroup.rotation.z,
+              });
+            }
+            isGizmoActiveRef.current = false;
+            onGizmoDraggingChange(false);
+          }}
+        />
+      )}
+
+      {/* Crisp selection ring stays flat on the support plane regardless of 3D rotation */}
       {isSelected && (
         <mesh
           position={[offsetX, 0.025, offsetZ]}
@@ -141,7 +193,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
       {/* Floating Contextual Menu directly above the selected 3D object */}
       {isSelected && (
         <Html
-          position={[offsetX, Math.max(0.6, height) + 0.48, offsetZ]}
+          position={[offsetX, Math.max(0.6, height) + (isFreeRotateOpen ? 0.95 : 0.48), offsetZ]}
           center
           zIndexRange={[25, 0]}
           style={{ pointerEvents: 'auto' }}
@@ -177,7 +229,21 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
               <RotateCw className="h-3.5 w-3.5" />
             </button>
 
-            {/* Posture Dropdown */}
+            {/* Free 3D Center-Pivot Rotation Gizmo Toggle */}
+            <button
+              type="button"
+              title={t.freeRotate}
+              onClick={onToggleFreeRotate}
+              className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors active:scale-95 ${
+                isFreeRotateOpen
+                  ? 'bg-amber-500 text-white shadow-sm'
+                  : 'text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              <Rotate3d className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Posture Dropdown (opens upward, solid white background) */}
             <div className="relative">
               <button
                 type="button"
@@ -228,7 +294,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
               )}
             </div>
 
-            {/* Fine-tune Transform Sliders Toggle (Move / 360° / Scale / Height) */}
+            {/* Fine-tune Transform Sliders Toggle */}
             <button
               type="button"
               title={t.fineTune}

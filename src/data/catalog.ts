@@ -9,7 +9,7 @@ export const THESIS_CATEGORY_ORDER: readonly string[] = [
   'Fences & Signs',
   'Natural Items',
   'Fantasy',
-  'Spiritual / Mystical',
+  'Spiritual - Mystical',
   'Landscaping',
   'Household Items',
 ];
@@ -26,7 +26,7 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'cat', name: 'Cat', category: 'Animals', modelUrl: null, defaultScale: 1.0, color: '#d89b5c' },
   { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
   { id: 'star', name: 'Star', category: 'Fantasy', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
-  { id: 'heart', name: 'Heart', category: 'Spiritual / Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
+  { id: 'heart', name: 'Heart', category: 'Spiritual - Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
 ];
 
 export interface SandThemeConfig {

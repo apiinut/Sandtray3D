@@ -73,6 +73,7 @@ const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
   'Fences & Signs': Fence,
   'Natural Items': Gem,
   Fantasy: Wand2,
+  'Spiritual - Mystical': Flame,
   'Spiritual / Mystical': Flame,
   Landscaping: Waypoints,
   'Household Items': Lamp,

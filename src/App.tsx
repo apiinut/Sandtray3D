@@ -333,6 +333,7 @@ export default function App() {
   const [objects, setObjects] = useState<PlacedObject[]>(initialSaved?.objects ?? []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isFineTuneOpen, setIsFineTuneOpen] = useState(false);
+  const [isFreeRotateOpen, setIsFreeRotateOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [adminPassword, setAdminPassword] = useState<string | null>(() => {
     try {
@@ -881,6 +882,9 @@ export default function App() {
   }, []);
 
   const handleUpdateObject = useCallback((id: string, patch: Partial<PlacedObject>) => {
+    if (pendingDragSnapRef.current) {
+      dragMovedRef.current = true;
+    }
     setObjects((prev) => {
       const target = prev.find((o) => o.id === id);
       if (!target) return prev;
@@ -987,6 +991,17 @@ export default function App() {
 
   const handleToggleFineTune = useCallback(() => {
     setIsFineTuneOpen((v) => !v);
+  }, []);
+
+  const handleToggleFreeRotate = useCallback(() => {
+    setIsFreeRotateOpen((v) => !v);
+  }, []);
+
+  const handleSelectObject = useCallback((id: string | null) => {
+    setSelectedId(id);
+    if (!id) {
+      setIsFreeRotateOpen(false);
+    }
   }, []);
 
   const handleSelectCameraPreset = useCallback((preset: CameraPreset) => {
@@ -1370,18 +1385,22 @@ export default function App() {
         objects={objects}
         selectedId={selectedId}
         isFineTuneOpen={isFineTuneOpen}
+        isFreeRotateOpen={isFreeRotateOpen}
         t={t}
         onTerrainChanged={handleTerrainChanged}
         onSculptStart={pushHistory}
         onWaterClick={handleWaterClick}
         onBrushChange={handleBrushChange}
-        onSelectObject={setSelectedId}
+        onSelectObject={handleSelectObject}
         onObjectDragStart={handleObjectDragStart}
         onObjectDragEnd={handleObjectDragEnd}
         onMoveObject={handleMoveObject}
+        onBeginEdit={pushHistory}
+        onUpdateObject={handleUpdateObject}
         onRotateStep={handleRotateStep}
         onSelectPosture={handleSelectPosture}
         onToggleFineTune={handleToggleFineTune}
+        onToggleFreeRotate={handleToggleFreeRotate}
         onDeleteObject={handleDeleteObject}
         onDropCatalogItem={placeObjectAt}
         sceneBridgeRef={sceneBridgeRef}

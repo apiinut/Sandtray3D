@@ -15,7 +15,7 @@ export const THESIS_CATEGORIES = [
   'Fences & Signs',
   'Natural Items',
   'Fantasy',
-  'Spiritual / Mystical',
+  'Spiritual - Mystical',
   'Landscaping',
   'Household Items',
 ];
@@ -31,7 +31,7 @@ const STARTER_PROCEDURAL = [
   { id: 'fence', name: 'Fence', category: 'Fences & Signs', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
   { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
   { id: 'star', name: 'Star', category: 'Fantasy', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
-  { id: 'heart', name: 'Heart', category: 'Spiritual / Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
+  { id: 'heart', name: 'Heart', category: 'Spiritual - Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
 ];
 
 const CATEGORY_COLORS = {
@@ -43,7 +43,7 @@ const CATEGORY_COLORS = {
   'Fences & Signs': '#a8764a',
   'Natural Items': '#7c7872',
   Fantasy: '#7d5ba6',
-  'Spiritual / Mystical': '#b5893e',
+  'Spiritual - Mystical': '#b5893e',
   Landscaping: '#6a8455',
   'Household Items': '#cf6a4c',
 };
@@ -340,10 +340,26 @@ function toSlugId(baseName, usedIds) {
   return finalId;
 }
 
-const files = fs
-  .readdirSync(MODELS_DIR)
-  .filter((f) => f.toLowerCase().endsWith('.glb'))
-  .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+/** Recursively discover all .glb files under public/assets/models/. */
+function collectGlbEntries(dir, relSegments = []) {
+  const results = [];
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectGlbEntries(fullPath, [...relSegments, entry.name]));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.glb')) {
+      results.push({ relSegments, fileName: entry.name });
+    }
+  }
+  return results;
+}
+
+const discoveredEntries = collectGlbEntries(MODELS_DIR).sort((a, b) => {
+  const pathA = [...a.relSegments, a.fileName].join('/');
+  const pathB = [...b.relSegments, b.fileName].join('/');
+  return pathA.localeCompare(pathB, undefined, { sensitivity: 'base' });
+});
 
 const usedIds = new Set();
 const catalog = [];
@@ -354,15 +370,23 @@ for (const starter of STARTER_PROCEDURAL) {
   catalog.push(starter);
 }
 
-// Add all discovered .glb models
-for (const fileName of files) {
+// Add all discovered .glb models:
+// - Files in a subfolder use the exact subfolder name as their category (and 2nd-level folder as subcategory).
+// - Files in the root folder fall back to keyword classification.
+for (const { relSegments, fileName } of discoveredEntries) {
   const baseName = fileName.replace(/\.glb$/i, '');
   const id = toSlugId(baseName, usedIds);
   const name = formatDisplayName(baseName);
-  const category = classifyModel(baseName);
+  const category =
+    relSegments.length >= 1
+      ? relSegments[0].trim()
+      : classifyModel(baseName);
   const color = CATEGORY_COLORS[category] ?? '#7c7872';
   const isThesisKey = THESIS_KEY_IDS.has(id);
-  const subcategory = resolveSubcategory(baseName, category);
+  const subcategory =
+    relSegments.length >= 2
+      ? relSegments[1].trim()
+      : resolveSubcategory(baseName, category);
   const sizeFactor = resolveSizeFactor(id, subcategory);
   const defaultScale = 1.0;
 
@@ -371,12 +395,14 @@ for (const fileName of files) {
     ? `/assets/thumbnails/${encodeURIComponent(id)}.webp`
     : null;
 
+  const encodedRelPath = [...relSegments, fileName].map(encodeURIComponent).join('/');
+
   catalog.push({
     id,
     name,
     category,
     ...(subcategory ? { subcategory } : {}),
-    modelUrl: `/assets/models/${encodeURIComponent(fileName)}`,
+    modelUrl: `/assets/models/${encodedRelPath}`,
     thumbnailUrl,
     defaultScale,
     ...(sizeFactor != null ? { sizeFactor } : {}),
@@ -385,12 +411,15 @@ for (const fileName of files) {
   });
 }
 
-// Sort so thesis key symbols appear first inside their categories, then alphabetical
+// Sort by thesis category order (custom folder categories follow alphabetically), then name
 const catOrder = new Map(THESIS_CATEGORIES.map((c, idx) => [c, idx]));
 catalog.sort((a, b) => {
   const ca = catOrder.get(a.category) ?? 99;
   const cb = catOrder.get(b.category) ?? 99;
   if (ca !== cb) return ca - cb;
+  if (ca === 99 && a.category !== b.category) {
+    return a.category.localeCompare(b.category);
+  }
   const ka = a.isThesisKey ? 0 : 1;
   const kb = b.isThesisKey ? 0 : 1;
   if (ka !== kb) return ka - kb;
@@ -404,6 +433,6 @@ const counts = catalog.reduce((acc, item) => {
   return acc;
 }, {});
 
-console.log(`Generated ${OUTPUT_PATH} with ${catalog.length} items (${files.length} GLB + ${STARTER_PROCEDURAL.length} procedural).`);
+console.log(`Generated ${OUTPUT_PATH} with ${catalog.length} items (${discoveredEntries.length} GLB + ${STARTER_PROCEDURAL.length} procedural).`);
 console.log('Thesis Key Symbols:', catalog.filter((x) => x.isThesisKey).length);
 console.log('Categories:', counts);

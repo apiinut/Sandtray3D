@@ -68,6 +68,7 @@ export interface Translations {
   deselect: string;
   rotateLeft: string;
   rotateRight: string;
+  freeRotate: string;
   fineTune: string;
   posture: string;
   customPosture: string;
@@ -252,6 +253,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Fences & Signs': 'Fences & Signs',
       'Natural Items': 'Natural Items',
       Fantasy: 'Fantasy',
+      'Spiritual - Mystical': 'Spiritual - Mystical',
       'Spiritual / Mystical': 'Spiritual / Mystical',
       Landscaping: 'Landscaping',
       'Household Items': 'Household Items',
@@ -276,6 +278,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     deselect: 'Deselect',
     rotateLeft: 'Rotate left 45°',
     rotateRight: 'Rotate right 45° (R)',
+    freeRotate: 'Free 3D Rotate (drag sphere)',
     fineTune: 'Size, Height & 360° Rotate',
     posture: 'Posture (T)',
     customPosture: 'Custom',
@@ -496,6 +499,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Fences & Signs': 'รั้วและป้าย',
       'Natural Items': 'วัตถุธรรมชาติ',
       Fantasy: 'แฟนตาซี',
+      'Spiritual - Mystical': 'จิตวิญญาณ',
       'Spiritual / Mystical': 'จิตวิญญาณ',
       Landscaping: 'ภูมิทัศน์',
       'Household Items': 'ของใช้ในบ้าน',
@@ -520,6 +524,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     deselect: 'ยกเลิกการเลือก',
     rotateLeft: 'หมุนซ้าย 45°',
     rotateRight: 'หมุนขวา 45° (R)',
+    freeRotate: 'หมุนอิสระ 3 มิติ (ลากวงแหวนรอบวัตถุ)',
     fineTune: 'ปรับขนาด ความสูง และหมุน 360°',
     posture: 'ท่าทาง (T)',
     customPosture: 'ปรับเอง',

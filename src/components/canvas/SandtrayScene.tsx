@@ -51,6 +51,7 @@ interface SandtraySceneProps {
   objects: PlacedObject[];
   selectedId: string | null;
   isFineTuneOpen: boolean;
+  isFreeRotateOpen: boolean;
   t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
@@ -60,9 +61,12 @@ interface SandtraySceneProps {
   onObjectDragStart: (id: string) => void;
   onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
+  onBeginEdit: () => void;
+  onUpdateObject: (id: string, patch: Partial<PlacedObject>) => void;
   onRotateStep: (id: string, deltaRad: number) => void;
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
+  onToggleFreeRotate: () => void;
   onDeleteObject: (id: string) => void;
   onDropCatalogItem: (catalogId: string, x: number, z: number) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
@@ -86,6 +90,7 @@ interface InnerSceneProps {
   objects: PlacedObject[];
   selectedId: string | null;
   isFineTuneOpen: boolean;
+  isFreeRotateOpen: boolean;
   t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
@@ -94,9 +99,12 @@ interface InnerSceneProps {
   onObjectDragStart: (id: string) => void;
   onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
+  onBeginEdit: () => void;
+  onUpdateObject: (id: string, patch: Partial<PlacedObject>) => void;
   onRotateStep: (id: string, deltaRad: number) => void;
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
+  onToggleFreeRotate: () => void;
   onDeleteObject: (id: string) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
 }
@@ -119,6 +127,7 @@ function InnerScene({
   objects,
   selectedId,
   isFineTuneOpen,
+  isFreeRotateOpen,
   t,
   onTerrainChanged,
   onSculptStart,
@@ -127,9 +136,12 @@ function InnerScene({
   onObjectDragStart,
   onObjectDragEnd,
   onMoveObject,
+  onBeginEdit,
+  onUpdateObject,
   onRotateStep,
   onSelectPosture,
   onToggleFineTune,
+  onToggleFreeRotate,
   onDeleteObject,
   sceneBridgeRef,
 }: InnerSceneProps) {
@@ -140,6 +152,7 @@ function InnerScene({
   const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
   const [isSculpting, setIsSculpting] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [isGizmoDragging, setIsGizmoDragging] = useState(false);
   const [boundsVersion, setBoundsVersion] = useState(0);
   const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const raycasterRef = useRef(new THREE.Raycaster());
@@ -325,20 +338,31 @@ function InnerScene({
       onMoveObject(draggingId, resolved.x, resolved.z);
     };
 
+    const handleWheelWhileHolding = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) < 0.01) return;
+      e.preventDefault();
+      const moving = objectsRef.current.find((o) => o.id === draggingId);
+      if (!moving) return;
+      const step = (e.deltaY < 0 ? 1 : -1) * (Math.PI / 12); // 15° per scroll tick
+      onUpdateObject(draggingId, { rotationY: moving.rotationY + step });
+    };
+
     const handlePointerUp = () => {
       setDraggingId(null);
       onObjectDragEnd();
     };
 
     window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('wheel', handleWheelWhileHolding, { passive: false });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('wheel', handleWheelWhileHolding);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [draggingId, onMoveObject, onObjectDragEnd, projectClientToSand, trayShape, catalogMap, heightmapRef]);
+  }, [draggingId, onMoveObject, onUpdateObject, onObjectDragEnd, projectClientToSand, trayShape, catalogMap, heightmapRef]);
 
   const handleStartDrag = useCallback(
     (id: string, clientX: number, clientY: number) => {
@@ -359,7 +383,7 @@ function InnerScene({
     onSelectObject(null);
   }, [onSelectObject]);
 
-  const orbitEnabled = !isSculpting && !draggingId;
+  const orbitEnabled = !isSculpting && !draggingId && !isGizmoDragging;
 
   return (
     <>
@@ -468,7 +492,8 @@ function InnerScene({
             item={obj}
             catalogItem={catalogMap.get(obj.catalogId)}
             bottomY={box?.bottomY ?? 0}
-            liftY={box?.extents.liftY ?? 0}
+            centerY={box?.extents.centerY ?? 0.45}
+            localCenterY={box?.extents.localCenterY ?? 0.45}
             height={box?.extents.height ?? 0.9}
             halfX={box?.extents.halfX ?? 0.35}
             halfZ={box?.extents.halfZ ?? 0.35}
@@ -477,12 +502,17 @@ function InnerScene({
             mode={mode}
             isSelected={obj.id === selectedId}
             isFineTuneOpen={isFineTuneOpen}
+            isFreeRotateOpen={isFreeRotateOpen}
             t={t}
             onSelect={onSelectObject}
             onStartDrag={handleStartDrag}
+            onBeginEdit={onBeginEdit}
+            onUpdateObject={onUpdateObject}
             onRotateStep={onRotateStep}
             onSelectPosture={onSelectPosture}
             onToggleFineTune={onToggleFineTune}
+            onToggleFreeRotate={onToggleFreeRotate}
+            onGizmoDraggingChange={setIsGizmoDragging}
             onDelete={onDeleteObject}
           />
         );
@@ -615,6 +645,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           objects={props.objects}
           selectedId={props.selectedId}
           isFineTuneOpen={props.isFineTuneOpen}
+          isFreeRotateOpen={props.isFreeRotateOpen}
           t={props.t}
           onTerrainChanged={props.onTerrainChanged}
           onSculptStart={props.onSculptStart}
@@ -623,9 +654,12 @@ export function SandtrayScene(props: SandtraySceneProps) {
           onObjectDragStart={props.onObjectDragStart}
           onObjectDragEnd={props.onObjectDragEnd}
           onMoveObject={props.onMoveObject}
+          onBeginEdit={props.onBeginEdit}
+          onUpdateObject={props.onUpdateObject}
           onRotateStep={props.onRotateStep}
           onSelectPosture={props.onSelectPosture}
           onToggleFineTune={props.onToggleFineTune}
+          onToggleFreeRotate={props.onToggleFreeRotate}
           onDeleteObject={props.onDeleteObject}
           sceneBridgeRef={props.sceneBridgeRef}
         />

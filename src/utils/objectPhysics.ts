@@ -25,7 +25,11 @@ export interface RotatedExtents {
   height: number;
   offsetX: number;
   offsetZ: number;
-  /** Local Y shift so the lowest rotated corner sits at y = 0. */
+  /** World Y of the object's geometric center relative to bottomY (= height / 2). */
+  centerY: number;
+  /** Unscaled local Y of the object's geometric center (= bounds.height / 2). */
+  localCenterY: number;
+  /** Legacy alias kept for compatibility. */
   liftY: number;
 }
 
@@ -89,8 +93,10 @@ const _quat = new THREE.Quaternion();
 const _vec = new THREE.Vector3();
 
 /**
- * Compute world-aligned extents of a model box [-w/2..w/2, 0..h, -d/2..d/2]
- * scaled by `scale` and rotated by Euler (rotX, rotY, rotZ) in 'XYZ' order.
+ * Compute world-aligned extents of a model box centered at its geometric center
+ * [-w/2..w/2, -h/2..h/2, -d/2..d/2], scaled by `scale` and rotated by Euler (rotX, rotY, rotZ).
+ * Because rotation is around the exact center of the object, offsetX = offsetZ = 0 and
+ * the object spins smoothly in place without drifting sideways.
  */
 export function computeRotatedExtents(
   bounds: ModelBounds,
@@ -100,8 +106,9 @@ export function computeRotatedExtents(
   rotZ = 0
 ): RotatedExtents {
   const hw = (bounds.width * scale) / 2;
-  const h = bounds.height * scale;
+  const hh = (bounds.height * scale) / 2;
   const hd = (bounds.depth * scale) / 2;
+  const localCenterY = bounds.height / 2;
 
   // Fast path when only rotating around Y
   if (Math.abs(rotX) < 1e-5 && Math.abs(rotZ) < 1e-5) {
@@ -110,9 +117,11 @@ export function computeRotatedExtents(
     return {
       halfX: hw * c + hd * s,
       halfZ: hw * s + hd * c,
-      height: h,
+      height: hh * 2,
       offsetX: 0,
       offsetZ: 0,
+      centerY: hh,
+      localCenterY,
       liftY: 0,
     };
   }
@@ -120,38 +129,37 @@ export function computeRotatedExtents(
   _euler.set(rotX, rotY, rotZ, 'XYZ');
   _quat.setFromEuler(_euler);
 
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
+  let maxX = 0;
+  let maxY = 0;
+  let maxZ = 0;
 
   const xs = [-hw, hw];
-  const ys = [0, h];
+  const ys = [-hh, hh];
   const zs = [-hd, hd];
 
   for (let ix = 0; ix < 2; ix++) {
     for (let iy = 0; iy < 2; iy++) {
       for (let iz = 0; iz < 2; iz++) {
         _vec.set(xs[ix], ys[iy], zs[iz]).applyQuaternion(_quat);
-        if (_vec.x < minX) minX = _vec.x;
-        if (_vec.x > maxX) maxX = _vec.x;
-        if (_vec.y < minY) minY = _vec.y;
-        if (_vec.y > maxY) maxY = _vec.y;
-        if (_vec.z < minZ) minZ = _vec.z;
-        if (_vec.z > maxZ) maxZ = _vec.z;
+        const ax = Math.abs(_vec.x);
+        const ay = Math.abs(_vec.y);
+        const az = Math.abs(_vec.z);
+        if (ax > maxX) maxX = ax;
+        if (ay > maxY) maxY = ay;
+        if (az > maxZ) maxZ = az;
       }
     }
   }
 
   return {
-    halfX: (maxX - minX) / 2,
-    halfZ: (maxZ - minZ) / 2,
-    height: maxY - minY,
-    offsetX: (minX + maxX) / 2,
-    offsetZ: (minZ + maxZ) / 2,
-    liftY: -minY,
+    halfX: maxX,
+    halfZ: maxZ,
+    height: maxY * 2,
+    offsetX: 0,
+    offsetZ: 0,
+    centerY: maxY,
+    localCenterY,
+    liftY: maxY - hh,
   };
 }
 
