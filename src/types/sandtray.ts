@@ -36,6 +36,11 @@ export interface CatalogItem {
   thumbnailUrl?: string | null;
   defaultScale: number;
   color: string;
+  isThesisKey?: boolean;
+  /** Optional sub-group inside a category (e.g. "Food & Drinks" in Household Items). */
+  subcategory?: string;
+  /** Intrinsic size relative to a standing figure (1.0 ≈ 1.15 units max extent). */
+  sizeFactor?: number;
 }
 
 export interface PlacedObject {

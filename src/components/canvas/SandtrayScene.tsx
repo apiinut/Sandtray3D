@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { PLACEMENT_MARGIN, TRAY_FLOOR_Y } from '../../constants/sandtray';
 import { CAMERA_PRESETS } from '../../data/catalog';
@@ -14,7 +14,7 @@ import type {
   SandThemeId,
   TrayShapeId,
 } from '../../types/sandtray';
-import { clampToTray } from '../../utils/heightmap';
+import { clampToTray, sampleVisualSandHeight } from '../../utils/heightmap';
 import { WoodenTray } from './WoodenTray';
 import { WaterPlane } from './WaterPlane';
 import { SandMesh } from './SandMesh';
@@ -288,14 +288,51 @@ function InnerScene({
     [objects, onObjectDragStart, projectClientToSand]
   );
 
+  const handleBackgroundClick = useCallback(() => {
+    onSelectObject(null);
+  }, [onSelectObject]);
+
   const orbitEnabled = !isSculpting && !draggingId;
 
   return (
     <>
       <color attach="background" args={['#eae3d8']} />
 
-      {/* Warm, soft studio lighting */}
-      <Environment preset="sunset" environmentIntensity={0.55} />
+      {/* Warm, soft studio lighting (procedural Environment — no external CDN HDR required) */}
+      <Environment resolution={256} frames={1} environmentIntensity={0.55}>
+        <Lightformer
+          form="ring"
+          intensity={1.6}
+          color="#ffd9a8"
+          position={[8, 10, 6]}
+          scale={12}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.1}
+          color="#fff3df"
+          position={[0, 12, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[18, 18, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.8}
+          color="#c8ddf5"
+          position={[-10, 5, -8]}
+          scale={[12, 8, 1]}
+          target={[0, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.5}
+          color="#d6b48c"
+          position={[0, -6, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          scale={[20, 20, 1]}
+        />
+      </Environment>
       <hemisphereLight args={['#fff6e8', '#c7b8a3', 0.55]} />
       <directionalLight
         position={[9, 14, 8]}
@@ -346,7 +383,7 @@ function InnerScene({
         onSculptStart={onSculptStart}
         onWaterClick={onWaterClick}
         onSculptStateChange={setIsSculpting}
-        onBackgroundClick={() => onSelectObject(null)}
+        onBackgroundClick={handleBackgroundClick}
         sandMeshRef={sandMeshRef}
       />
 
@@ -356,11 +393,10 @@ function InnerScene({
           key={obj.id}
           item={obj}
           catalogItem={catalogMap.get(obj.catalogId)}
-          heightmapRef={heightmapRef}
-          terrainVersion={terrainVersion}
+          sandY={sampleVisualSandHeight(heightmapRef.current, obj.x, obj.z, trayShape)}
           mode={mode}
           isSelected={obj.id === selectedId}
-          onSelect={(id) => onSelectObject(id)}
+          onSelect={onSelectObject}
           onStartDrag={handleStartDrag}
         />
       ))}
@@ -391,6 +427,7 @@ function InnerScene({
 
 export function SandtrayScene(props: SandtraySceneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -419,6 +456,11 @@ export function SandtrayScene(props: SandtraySceneProps) {
       className={`relative w-full h-full touch-none ${
         props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
       }`}
+      onPointerDown={(e) => {
+        if (e.button === 0) {
+          pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+        }
+      }}
       onMouseDown={(e) => {
         if (e.button === 1) e.preventDefault();
       }}
@@ -429,12 +471,16 @@ export function SandtrayScene(props: SandtraySceneProps) {
       <Canvas
         shadows
         dpr={[1, 2]}
-        gl={{ preserveDrawingBuffer: true, antialias: true }}
+        gl={{ antialias: true }}
         camera={{ position: [0, 10.5, 11.5], fov: 40, near: 0.1, far: 120 }}
-        onPointerMissed={() => {
-          if (props.mode === 'select') {
-            props.onSelectObject(null);
+        onPointerMissed={(e) => {
+          if (props.mode !== 'select') return;
+          const down = pointerDownPosRef.current;
+          pointerDownPosRef.current = null;
+          if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+            return;
           }
+          props.onSelectObject(null);
         }}
       >
         <InnerScene

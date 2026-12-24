@@ -2,27 +2,34 @@ import { useMemo, useState } from 'react';
 import {
   Anchor,
   Box,
+  Car,
   Castle,
   Cat,
   ChevronLeft,
   ChevronRight,
-  Crosshair,
   Fence,
+  Flame,
+  Gem,
   Heart,
   Home,
+  Lamp,
   Mountain,
   Package,
   PawPrint,
   Search,
   Sparkles,
+  Star,
   TreeDeciduous,
   TreePine,
   User,
-  Utensils,
+  Wand2,
   Waypoints,
   X,
 } from 'lucide-react';
+import { THESIS_CATEGORY_ORDER } from '../../data/catalog';
 import type { CatalogItem } from '../../types/sandtray';
+
+const KEY_17_TAB = 'Key 17';
 
 interface ObjectSidebarProps {
   catalog: CatalogItem[];
@@ -49,14 +56,25 @@ const ICON_MAP: Record<string, typeof TreeDeciduous> = {
 };
 
 const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
+  People: User,
   Animals: PawPrint,
-  Characters: User,
-  Food: Utensils,
-  Weapons: Crosshair,
-  Nature: TreeDeciduous,
-  Structures: Home,
-  Items: Box,
+  Vegetation: TreeDeciduous,
+  Buildings: Home,
+  Vehicles: Car,
+  'Fences & Signs': Fence,
+  'Natural Items': Gem,
+  Fantasy: Wand2,
+  'Spiritual / Mystical': Flame,
+  Landscaping: Waypoints,
+  'Household Items': Lamp,
 };
+
+const SUBCATEGORY_ORDER = [
+  'Figures',
+  'Military & Weapons',
+  'Objects & Furniture',
+  'Food & Drinks',
+];
 
 export function ObjectSidebar({
   catalog,
@@ -68,25 +86,61 @@ export function ObjectSidebar({
 }: ObjectSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [activeSubcategory, setActiveSubcategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
+  const hasThesisKeys = useMemo(() => catalog.some((c) => c.isThesisKey), [catalog]);
+
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(catalog.map((c) => c.category)));
-    return ['All', ...unique];
-  }, [catalog]);
+    const present = new Set(catalog.map((c) => c.category));
+    const ordered = THESIS_CATEGORY_ORDER.filter((c) => present.has(c));
+    for (const c of present) {
+      if (!ordered.includes(c)) ordered.push(c);
+    }
+    return hasThesisKeys ? ['All', KEY_17_TAB, ...ordered] : ['All', ...ordered];
+  }, [catalog, hasThesisKeys]);
+
+  const subcategories = useMemo(() => {
+    if (activeCategory === 'All' || activeCategory === KEY_17_TAB) return [];
+    const counts = new Map<string, number>();
+    for (const item of catalog) {
+      if (item.category === activeCategory && item.subcategory) {
+        counts.set(item.subcategory, (counts.get(item.subcategory) ?? 0) + 1);
+      }
+    }
+    if (counts.size <= 1) return [];
+    const ordered = SUBCATEGORY_ORDER.filter((s) => counts.has(s));
+    for (const s of counts.keys()) {
+      if (!ordered.includes(s)) ordered.push(s);
+    }
+    return ordered.map((name) => ({ name, count: counts.get(name) ?? 0 }));
+  }, [catalog, activeCategory]);
+
+  const handleSelectCategory = (cat: string) => {
+    setActiveCategory(cat);
+    setActiveSubcategory('All');
+  };
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return catalog.filter((item) => {
-      const matchCategory = activeCategory === 'All' || item.category === activeCategory;
+      const matchCategory =
+        activeCategory === 'All'
+          ? true
+          : activeCategory === KEY_17_TAB
+            ? Boolean(item.isThesisKey)
+            : item.category === activeCategory;
+      const matchSubcategory =
+        activeSubcategory === 'All' || item.subcategory === activeSubcategory;
       const matchQuery =
         q.length === 0 ||
         item.name.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q);
-      return matchCategory && matchQuery;
+        item.category.toLowerCase().includes(q) ||
+        Boolean(item.subcategory && item.subcategory.toLowerCase().includes(q));
+      return matchCategory && matchSubcategory && matchQuery;
     });
-  }, [catalog, activeCategory, searchQuery]);
+  }, [catalog, activeCategory, activeSubcategory, searchQuery]);
 
   const handleDragStart = (e: React.DragEvent<HTMLButtonElement>, catalogId: string) => {
     e.dataTransfer.setData('application/x-sandtray-object', catalogId);
@@ -130,7 +184,7 @@ export function ObjectSidebar({
             <button
               key={cat}
               type="button"
-              onClick={() => setActiveCategory(cat)}
+              onClick={() => handleSelectCategory(cat)}
               className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all ${
                 active
                   ? 'bg-amber-600 text-white shadow-sm'
@@ -142,6 +196,44 @@ export function ObjectSidebar({
           );
         })}
       </div>
+
+      {/* Subcategory Filter Pills (when active category has sub-groups) */}
+      {subcategories.length > 0 && (
+        <div
+          className={`shrink-0 gap-1 px-3 pb-1.5 ${
+            isDrawer ? 'flex flex-nowrap items-center overflow-x-auto no-scrollbar' : 'flex flex-wrap'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveSubcategory('All')}
+            className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
+              activeSubcategory === 'All'
+                ? 'bg-stone-800 text-white'
+                : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+            }`}
+          >
+            All
+          </button>
+          {subcategories.map((sub) => {
+            const active = activeSubcategory === sub.name;
+            return (
+              <button
+                key={sub.name}
+                type="button"
+                onClick={() => setActiveSubcategory(sub.name)}
+                className={`shrink-0 rounded-md px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  active
+                    ? 'bg-stone-800 text-white'
+                    : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
+                }`}
+              >
+                {sub.name} ({sub.count})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <p className="shrink-0 px-3 pb-1 text-[11px] text-stone-400">
         {isDrawer ? 'Tap an item to place onto the sand' : 'Click or drag onto the sand'}
@@ -173,6 +265,14 @@ export function ObjectSidebar({
                 }}
                 className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
+                {item.isThesisKey && (
+                  <span
+                    title="Significant Thesis Symbol (Appendix J)"
+                    className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-600"
+                  >
+                    <Star className="h-2.5 w-2.5 fill-amber-500" />
+                  </span>
+                )}
                 {showThumb ? (
                   <div className="flex h-12 w-12 md:h-14 md:w-14 items-center justify-center">
                     <img

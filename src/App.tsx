@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Package, SlidersHorizontal } from 'lucide-react';
-import { DEFAULT_BRUSH, PLACEMENT_MARGIN } from './constants/sandtray';
+import {
+  DEFAULT_BRUSH,
+  PLACEMENT_MARGIN,
+  SAND_MAX_HEIGHT,
+  SAND_MIN_HEIGHT,
+} from './constants/sandtray';
 import { DEFAULT_CATALOG, DEFAULT_TRAY_COLOR, SAND_THEMES, TRAY_SHAPE_LIST } from './data/catalog';
 import type {
   BrushSettings,
@@ -58,13 +63,141 @@ interface AutoSavedSession {
   hasCompletedSetup: boolean;
 }
 
+function sanitizeHeightmap(raw: unknown): number[] | null {
+  const expectedLen = GRID_SIZE * GRID_SIZE;
+  if (!Array.isArray(raw) || raw.length !== expectedLen) return null;
+  const out = new Array<number>(expectedLen);
+  for (let i = 0; i < expectedLen; i++) {
+    const v = raw[i];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    out[i] = Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, v));
+  }
+  return out;
+}
+
+function sanitizeWaterMap(raw: unknown): number[] | null {
+  const expectedLen = GRID_SIZE * GRID_SIZE;
+  if (!Array.isArray(raw) || raw.length !== expectedLen) return null;
+  const out = new Array<number>(expectedLen);
+  for (let i = 0; i < expectedLen; i++) {
+    const v = raw[i];
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    out[i] = v >= NO_WATER - 1 ? NO_WATER : Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, v));
+  }
+  return out;
+}
+
+function sanitizePlacedObjects(
+  raw: unknown,
+  trayShape: TrayShapeId,
+  validCatalogIds?: Set<string>
+): { objects: PlacedObject[]; unknownCount: number } {
+  if (!Array.isArray(raw)) return { objects: [], unknownCount: 0 };
+  const objects: PlacedObject[] = [];
+  let unknownCount = 0;
+  const usedIds = new Set<string>();
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const o = item as Partial<PlacedObject> & { type?: unknown };
+    if (
+      typeof o.x !== 'number' ||
+      !Number.isFinite(o.x) ||
+      typeof o.z !== 'number' ||
+      !Number.isFinite(o.z)
+    ) {
+      continue;
+    }
+
+    const clamped = clampToTray(o.x, o.z, PLACEMENT_MARGIN, trayShape);
+    let catalogId =
+      typeof o.catalogId === 'string' && o.catalogId.trim()
+        ? o.catalogId
+        : typeof o.type === 'string' && o.type.trim()
+          ? o.type
+          : 'rock';
+
+    if (validCatalogIds && validCatalogIds.size > 0 && !validCatalogIds.has(catalogId)) {
+      catalogId = 'rock';
+      unknownCount++;
+    }
+
+    let id = typeof o.id === 'string' && o.id.trim() ? o.id : createObjectId();
+    if (usedIds.has(id)) id = createObjectId();
+    usedIds.add(id);
+
+    const rotationY =
+      typeof o.rotationY === 'number' && Number.isFinite(o.rotationY) ? o.rotationY : 0;
+    const scale =
+      typeof o.scale === 'number' && Number.isFinite(o.scale)
+        ? Math.max(0.4, Math.min(2.4, o.scale))
+        : 1;
+    const heightOffset =
+      typeof o.heightOffset === 'number' && Number.isFinite(o.heightOffset)
+        ? Math.max(-0.8, Math.min(4.0, o.heightOffset))
+        : 0;
+
+    objects.push({
+      id,
+      catalogId,
+      x: clamped.x,
+      z: clamped.z,
+      rotationY,
+      scale,
+      heightOffset,
+    });
+  }
+
+  return { objects, unknownCount };
+}
+
+function findFreeQuickPlacePosition(
+  existing: PlacedObject[],
+  trayShape: TrayShapeId
+): { x: number; z: number } {
+  const minDistSq = 0.85 * 0.85;
+  const isFree = (x: number, z: number) =>
+    existing.every((o) => {
+      const dx = o.x - x;
+      const dz = o.z - z;
+      return dx * dx + dz * dz >= minDistSq;
+    });
+
+  const center = clampToTray(0, 0, PLACEMENT_MARGIN, trayShape);
+  if (isFree(center.x, center.z)) return center;
+
+  // Golden-angle spiral outward from center to avoid stacking quick-placed miniatures
+  const goldenAngle = 2.399963229728653;
+  for (let i = 1; i <= 48; i++) {
+    const radius = 0.72 * Math.sqrt(i);
+    const angle = i * goldenAngle;
+    const candidate = clampToTray(
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius,
+      PLACEMENT_MARGIN,
+      trayShape
+    );
+    if (isFree(candidate.x, candidate.z)) {
+      return candidate;
+    }
+  }
+
+  const fallbackAngle = (existing.length * goldenAngle) % (Math.PI * 2);
+  return clampToTray(
+    Math.cos(fallbackAngle) * 1.4,
+    Math.sin(fallbackAngle) * 1.4,
+    PLACEMENT_MARGIN,
+    trayShape
+  );
+}
+
 function loadAutoSavedSession(): AutoSavedSession | null {
   try {
     const raw = window.localStorage.getItem(AUTOSAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AutoSavedSession>;
-    const expectedLen = GRID_SIZE * GRID_SIZE;
-    if (!Array.isArray(parsed.heightmap) || parsed.heightmap.length !== expectedLen) {
+    const validHeightmap = sanitizeHeightmap(parsed.heightmap);
+    if (!validHeightmap) {
       return null;
     }
 
@@ -79,24 +212,8 @@ function loadAutoSavedSession(): AutoSavedSession | null {
         ? parsed.trayColor
         : DEFAULT_TRAY_COLOR;
 
-    const sanitizedObjects: PlacedObject[] = Array.isArray(parsed.objects)
-      ? parsed.objects
-          .filter((o) => o && typeof o.x === 'number' && typeof o.z === 'number')
-          .map((o) => ({
-            id: typeof o.id === 'string' ? o.id : createObjectId(),
-            catalogId: typeof o.catalogId === 'string' ? o.catalogId : 'rock',
-            x: o.x,
-            z: o.z,
-            rotationY: typeof o.rotationY === 'number' ? o.rotationY : 0,
-            scale: typeof o.scale === 'number' ? o.scale : 1,
-            heightOffset: typeof o.heightOffset === 'number' ? o.heightOffset : 0,
-          }))
-      : [];
-
-    const validWaterMap =
-      Array.isArray(parsed.waterMap) && parsed.waterMap.length === expectedLen
-        ? parsed.waterMap
-        : null;
+    const { objects: sanitizedObjects } = sanitizePlacedObjects(parsed.objects, validShape);
+    const validWaterMap = sanitizeWaterMap(parsed.waterMap);
 
     return {
       version: 1,
@@ -105,7 +222,7 @@ function loadAutoSavedSession(): AutoSavedSession | null {
       trayShape: validShape,
       trayColor: validColor,
       waterMap: validWaterMap,
-      heightmap: parsed.heightmap,
+      heightmap: validHeightmap,
       objects: sanitizedObjects,
       hasCompletedSetup: Boolean(parsed.hasCompletedSetup),
     };
@@ -465,12 +582,13 @@ export default function App() {
     [catalog, pushHistory, trayShape]
   );
 
-  // Clicking a sidebar item always places it at the center of the tray (0, 0)
+  // Clicking a sidebar item places it near center without stacking on existing miniatures
   const handleQuickPlace = useCallback(
     (catalogId: string) => {
-      placeObjectAt(catalogId, 0, 0);
+      const pos = findFreeQuickPlacePosition(stateRef.current.objects, trayShape);
+      placeObjectAt(catalogId, pos.x, pos.z);
     },
-    [placeObjectAt]
+    [placeObjectAt, trayShape]
   );
 
   const handleObjectDragStart = useCallback(() => {
@@ -506,20 +624,18 @@ export default function App() {
 
   const handleDuplicateObject = useCallback(
     (id: string) => {
+      const target = stateRef.current.objects.find((o) => o.id === id);
+      if (!target) return;
       pushHistory();
-      setObjects((prev) => {
-        const target = prev.find((o) => o.id === id);
-        if (!target) return prev;
-        const clamped = clampToTray(target.x + 0.75, target.z + 0.55, PLACEMENT_MARGIN, trayShape);
-        const copy: PlacedObject = {
-          ...target,
-          id: createObjectId(),
-          x: clamped.x,
-          z: clamped.z,
-        };
-        setSelectedId(copy.id);
-        return [...prev, copy];
-      });
+      const clamped = clampToTray(target.x + 0.75, target.z + 0.55, PLACEMENT_MARGIN, trayShape);
+      const copy: PlacedObject = {
+        ...target,
+        id: createObjectId(),
+        x: clamped.x,
+        z: clamped.z,
+      };
+      setObjects((prev) => [...prev, copy]);
+      setSelectedId(copy.id);
     },
     [pushHistory, trayShape]
   );
@@ -572,67 +688,63 @@ export default function App() {
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result)) as Partial<SavedSandtrayScene>;
-          const expectedLen = GRID_SIZE * GRID_SIZE;
+          const validHeightmap = sanitizeHeightmap(parsed.heightmap);
 
-          if (!Array.isArray(parsed.heightmap) || parsed.heightmap.length !== expectedLen) {
-            showToast('Invalid scene file: heightmap mismatch');
+          if (!validHeightmap) {
+            showToast('Invalid scene file: heightmap mismatch or non-numeric values');
             return;
           }
 
           pushHistory();
 
-          heightmapRef.current.set(parsed.heightmap);
+          const nextShape: TrayShapeId =
+            parsed.trayShape && TRAY_SHAPE_LIST.some((s) => s.id === parsed.trayShape)
+              ? parsed.trayShape
+              : stateRef.current.trayShape;
+          setTrayShape(nextShape);
+
+          heightmapRef.current.set(validHeightmap);
           setTerrainVersion((v) => v + 1);
 
           if (parsed.sandTheme && parsed.sandTheme in SAND_THEMES) {
             setSandTheme(parsed.sandTheme);
           }
 
-          if (parsed.trayShape && TRAY_SHAPE_LIST.some((s) => s.id === parsed.trayShape)) {
-            setTrayShape(parsed.trayShape);
-          }
-
           if (typeof parsed.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayColor)) {
             setTrayColor(parsed.trayColor);
           }
 
-          if (Array.isArray(parsed.waterMap) && parsed.waterMap.length === expectedLen) {
-            waterMapRef.current.set(parsed.waterMap);
+          const validWaterMap = sanitizeWaterMap(parsed.waterMap);
+          if (validWaterMap) {
+            waterMapRef.current.set(validWaterMap);
+            syncWaterWithTerrain(heightmapRef.current, waterMapRef.current, nextShape);
           } else {
             clearWaterMap(waterMapRef.current);
           }
           setWaterVersion((v) => v + 1);
           setHasWater(hasAnyWater(waterMapRef.current));
 
-          if (Array.isArray(parsed.objects)) {
-            const sanitized: PlacedObject[] = parsed.objects
-              .filter((o) => o && typeof o.x === 'number' && typeof o.z === 'number')
-              .map((o) => ({
-                id: typeof o.id === 'string' ? o.id : createObjectId(),
-                catalogId:
-                  typeof o.catalogId === 'string'
-                    ? o.catalogId
-                    : String((o as unknown as { type?: string }).type ?? 'rock'),
-                x: o.x,
-                z: o.z,
-                rotationY: typeof o.rotationY === 'number' ? o.rotationY : 0,
-                scale: typeof o.scale === 'number' ? o.scale : 1,
-                heightOffset: typeof o.heightOffset === 'number' ? o.heightOffset : 0,
-              }));
-            setObjects(sanitized);
-          } else {
-            setObjects([]);
-          }
+          const validCatalogIds = new Set(catalog.map((c) => c.id));
+          const { objects: sanitized, unknownCount } = sanitizePlacedObjects(
+            parsed.objects,
+            nextShape,
+            validCatalogIds
+          );
+          setObjects(sanitized);
 
           setSelectedId(null);
-          showToast('Scene loaded');
+          showToast(
+            unknownCount > 0
+              ? `Scene loaded (${unknownCount} unknown item${unknownCount > 1 ? 's' : ''} replaced with rock)`
+              : 'Scene loaded'
+          );
         } catch {
           showToast('Could not parse JSON scene file');
         }
       };
       reader.readAsText(file);
     },
-    [pushHistory, showToast]
+    [catalog, pushHistory, showToast]
   );
 
   const handleTakeSnapshot = useCallback(() => {

@@ -75,8 +75,40 @@ export function sampleSandHeight(heightmap: Float32Array, worldX: number, worldZ
 }
 
 /**
+ * Clamp a raw heightmap value to the visual rim taper near the wooden tray wall
+ * so mountains never poke over the walls and placed objects sit flush on the sand.
+ */
+export function applyWallHeightCap(rawH: number, signedDist: number): number {
+  const wallTaper = Math.min(1, Math.max(0, -signedDist / 0.85));
+  const localMaxH = 0.72 + (SAND_MAX_HEIGHT - 0.72) * wallTaper;
+  return Math.min(rawH, localMaxH);
+}
+
+/**
+ * Sample the visual sand height at world (x, z), including the border wall taper
+ * applied by SandMesh so objects near walls do not float above the visible surface.
+ */
+export function sampleVisualSandHeight(
+  heightmap: Float32Array,
+  worldX: number,
+  worldZ: number,
+  trayShape: TrayShapeId = 'rectangle'
+): number {
+  const rawH = sampleSandHeight(heightmap, worldX, worldZ);
+  const sd = signedDistanceToTray(worldX, worldZ, trayShape);
+  return applyWallHeightCap(rawH, sd);
+}
+
+export interface DirtyRegion {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/**
  * Apply a sculpting brush to the heightmap at world (worldX, worldZ).
- * Returns true if any vertex changed.
+ * Returns the modified grid bounds if any vertex changed, or null otherwise.
  */
 export function applyBrush(
   heightmap: Float32Array,
@@ -86,7 +118,7 @@ export function applyBrush(
   radius: number,
   strength: number,
   trayShape: TrayShapeId = 'rectangle'
-): boolean {
+): DirtyRegion | null {
   const halfW = TRAY_WIDTH / 2;
   const halfD = TRAY_DEPTH / 2;
 
@@ -101,7 +133,7 @@ export function applyBrush(
     Math.ceil(((worldZ + radius + halfD) / TRAY_DEPTH) * SAND_SEGMENTS)
   );
 
-  if (minX > maxX || minZ > maxZ) return false;
+  if (minX > maxX || minZ > maxZ) return null;
 
   // For smooth tool: precompute brush-area mean + fast 7x7 separable Gaussian blur
   let brushMean = 0;
@@ -227,5 +259,5 @@ export function applyBrush(
     }
   }
 
-  return modified;
+  return modified ? { minX, maxX, minZ, maxZ } : null;
 }

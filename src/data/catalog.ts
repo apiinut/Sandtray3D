@@ -1,18 +1,32 @@
 import type { CameraPreset, CatalogItem, SandThemeId, TrayShapeId } from '../types/sandtray';
 
+export const THESIS_CATEGORY_ORDER: readonly string[] = [
+  'People',
+  'Animals',
+  'Vegetation',
+  'Buildings',
+  'Vehicles',
+  'Fences & Signs',
+  'Natural Items',
+  'Fantasy',
+  'Spiritual / Mystical',
+  'Landscaping',
+  'Household Items',
+];
+
 export const DEFAULT_CATALOG: CatalogItem[] = [
-  { id: 'tree', name: 'Tree', category: 'Nature', modelUrl: null, defaultScale: 1.0, color: '#4d7c4f' },
-  { id: 'pine', name: 'Pine', category: 'Nature', modelUrl: null, defaultScale: 1.0, color: '#2f6246' },
-  { id: 'rock', name: 'Rock', category: 'Nature', modelUrl: null, defaultScale: 1.0, color: '#7c7872' },
-  { id: 'house', name: 'House', category: 'Structures', modelUrl: null, defaultScale: 1.0, color: '#c96b4b' },
-  { id: 'castle', name: 'Castle', category: 'Structures', modelUrl: null, defaultScale: 1.0, color: '#9e9589' },
-  { id: 'bridge', name: 'Bridge', category: 'Structures', modelUrl: null, defaultScale: 1.0, color: '#9c6639' },
-  { id: 'fence', name: 'Fence', category: 'Structures', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
-  { id: 'person', name: 'Person', category: 'Figures', modelUrl: null, defaultScale: 1.0, color: '#d98a5f' },
-  { id: 'cat', name: 'Cat', category: 'Figures', modelUrl: null, defaultScale: 1.0, color: '#d89b5c' },
-  { id: 'boat', name: 'Boat', category: 'Items', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
-  { id: 'star', name: 'Star', category: 'Items', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
-  { id: 'heart', name: 'Heart', category: 'Items', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
+  { id: 'tree', name: 'Tree', category: 'Vegetation', modelUrl: null, defaultScale: 1.0, color: '#4d7c4f' },
+  { id: 'pine', name: 'Pine', category: 'Vegetation', modelUrl: null, defaultScale: 1.0, color: '#2f6246' },
+  { id: 'rock', name: 'Rock', category: 'Natural Items', modelUrl: null, defaultScale: 1.0, color: '#7c7872' },
+  { id: 'house', name: 'House', category: 'Buildings', modelUrl: null, defaultScale: 1.0, color: '#c96b4b' },
+  { id: 'castle', name: 'Castle', category: 'Buildings', modelUrl: null, defaultScale: 1.0, color: '#9e9589' },
+  { id: 'bridge', name: 'Bridge', category: 'Landscaping', modelUrl: null, defaultScale: 1.0, color: '#9c6639' },
+  { id: 'fence', name: 'Fence', category: 'Fences & Signs', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
+  { id: 'person', name: 'Person', category: 'People', modelUrl: null, defaultScale: 1.0, color: '#d98a5f' },
+  { id: 'cat', name: 'Cat', category: 'Animals', modelUrl: null, defaultScale: 1.0, color: '#d89b5c' },
+  { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
+  { id: 'star', name: 'Star', category: 'Fantasy', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
+  { id: 'heart', name: 'Heart', category: 'Spiritual / Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
 ];
 
 export interface SandThemeConfig {

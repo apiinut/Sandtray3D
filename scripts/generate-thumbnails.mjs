@@ -11,6 +11,10 @@ const FORCE = process.argv.includes('--force');
 const THUMB_SIZE = 192;
 
 const BROWSER_CANDIDATES = [
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
@@ -323,6 +327,7 @@ server.listen(0, '127.0.0.1', () => {
     browserPath,
     [
       '--headless=new',
+      ...(process.platform === 'linux' ? ['--no-sandbox', '--enable-unsafe-swiftshader'] : []),
       `--user-data-dir=${tempProfileDir}`,
       '--disable-gpu-sandbox',
       '--use-gl=angle',

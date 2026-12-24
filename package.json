@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "generate:catalog": "node scripts/generate-catalog.mjs",
-    "generate:thumbnails": "node scripts/generate-thumbnails.mjs"
+    "generate:thumbnails": "node scripts/generate-thumbnails.mjs",
+    "generate:thesis-models": "node scripts/generate-thesis-models.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.3",
