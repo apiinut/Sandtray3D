@@ -36,6 +36,7 @@ export interface CatalogItem {
   thumbnailUrl?: string | null;
   defaultScale: number;
   color: string;
+  isThesisKey?: boolean;
 }
 
 export interface PlacedObject {

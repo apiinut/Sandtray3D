@@ -2,27 +2,34 @@ import { useMemo, useState } from 'react';
 import {
   Anchor,
   Box,
+  Car,
   Castle,
   Cat,
   ChevronLeft,
   ChevronRight,
-  Crosshair,
   Fence,
+  Flame,
+  Gem,
   Heart,
   Home,
+  Lamp,
   Mountain,
   Package,
   PawPrint,
   Search,
   Sparkles,
+  Star,
   TreeDeciduous,
   TreePine,
   User,
-  Utensils,
+  Wand2,
   Waypoints,
   X,
 } from 'lucide-react';
+import { THESIS_CATEGORY_ORDER } from '../../data/catalog';
 import type { CatalogItem } from '../../types/sandtray';
+
+const KEY_17_TAB = 'Key 17';
 
 interface ObjectSidebarProps {
   catalog: CatalogItem[];
@@ -49,13 +56,17 @@ const ICON_MAP: Record<string, typeof TreeDeciduous> = {
 };
 
 const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
+  People: User,
   Animals: PawPrint,
-  Characters: User,
-  Food: Utensils,
-  Weapons: Crosshair,
-  Nature: TreeDeciduous,
-  Structures: Home,
-  Items: Box,
+  Vegetation: TreeDeciduous,
+  Buildings: Home,
+  Vehicles: Car,
+  'Fences & Signs': Fence,
+  'Natural Items': Gem,
+  Fantasy: Wand2,
+  'Spiritual / Mystical': Flame,
+  Landscaping: Waypoints,
+  'Household Items': Lamp,
 };
 
 export function ObjectSidebar({
@@ -71,15 +82,26 @@ export function ObjectSidebar({
   const [searchQuery, setSearchQuery] = useState('');
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
 
+  const hasThesisKeys = useMemo(() => catalog.some((c) => c.isThesisKey), [catalog]);
+
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(catalog.map((c) => c.category)));
-    return ['All', ...unique];
-  }, [catalog]);
+    const present = new Set(catalog.map((c) => c.category));
+    const ordered = THESIS_CATEGORY_ORDER.filter((c) => present.has(c));
+    for (const c of present) {
+      if (!ordered.includes(c)) ordered.push(c);
+    }
+    return hasThesisKeys ? ['All', KEY_17_TAB, ...ordered] : ['All', ...ordered];
+  }, [catalog, hasThesisKeys]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return catalog.filter((item) => {
-      const matchCategory = activeCategory === 'All' || item.category === activeCategory;
+      const matchCategory =
+        activeCategory === 'All'
+          ? true
+          : activeCategory === KEY_17_TAB
+            ? Boolean(item.isThesisKey)
+            : item.category === activeCategory;
       const matchQuery =
         q.length === 0 ||
         item.name.toLowerCase().includes(q) ||
@@ -173,6 +195,14 @@ export function ObjectSidebar({
                 }}
                 className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
+                {item.isThesisKey && (
+                  <span
+                    title="Significant Thesis Symbol (Appendix J)"
+                    className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-600"
+                  >
+                    <Star className="h-2.5 w-2.5 fill-amber-500" />
+                  </span>
+                )}
                 {showThumb ? (
                   <div className="flex h-12 w-12 md:h-14 md:w-14 items-center justify-center">
                     <img
