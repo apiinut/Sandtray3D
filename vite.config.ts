@@ -54,6 +54,27 @@ function localAdminApiPlugin(): Plugin {
       const modelsDir = path.resolve('public/assets/models');
       const thumbsDir = path.resolve('public/assets/thumbnails');
       const catalogPath = path.resolve('public/assets/catalog.json');
+      const overridesPath = path.resolve('public/assets/catalog-overrides.json');
+
+      const readLocalOverrides = () => {
+        if (!fs.existsSync(overridesPath)) {
+          return { customCategories: [] as string[], categoryRenames: {} as Record<string, string>, itemOverrides: {} as Record<string, Record<string, unknown>> };
+        }
+        try {
+          const parsed = JSON.parse(fs.readFileSync(overridesPath, 'utf-8'));
+          return {
+            customCategories: Array.isArray(parsed.customCategories) ? parsed.customCategories : [],
+            categoryRenames: parsed.categoryRenames && typeof parsed.categoryRenames === 'object' ? parsed.categoryRenames : {},
+            itemOverrides: parsed.itemOverrides && typeof parsed.itemOverrides === 'object' ? parsed.itemOverrides : {},
+          };
+        } catch {
+          return { customCategories: [] as string[], categoryRenames: {} as Record<string, string>, itemOverrides: {} as Record<string, Record<string, unknown>> };
+        }
+      };
+
+      const writeLocalOverrides = (data: unknown) => {
+        fs.writeFileSync(overridesPath, JSON.stringify(data, null, 2) + '\n', 'utf-8');
+      };
 
       const checkAuth = (req: IncomingMessage) => {
         const auth = req.headers.authorization;
@@ -69,9 +90,89 @@ function localAdminApiPlugin(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const urlPath = (req.url || '').split('?')[0];
 
-        // GET /api/catalog (local dev stores everything directly in public/assets/catalog.json)
+        // GET /api/catalog (local dev returns overrides from public/assets/catalog-overrides.json)
         if (urlPath === '/api/catalog' && req.method === 'GET') {
-          sendJson(res, 200, { items: [], storageConfigured: true, mode: 'local-dev' });
+          sendJson(res, 200, {
+            items: [],
+            overrides: readLocalOverrides(),
+            storageConfigured: true,
+            mode: 'local-dev',
+          });
+          return;
+        }
+
+        // POST /api/admin/overrides
+        if (urlPath === '/api/admin/overrides' && req.method === 'POST') {
+          if (!checkAuth(req)) {
+            sendJson(res, 401, { error: 'Unauthorized' });
+            return;
+          }
+          try {
+            const raw = (await readBodyBuffer(req)).toString('utf-8');
+            const body = JSON.parse(raw) as Record<string, unknown>;
+            const overrides = readLocalOverrides();
+
+            if (body.action === 'updateItem') {
+              const id = String(body.id ?? '').trim();
+              if (!id) {
+                sendJson(res, 400, { error: 'Missing item id' });
+                return;
+              }
+              const next: Record<string, unknown> = { ...(overrides.itemOverrides[id] ?? {}) };
+              if (typeof body.name === 'string' && body.name.trim()) next.name = body.name.trim();
+              if (typeof body.category === 'string' && body.category.trim()) next.category = body.category.trim();
+              if (body.subcategory === null) next.subcategory = null;
+              else if (typeof body.subcategory === 'string' && body.subcategory.trim()) next.subcategory = body.subcategory.trim();
+              overrides.itemOverrides[id] = next;
+              writeLocalOverrides(overrides);
+              sendJson(res, 200, { ok: true, overrides });
+              return;
+            }
+
+            if (body.action === 'createCategory') {
+              const name = String(body.name ?? '').trim();
+              if (!name) {
+                sendJson(res, 400, { error: 'Category name is required' });
+                return;
+              }
+              if (!overrides.customCategories.includes(name)) {
+                overrides.customCategories.push(name);
+              }
+              writeLocalOverrides(overrides);
+              sendJson(res, 200, { ok: true, overrides });
+              return;
+            }
+
+            if (body.action === 'renameCategory') {
+              const key = String(body.key ?? '').trim();
+              const newName = String(body.newName ?? '').trim();
+              if (!key || !newName) {
+                sendJson(res, 400, { error: 'Category key and newName are required' });
+                return;
+              }
+              overrides.categoryRenames[key] = newName;
+              writeLocalOverrides(overrides);
+              sendJson(res, 200, { ok: true, overrides });
+              return;
+            }
+
+            if (body.action === 'deleteCategory') {
+              const key = String(body.key ?? '').trim();
+              if (!key) {
+                sendJson(res, 400, { error: 'Category key is required' });
+                return;
+              }
+              overrides.customCategories = overrides.customCategories.filter((c: string) => c !== key);
+              delete overrides.categoryRenames[key];
+              writeLocalOverrides(overrides);
+              sendJson(res, 200, { ok: true, overrides });
+              return;
+            }
+
+            sendJson(res, 400, { error: 'Unknown action' });
+          } catch {
+            sendJson(res, 400, { error: 'Invalid request body' });
+          }
           return;
         }
 
@@ -127,8 +228,8 @@ function localAdminApiPlugin(): Plugin {
                 .trim();
 
             const category = String(form.get('category') ?? '').trim();
-            if (!category || !(category in CATEGORY_COLORS)) {
-              sendJson(res, 400, { error: 'Invalid category' });
+            if (!category) {
+              sendJson(res, 400, { error: 'Category is required' });
               return;
             }
 

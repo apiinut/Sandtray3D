@@ -174,6 +174,26 @@ export interface Translations {
   toastGlbImported: (name: string) => string;
   toastCustomItemDeleted: (name: string) => string;
   toastCustomItemDeleteFailed: string;
+
+  // Admin: Edit Object & Manage Categories
+  done: string;
+  manageCategories: string;
+  manageCategoriesTitle: string;
+  manageCategoriesSubtitle: string;
+  newCategoryPlaceholder: string;
+  createCategory: string;
+  renameCategory: string;
+  categoryAlreadyExists: string;
+  categoryNotEmptyError: (count: number) => string;
+  confirmDeleteCategory: (name: string) => string;
+  editObject: string;
+  editObjectTitle: string;
+  editObjectSubtitle: string;
+  adminSaveFailed: string;
+  toastObjectUpdated: (name: string) => string;
+  toastCategoryCreated: (name: string) => string;
+  toastCategoryRenamed: (name: string) => string;
+  toastCategoryDeleted: (name: string) => string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -400,6 +420,25 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastGlbImported: (name) => `Added "${name}" to catalog`,
     toastCustomItemDeleted: (name) => `Deleted "${name}" from catalog`,
     toastCustomItemDeleteFailed: 'Could not delete item',
+
+    done: 'Done',
+    manageCategories: 'Categories',
+    manageCategoriesTitle: 'Manage Categories',
+    manageCategoriesSubtitle: 'Create new categories or rename existing ones',
+    newCategoryPlaceholder: 'New category name...',
+    createCategory: 'Add',
+    renameCategory: 'Rename category',
+    categoryAlreadyExists: 'This category already exists',
+    categoryNotEmptyError: (count) => `Move ${count} item(s) out of this category before deleting`,
+    confirmDeleteCategory: (name) => `Delete category "${name}"?`,
+    editObject: 'Edit name / category',
+    editObjectTitle: 'Edit Object',
+    editObjectSubtitle: 'Rename object or move to another category',
+    adminSaveFailed: 'Could not save changes to Cloudflare',
+    toastObjectUpdated: (name) => `Updated "${name}"`,
+    toastCategoryCreated: (name) => `Created category "${name}"`,
+    toastCategoryRenamed: (name) => `Renamed category to "${name}"`,
+    toastCategoryDeleted: (name) => `Deleted category "${name}"`,
   },
 
   th: {
@@ -625,5 +664,24 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastGlbImported: (name) => `เพิ่ม "${name}" เข้าคลังวัตถุเรียบร้อยแล้ว`,
     toastCustomItemDeleted: (name) => `ลบ "${name}" ออกจากคลังวัตถุแล้ว`,
     toastCustomItemDeleteFailed: 'ไม่สามารถลบรายการได้',
+
+    done: 'เสร็จสิ้น',
+    manageCategories: 'จัดการหมวดหมู่',
+    manageCategoriesTitle: 'จัดการหมวดหมู่ (Category)',
+    manageCategoriesSubtitle: 'สร้างหมวดหมู่ใหม่ หรือเปลี่ยนชื่อหมวดหมู่เดิม',
+    newCategoryPlaceholder: 'ชื่อหมวดหมู่ใหม่...',
+    createCategory: 'สร้าง',
+    renameCategory: 'เปลี่ยนชื่อหมวดหมู่',
+    categoryAlreadyExists: 'มีหมวดหมู่นี้อยู่แล้ว',
+    categoryNotEmptyError: (count) => `ยังมีวัตถุอยู่ในหมวดนี้ ${count} ชิ้น กรุณาย้ายออกก่อนลบ`,
+    confirmDeleteCategory: (name) => `ต้องการลบหมวดหมู่ "${name}" หรือไม่?`,
+    editObject: 'แก้ไขชื่อ / ย้ายหมวดหมู่',
+    editObjectTitle: 'แก้ไขข้อมูลวัตถุ',
+    editObjectSubtitle: 'เปลี่ยนชื่อวัตถุ หรือย้ายไปยังหมวดหมู่อื่น',
+    adminSaveFailed: 'ไม่สามารถบันทึกข้อมูลเข้า Cloudflare ได้',
+    toastObjectUpdated: (name) => `อัปเดต "${name}" เรียบร้อยแล้ว`,
+    toastCategoryCreated: (name) => `สร้างหมวดหมู่ "${name}" แล้ว`,
+    toastCategoryRenamed: (name) => `เปลี่ยนชื่อหมวดหมู่เป็น "${name}" แล้ว`,
+    toastCategoryDeleted: (name) => `ลบหมวดหมู่ "${name}" แล้ว`,
   },
 };

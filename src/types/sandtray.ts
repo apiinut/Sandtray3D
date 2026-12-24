@@ -51,6 +51,18 @@ export interface CatalogItem {
   isCustom?: boolean;
 }
 
+export interface CatalogItemOverride {
+  name?: string;
+  category?: string;
+  subcategory?: string | null;
+}
+
+export interface CatalogOverrides {
+  customCategories: string[];
+  categoryRenames: Record<string, string>;
+  itemOverrides: Record<string, CatalogItemOverride>;
+}
+
 export interface PlacedObject {
   id: string;
   catalogId: string;

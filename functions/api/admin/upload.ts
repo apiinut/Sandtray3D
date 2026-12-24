@@ -72,8 +72,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .trim();
 
   const category = String(form.get('category') ?? '').trim();
-  if (!category || !(category in CATEGORY_COLORS)) {
-    return jsonResponse({ error: 'Invalid category' }, 400);
+  if (!category) {
+    return jsonResponse({ error: 'Category is required' }, 400);
   }
 
   const rawSubcategory = String(form.get('subcategory') ?? '').trim();

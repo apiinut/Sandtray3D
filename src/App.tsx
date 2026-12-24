@@ -18,6 +18,7 @@ import type {
   BrushSettings,
   CameraPreset,
   CatalogItem,
+  CatalogOverrides,
   InteractionMode,
   PlacedObject,
   SandThemeId,
@@ -53,6 +54,8 @@ import { ScenePresetsBar } from './components/ui/ScenePresetsBar';
 import { SetupModal } from './components/ui/SetupModal';
 import { AdminAuthModal } from './components/ui/AdminAuthModal';
 import { ImportGlbModal } from './components/ui/ImportGlbModal';
+import { EditCatalogItemModal } from './components/ui/EditCatalogItemModal';
+import { ManageCategoriesModal } from './components/ui/ManageCategoriesModal';
 import { useViewportMode } from './hooks/useViewportMode';
 import { formatDuration, useVideoRecorder } from './hooks/useVideoRecorder';
 
@@ -60,19 +63,37 @@ const MAX_HISTORY = 40;
 const AUTOSAVE_KEY = 'sandtray3d:autosave:v1';
 const ADMIN_SESSION_KEY = 'sandtray3d:admin_pw:v1';
 
-function mergeAndSortCatalog(baseItems: CatalogItem[], customItems: CatalogItem[]): CatalogItem[] {
+const EMPTY_OVERRIDES: CatalogOverrides = {
+  customCategories: [],
+  categoryRenames: {},
+  itemOverrides: {},
+};
+
+function mergeAndSortCatalog(
+  baseItems: CatalogItem[],
+  customItems: CatalogItem[],
+  overrides: CatalogOverrides = EMPTY_OVERRIDES
+): CatalogItem[] {
   const byId = new Map<string, CatalogItem>();
-  for (const item of baseItems) byId.set(item.id, item);
+  for (const item of baseItems) byId.set(item.id, { ...item });
   for (const item of customItems) byId.set(item.id, { ...item, isCustom: true });
 
-  const catOrder = new Map<string, number>(THESIS_CATEGORY_ORDER.map((c, idx) => [c, idx]));
+  // Apply admin item overrides (renames & category moves)
+  for (const [id, ov] of Object.entries(overrides.itemOverrides)) {
+    const existing = byId.get(id);
+    if (!existing) continue;
+    if (ov.name) existing.name = ov.name;
+    if (ov.category) existing.category = ov.category;
+    if (ov.subcategory === null) delete existing.subcategory;
+    else if (ov.subcategory) existing.subcategory = ov.subcategory;
+  }
+
+  const orderedCats = [...THESIS_CATEGORY_ORDER, ...overrides.customCategories];
+  const catOrder = new Map<string, number>(orderedCats.map((c, idx) => [c, idx]));
   return Array.from(byId.values()).sort((a, b) => {
     const ca = catOrder.get(a.category) ?? 99;
     const cb = catOrder.get(b.category) ?? 99;
     if (ca !== cb) return ca - cb;
-    const ka = a.isThesisKey ? 0 : 1;
-    const kb = b.isThesisKey ? 0 : 1;
-    if (ka !== kb) return ka - kb;
     return a.name.localeCompare(b.name);
   });
 }
@@ -273,7 +294,25 @@ export default function App() {
   const [terrainVersion, setTerrainVersion] = useState(0);
   const [waterVersion, setWaterVersion] = useState(0);
   const [hasWater, setHasWater] = useState<boolean>(() => hasAnyWater(waterMapRef.current));
-  const [catalog, setCatalog] = useState<CatalogItem[]>(DEFAULT_CATALOG);
+  const [baseCatalog, setBaseCatalog] = useState<CatalogItem[]>(DEFAULT_CATALOG);
+  const [customCatalog, setCustomCatalog] = useState<CatalogItem[]>([]);
+  const [catalogOverrides, setCatalogOverrides] = useState<CatalogOverrides>(EMPTY_OVERRIDES);
+
+  const catalog = useMemo(
+    () => mergeAndSortCatalog(baseCatalog, customCatalog, catalogOverrides),
+    [baseCatalog, customCatalog, catalogOverrides]
+  );
+
+  const allCategories = useMemo(() => {
+    const list: string[] = [...THESIS_CATEGORY_ORDER];
+    for (const c of catalogOverrides.customCategories) {
+      if (!list.includes(c)) list.push(c);
+    }
+    for (const item of catalog) {
+      if (!list.includes(item.category)) list.push(item.category);
+    }
+    return list;
+  }, [catalog, catalogOverrides.customCategories]);
   const [mode, setMode] = useState<InteractionMode>('sculpt');
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
   const [sandTheme, setSandTheme] = useState<SandThemeId>(initialSaved?.sandTheme ?? 'natural');
@@ -304,6 +343,8 @@ export default function App() {
   });
   const [showAdminAuthModal, setShowAdminAuthModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showManageCategoriesModal, setShowManageCategoriesModal] = useState(false);
+  const [editingCatalogItem, setEditingCatalogItem] = useState<CatalogItem | null>(null);
   const isAdminMode = Boolean(adminPassword);
 
   // Refs mirroring latest scene state so history snapshots are never stale
@@ -478,16 +519,33 @@ export default function App() {
     const customPromise = fetch('/api/catalog')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: unknown) => {
-        if (data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items)) {
-          return (data as { items: CatalogItem[] }).items;
+        if (data && typeof data === 'object') {
+          const d = data as { items?: unknown; overrides?: Partial<CatalogOverrides> };
+          const items = Array.isArray(d.items) ? (d.items as CatalogItem[]) : [];
+          const ov: CatalogOverrides = {
+            customCategories: Array.isArray(d.overrides?.customCategories)
+              ? d.overrides!.customCategories
+              : [],
+            categoryRenames:
+              d.overrides?.categoryRenames && typeof d.overrides.categoryRenames === 'object'
+                ? d.overrides.categoryRenames
+                : {},
+            itemOverrides:
+              d.overrides?.itemOverrides && typeof d.overrides.itemOverrides === 'object'
+                ? d.overrides.itemOverrides
+                : {},
+          };
+          return { items, overrides: ov };
         }
-        return [] as CatalogItem[];
+        return { items: [] as CatalogItem[], overrides: EMPTY_OVERRIDES };
       })
-      .catch(() => [] as CatalogItem[]);
+      .catch(() => ({ items: [] as CatalogItem[], overrides: EMPTY_OVERRIDES }));
 
-    Promise.all([staticPromise, customPromise]).then(([baseItems, customItems]) => {
+    Promise.all([staticPromise, customPromise]).then(([baseItems, customRes]) => {
       if (active) {
-        setCatalog(mergeAndSortCatalog(baseItems, customItems));
+        setBaseCatalog(baseItems);
+        setCustomCatalog(customRes.items);
+        setCatalogOverrides(customRes.overrides);
       }
     });
 
@@ -1065,6 +1123,8 @@ export default function App() {
     if (adminPassword) {
       setAdminPassword(null);
       setShowImportModal(false);
+      setShowManageCategoriesModal(false);
+      setEditingCatalogItem(null);
       try {
         window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
       } catch {
@@ -1092,9 +1152,26 @@ export default function App() {
 
   const handleGlbImported = useCallback(
     (item: CatalogItem) => {
-      setCatalog((prev) => mergeAndSortCatalog(prev, [item]));
+      setCustomCatalog((prev) => [...prev.filter((c) => c.id !== item.id), item]);
       setShowImportModal(false);
       showToast(tRef.current.toastGlbImported(item.name));
+    },
+    [showToast]
+  );
+
+  const handleCatalogItemSaved = useCallback(
+    (nextOverrides: CatalogOverrides, updatedName: string) => {
+      setCatalogOverrides(nextOverrides);
+      setEditingCatalogItem(null);
+      showToast(tRef.current.toastObjectUpdated(updatedName));
+    },
+    [showToast]
+  );
+
+  const handleCategoriesUpdated = useCallback(
+    (nextOverrides: CatalogOverrides, toastMsg: string) => {
+      setCatalogOverrides(nextOverrides);
+      showToast(toastMsg);
     },
     [showToast]
   );
@@ -1112,7 +1189,8 @@ export default function App() {
           showToast(tRef.current.toastCustomItemDeleteFailed);
           return;
         }
-        setCatalog((prev) => prev.filter((c) => c.id !== item.id));
+        setCustomCatalog((prev) => prev.filter((c) => c.id !== item.id));
+        setBaseCatalog((prev) => prev.filter((c) => c.id !== item.id));
         showToast(tRef.current.toastCustomItemDeleted(item.name));
       } catch {
         showToast(tRef.current.toastCustomItemDeleteFailed);
@@ -1187,9 +1265,13 @@ export default function App() {
 
       <ObjectSidebar
         catalog={catalog}
+        allCategories={allCategories}
+        categoryRenames={catalogOverrides.categoryRenames}
         onQuickPlace={handleQuickPlace}
         isAdminMode={isAdminMode}
         onOpenImportModal={() => setShowImportModal(true)}
+        onOpenManageCategories={() => setShowManageCategoriesModal(true)}
+        onEditItem={(item) => setEditingCatalogItem(item)}
         onDeleteCustomItem={handleDeleteCustomItem}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
@@ -1345,8 +1427,32 @@ export default function App() {
       {showImportModal && adminPassword && (
         <ImportGlbModal
           adminPassword={adminPassword}
+          allCategories={allCategories}
+          categoryRenames={catalogOverrides.categoryRenames}
           onImported={handleGlbImported}
           onClose={() => setShowImportModal(false)}
+        />
+      )}
+
+      {editingCatalogItem && adminPassword && (
+        <EditCatalogItemModal
+          item={editingCatalogItem}
+          allCategories={allCategories}
+          categoryRenames={catalogOverrides.categoryRenames}
+          adminPassword={adminPassword}
+          onSaved={handleCatalogItemSaved}
+          onClose={() => setEditingCatalogItem(null)}
+        />
+      )}
+
+      {showManageCategoriesModal && adminPassword && (
+        <ManageCategoriesModal
+          catalog={catalog}
+          allCategories={allCategories}
+          overrides={catalogOverrides}
+          adminPassword={adminPassword}
+          onOverridesUpdated={handleCategoriesUpdated}
+          onClose={() => setShowManageCategoriesModal(false)}
         />
       )}
 

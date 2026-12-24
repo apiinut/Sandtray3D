@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Fence,
   Flame,
+  FolderCog,
   Gem,
   Heart,
   Home,
@@ -16,6 +17,7 @@ import {
   Mountain,
   Package,
   PawPrint,
+  Pencil,
   Plus,
   Search,
   Sparkles,
@@ -33,9 +35,13 @@ import type { CatalogItem } from '../../types/sandtray';
 
 interface ObjectSidebarProps {
   catalog: CatalogItem[];
+  allCategories: string[];
+  categoryRenames: Record<string, string>;
   onQuickPlace: (catalogId: string) => void;
   isAdminMode: boolean;
   onOpenImportModal: () => void;
+  onOpenManageCategories: () => void;
+  onEditItem: (item: CatalogItem) => void;
   onDeleteCustomItem: (item: CatalogItem) => void;
   isCompact: boolean;
   isLandscapeCompact: boolean;
@@ -81,9 +87,13 @@ const SUBCATEGORY_ORDER = [
 
 export function ObjectSidebar({
   catalog,
+  allCategories,
+  categoryRenames,
   onQuickPlace,
   isAdminMode,
   onOpenImportModal,
+  onOpenManageCategories,
+  onEditItem,
   onDeleteCustomItem,
   isCompact,
   isLandscapeCompact,
@@ -99,12 +109,18 @@ export function ObjectSidebar({
 
   const categories = useMemo(() => {
     const present = new Set(catalog.map((c) => c.category));
-    const ordered = THESIS_CATEGORY_ORDER.filter((c) => present.has(c));
+    const ordered: string[] = [];
+    for (const c of allCategories) {
+      // Always show categories that have items, OR custom categories (so empty new categories remain visible)
+      if (present.has(c) || !THESIS_CATEGORY_ORDER.includes(c)) {
+        ordered.push(c);
+      }
+    }
     for (const c of present) {
       if (!ordered.includes(c)) ordered.push(c);
     }
     return ['All', ...ordered];
-  }, [catalog]);
+  }, [catalog, allCategories]);
 
   const subcategories = useMemo(() => {
     if (activeCategory === 'All') return [];
@@ -138,16 +154,17 @@ export function ObjectSidebar({
         q.length === 0 ||
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
+        (categoryRenames[item.category]?.toLowerCase().includes(q) ?? false) ||
         (t.categories[item.category]?.toLowerCase().includes(q) ?? false) ||
         Boolean(item.subcategory && item.subcategory.toLowerCase().includes(q)) ||
         Boolean(item.subcategory && t.subcategories[item.subcategory]?.toLowerCase().includes(q));
       return matchCategory && matchSubcategory && matchQuery;
     });
-  }, [catalog, activeCategory, activeSubcategory, searchQuery, t]);
+  }, [catalog, activeCategory, activeSubcategory, searchQuery, categoryRenames, t]);
 
   const getCategoryLabel = (cat: string) => {
     if (cat === 'All') return t.all;
-    return t.categories[cat] ?? cat;
+    return categoryRenames[cat] ?? t.categories[cat] ?? cat;
   };
 
   const handleDragStart = (e: React.DragEvent<HTMLButtonElement>, catalogId: string) => {
@@ -157,9 +174,9 @@ export function ObjectSidebar({
 
   const renderContent = (isDrawer: boolean) => (
     <>
-      {/* Admin Mode: Add .glb Object Button */}
+      {/* Admin Mode: Add .glb Object & Manage Categories */}
       {isAdminMode && (
-        <div className="shrink-0 px-3 pt-2.5">
+        <div className="shrink-0 flex flex-col gap-1.5 px-3 pt-2.5">
           <button
             type="button"
             onClick={() => {
@@ -170,6 +187,17 @@ export function ObjectSidebar({
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{t.addGlbObject}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onOpenManageCategories();
+              if (isDrawer) onMobileClose();
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 active:scale-[0.98]"
+          >
+            <FolderCog className="h-3.5 w-3.5" />
+            <span>{t.manageCategories}</span>
           </button>
         </div>
       )}
@@ -290,6 +318,27 @@ export function ObjectSidebar({
                 }}
                 className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
+                {isAdminMode && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    title={t.editObject}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEditItem(item);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onEditItem(item);
+                      }
+                    }}
+                    className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-amber-100 text-amber-700 opacity-85 transition-opacity hover:bg-amber-600 hover:text-white group-hover:opacity-100"
+                  >
+                    <Pencil className="h-2.5 w-2.5" />
+                  </span>
+                )}
                 {isAdminMode && item.isCustom && (
                   <span
                     role="button"

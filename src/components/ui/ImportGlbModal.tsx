@@ -7,6 +7,8 @@ import { generateGlbThumbnail } from '../../utils/glbThumbnail';
 
 interface ImportGlbModalProps {
   adminPassword: string;
+  allCategories: string[];
+  categoryRenames: Record<string, string>;
   onImported: (item: CatalogItem) => void;
   onClose: () => void;
 }
@@ -34,6 +36,8 @@ function defaultNameFromFile(fileName: string): string {
 
 export function ImportGlbModal({
   adminPassword,
+  allCategories,
+  categoryRenames,
   onImported,
   onClose,
 }: ImportGlbModalProps) {
@@ -42,7 +46,7 @@ export function ImportGlbModal({
 
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<string>(THESIS_CATEGORY_ORDER[0]);
+  const [category, setCategory] = useState<string>(allCategories[0] ?? THESIS_CATEGORY_ORDER[0]);
   const [subcategory, setSubcategory] = useState<string>('Figures');
   const [sizeFactor, setSizeFactor] = useState<number>(1.0);
 
@@ -263,9 +267,9 @@ export function ImportGlbModal({
               onChange={(e) => handleCategoryChange(e.target.value)}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-800 outline-none transition-colors focus:border-amber-500 focus:bg-white"
             >
-              {THESIS_CATEGORY_ORDER.map((cat) => (
+              {allCategories.map((cat) => (
                 <option key={cat} value={cat}>
-                  {t.categories[cat] ?? cat}
+                  {categoryRenames[cat] ?? t.categories[cat] ?? cat}
                 </option>
               ))}
             </select>

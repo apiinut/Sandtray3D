@@ -18,6 +18,25 @@ export interface StoredCatalogItem {
 }
 
 export const CUSTOM_CATALOG_KEY = 'custom-catalog.json';
+export const CATALOG_OVERRIDES_KEY = 'catalog-overrides.json';
+
+export interface CatalogItemOverride {
+  name?: string;
+  category?: string;
+  subcategory?: string | null;
+}
+
+export interface CatalogOverrides {
+  customCategories: string[];
+  categoryRenames: Record<string, string>;
+  itemOverrides: Record<string, CatalogItemOverride>;
+}
+
+export const EMPTY_OVERRIDES: CatalogOverrides = {
+  customCategories: [],
+  categoryRenames: {},
+  itemOverrides: {},
+};
 
 export const CATEGORY_COLORS: Record<string, string> = {
   People: '#c97a53',
@@ -89,6 +108,41 @@ export async function writeCustomCatalog(
   items: StoredCatalogItem[]
 ): Promise<void> {
   await bucket.put(CUSTOM_CATALOG_KEY, JSON.stringify(items, null, 2), {
+    httpMetadata: {
+      contentType: 'application/json; charset=utf-8',
+      cacheControl: 'no-store',
+    },
+  });
+}
+
+export async function readCatalogOverrides(bucket: R2Bucket): Promise<CatalogOverrides> {
+  const obj = await bucket.get(CATALOG_OVERRIDES_KEY);
+  if (!obj) return { customCategories: [], categoryRenames: {}, itemOverrides: {} };
+  try {
+    const parsed = (await obj.json()) as Partial<CatalogOverrides>;
+    return {
+      customCategories: Array.isArray(parsed.customCategories)
+        ? parsed.customCategories.filter((c): c is string => typeof c === 'string' && c.trim().length > 0)
+        : [],
+      categoryRenames:
+        parsed.categoryRenames && typeof parsed.categoryRenames === 'object'
+          ? parsed.categoryRenames
+          : {},
+      itemOverrides:
+        parsed.itemOverrides && typeof parsed.itemOverrides === 'object'
+          ? parsed.itemOverrides
+          : {},
+    };
+  } catch {
+    return { customCategories: [], categoryRenames: {}, itemOverrides: {} };
+  }
+}
+
+export async function writeCatalogOverrides(
+  bucket: R2Bucket,
+  overrides: CatalogOverrides
+): Promise<void> {
+  await bucket.put(CATALOG_OVERRIDES_KEY, JSON.stringify(overrides, null, 2), {
     httpMetadata: {
       contentType: 'application/json; charset=utf-8',
       cacheControl: 'no-store',
