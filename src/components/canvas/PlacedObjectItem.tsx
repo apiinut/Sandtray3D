@@ -1,31 +1,91 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import {
+  ChevronDown,
+  Move,
+  RotateCcw,
+  RotateCw,
+  Trash2,
+} from 'lucide-react';
+import type { Translations } from '../../i18n/translations';
 import type { CatalogItem, InteractionMode, PlacedObject } from '../../types/sandtray';
+import { registerModelBounds } from '../../utils/objectPhysics';
+import { detectPosture, POSTURE_LIST, type PostureConfig } from '../../utils/posture';
 import { GLTFModelWithFallback } from './GLTFModel';
 import { ProceduralModel } from './ProceduralModels';
 
 interface PlacedObjectItemProps {
   item: PlacedObject;
   catalogItem: CatalogItem | undefined;
-  sandY: number;
+  bottomY: number;
+  liftY: number;
+  height: number;
+  halfX: number;
+  halfZ: number;
+  offsetX: number;
+  offsetZ: number;
   mode: InteractionMode;
   isSelected: boolean;
+  isFineTuneOpen: boolean;
+  t: Translations;
   onSelect: (id: string) => void;
   onStartDrag: (id: string, clientX: number, clientY: number) => void;
+  onRotateStep: (id: string, deltaRad: number) => void;
+  onSelectPosture: (id: string, posture: PostureConfig) => void;
+  onToggleFineTune: () => void;
+  onDelete: (id: string) => void;
 }
 
 export const PlacedObjectItem = memo(function PlacedObjectItem({
   item,
   catalogItem,
-  sandY,
+  bottomY,
+  liftY,
+  height,
+  halfX,
+  halfZ,
+  offsetX,
+  offsetZ,
   mode,
   isSelected,
+  isFineTuneOpen,
+  t,
   onSelect,
   onStartDrag,
+  onRotateStep,
+  onSelectPosture,
+  onToggleFineTune,
+  onDelete,
 }: PlacedObjectItemProps) {
-  const finalY = sandY + item.heightOffset;
+  const proceduralRef = useRef<THREE.Group | null>(null);
+  const [postureMenuOpen, setPostureMenuOpen] = useState(false);
   const sizeFactor = catalogItem?.sizeFactor ?? 1;
-  const ringFactor = Math.max(0.45, Math.min(1.4, sizeFactor));
+  const ringRadius = Math.max(0.34, Math.min(1.6, Math.max(halfX, halfZ) + 0.16));
+
+  useEffect(() => {
+    if (!isSelected) {
+      setPostureMenuOpen(false);
+    }
+  }, [isSelected]);
+
+  // Measure procedural starter models once on mount so their collision boxes match their geometry
+  useEffect(() => {
+    if (catalogItem?.modelUrl || !proceduralRef.current) return;
+    proceduralRef.current.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(proceduralRef.current);
+    if (!box.isEmpty()) {
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const invS = item.scale > 0.01 ? 1 / item.scale : 1;
+      registerModelBounds(item.catalogId, {
+        width: size.x * invS,
+        height: size.y * invS,
+        depth: size.z * invS,
+      });
+    }
+  }, [catalogItem?.modelUrl, item.catalogId, item.scale]);
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (mode !== 'select' || e.button !== 0) return;
@@ -35,36 +95,164 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   };
 
   const fallbackModel = (
-    <ProceduralModel type={item.catalogId} color={catalogItem?.color} />
+    <group ref={proceduralRef}>
+      <ProceduralModel type={item.catalogId} color={catalogItem?.color} />
+    </group>
   );
 
-  return (
-    <group
-      position={[item.x, finalY, item.z]}
-      rotation={[0, item.rotationY, 0]}
-      scale={item.scale}
-      onPointerDown={handlePointerDown}
-    >
-      {catalogItem?.modelUrl ? (
-        <GLTFModelWithFallback
-          url={catalogItem.modelUrl}
-          sizeFactor={sizeFactor}
-          fallback={fallbackModel}
-        />
-      ) : (
-        fallbackModel
-      )}
+  const activePosture = detectPosture(item.rotationX ?? 0, item.rotationZ ?? 0);
+  const postureLabel = activePosture
+    ? t.postures[activePosture] ?? activePosture
+    : t.customPosture;
+  const displayName = catalogItem?.name ?? item.catalogId;
 
-      {/* Subtle highlight ring on the ground when selected */}
+  return (
+    <group position={[item.x, bottomY, item.z]} onPointerDown={handlePointerDown}>
+      {/* Rotated & scaled 3D miniature; liftY keeps lowest rotated corner resting cleanly on bottomY */}
+      <group
+        position={[0, liftY, 0]}
+        rotation={[item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0]}
+        scale={item.scale}
+      >
+        {catalogItem?.modelUrl ? (
+          <GLTFModelWithFallback
+            url={catalogItem.modelUrl}
+            sizeFactor={sizeFactor}
+            catalogId={item.catalogId}
+            fallback={fallbackModel}
+          />
+        ) : (
+          fallbackModel
+        )}
+      </group>
+
+      {/* Crisp selection ring stays flat on the support plane regardless of X/Z tilt */}
       {isSelected && (
         <mesh
-          position={[0, 0.03 - item.heightOffset / Math.max(0.2, item.scale), 0]}
+          position={[offsetX, 0.025, offsetZ]}
           rotation={[-Math.PI / 2, 0, 0]}
           raycast={() => null}
         >
-          <ringGeometry args={[0.56 * ringFactor, 0.68 * ringFactor, 40]} />
-          <meshBasicMaterial color="#d97706" transparent opacity={0.9} depthWrite={false} />
+          <ringGeometry args={[ringRadius * 0.86, ringRadius, 48]} />
+          <meshBasicMaterial color="#3b82b6" transparent opacity={0.92} depthWrite={false} />
         </mesh>
+      )}
+
+      {/* Floating Contextual Menu directly above the selected 3D object */}
+      {isSelected && (
+        <Html
+          position={[offsetX, Math.max(0.6, height) + 0.48, offsetZ]}
+          center
+          zIndexRange={[25, 0]}
+          style={{ pointerEvents: 'auto' }}
+        >
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex select-none items-center gap-1 whitespace-nowrap rounded-2xl border border-stone-200/90 bg-white/95 px-2.5 py-1.5 text-stone-800 shadow-lg ring-1 ring-black/5 backdrop-blur-md"
+          >
+            {/* Object Name (full name, no truncation) */}
+            <span className="pr-1.5 text-xs font-semibold text-stone-800">
+              {displayName}
+            </span>
+
+            {/* Rotate Left -45° */}
+            <button
+              type="button"
+              title={t.rotateLeft}
+              onClick={() => onRotateStep(item.id, -Math.PI / 4)}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-700 transition-colors hover:bg-stone-100 active:scale-95"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Rotate Right +45° */}
+            <button
+              type="button"
+              title={t.rotateRight}
+              onClick={() => onRotateStep(item.id, Math.PI / 4)}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-700 transition-colors hover:bg-stone-100 active:scale-95"
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Posture Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                title={t.posture}
+                onClick={() => setPostureMenuOpen((v) => !v)}
+                className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors ${
+                  postureMenuOpen
+                    ? 'bg-stone-100 text-stone-900'
+                    : 'text-stone-700 hover:bg-stone-100'
+                }`}
+              >
+                {catalogItem?.thumbnailUrl && (
+                  <img
+                    src={catalogItem.thumbnailUrl}
+                    alt=""
+                    className="h-4 w-4 object-contain"
+                    draggable={false}
+                  />
+                )}
+                <span>{postureLabel}</span>
+                <ChevronDown className="h-3 w-3 text-stone-500" />
+              </button>
+
+              {postureMenuOpen && (
+                <div className="absolute bottom-full left-1/2 mb-2 w-36 -translate-x-1/2 overflow-hidden rounded-xl border border-stone-200 bg-white p-1 shadow-xl ring-1 ring-black/10">
+                  {POSTURE_LIST.map((p) => {
+                    const active = activePosture === p.id;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectPosture(item.id, p);
+                          setPostureMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                          active
+                            ? 'bg-sky-50 text-sky-700 font-semibold'
+                            : 'text-stone-700 hover:bg-stone-100'
+                        }`}
+                      >
+                        <span>{t.postures[p.id] ?? p.id}</span>
+                        {active && <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Fine-tune Transform Sliders Toggle (Move / 360° / Scale / Height) */}
+            <button
+              type="button"
+              title={t.fineTune}
+              onClick={onToggleFineTune}
+              className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors active:scale-95 ${
+                isFineTuneOpen
+                  ? 'bg-sky-100 text-sky-700'
+                  : 'text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              <Move className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Delete */}
+            <button
+              type="button"
+              title={t.delete}
+              onClick={() => onDelete(item.id)}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-700 transition-colors hover:bg-red-50 hover:text-red-600 active:scale-95"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </Html>
       )}
     </group>
   );

@@ -1,12 +1,14 @@
-import { Component, Suspense, useMemo } from 'react';
+import { Component, Suspense, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { registerModelBounds } from '../../utils/objectPhysics';
 
 interface GLTFModelInnerProps {
   url: string;
   sizeFactor: number;
+  catalogId?: string;
 }
 
 /**
@@ -14,10 +16,10 @@ interface GLTFModelInnerProps {
  * skeletons via SkeletonUtils.clone) so multiple instances can coexist and move
  * independently, enables shadows, and normalizes its pivot to bottom-center (0, 0, 0).
  */
-function GLTFModelInner({ url, sizeFactor }: GLTFModelInnerProps) {
+function GLTFModelInner({ url, sizeFactor, catalogId }: GLTFModelInnerProps) {
   const { scene } = useGLTF(url);
 
-  const { normalizedScene, hitBox } = useMemo(() => {
+  const { normalizedScene, hitBox, measuredBounds } = useMemo(() => {
     const clone = cloneSkeleton(scene);
     clone.updateMatrixWorld(true);
 
@@ -54,22 +56,34 @@ function GLTFModelInner({ url, sizeFactor }: GLTFModelInnerProps) {
       wrapper.scale.setScalar(normScale);
       wrapper.add(clone);
 
+      const actualW = size.x * normScale;
+      const actualH = size.y * normScale;
+      const actualD = size.z * normScale;
+
       // Keep a minimum hit-box so tiny items remain easy to pick
-      const hitW = Math.max(size.x * normScale, 0.3);
-      const hitH = Math.max(size.y * normScale, 0.3);
-      const hitD = Math.max(size.z * normScale, 0.3);
+      const hitW = Math.max(actualW, 0.3);
+      const hitH = Math.max(actualH, 0.3);
+      const hitD = Math.max(actualD, 0.3);
 
       return {
         normalizedScene: wrapper,
         hitBox: { size: [hitW, hitH, hitD] as [number, number, number], centerY: hitH / 2 },
+        measuredBounds: { width: actualW, height: actualH, depth: actualD },
       };
     }
 
     return {
       normalizedScene: clone,
       hitBox: { size: [0.6, 0.6, 0.6] as [number, number, number], centerY: 0.3 },
+      measuredBounds: { width: 0.6, height: 0.6, depth: 0.6 },
     };
   }, [scene, sizeFactor]);
+
+  useEffect(() => {
+    if (catalogId) {
+      registerModelBounds(catalogId, measuredBounds);
+    }
+  }, [catalogId, measuredBounds]);
 
   return (
     <group>
@@ -110,18 +124,20 @@ class ModelErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
 interface GLTFModelWithFallbackProps {
   url: string;
   sizeFactor?: number;
+  catalogId?: string;
   fallback: ReactNode;
 }
 
 export function GLTFModelWithFallback({
   url,
   sizeFactor = 1,
+  catalogId,
   fallback,
 }: GLTFModelWithFallbackProps) {
   return (
     <ModelErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GLTFModelInner url={url} sizeFactor={sizeFactor} />
+        <GLTFModelInner url={url} sizeFactor={sizeFactor} catalogId={catalogId} />
       </Suspense>
     </ModelErrorBoundary>
   );

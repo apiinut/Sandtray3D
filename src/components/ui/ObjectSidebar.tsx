@@ -16,9 +16,10 @@ import {
   Mountain,
   Package,
   PawPrint,
+  Plus,
   Search,
   Sparkles,
-  Star,
+  Trash2,
   TreeDeciduous,
   TreePine,
   User,
@@ -27,13 +28,15 @@ import {
   X,
 } from 'lucide-react';
 import { THESIS_CATEGORY_ORDER } from '../../data/catalog';
+import { useLanguage } from '../../i18n/LanguageContext';
 import type { CatalogItem } from '../../types/sandtray';
-
-const KEY_17_TAB = 'Key 17';
 
 interface ObjectSidebarProps {
   catalog: CatalogItem[];
   onQuickPlace: (catalogId: string) => void;
+  isAdminMode: boolean;
+  onOpenImportModal: () => void;
+  onDeleteCustomItem: (item: CatalogItem) => void;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   mobileOpen: boolean;
@@ -79,18 +82,20 @@ const SUBCATEGORY_ORDER = [
 export function ObjectSidebar({
   catalog,
   onQuickPlace,
+  isAdminMode,
+  onOpenImportModal,
+  onDeleteCustomItem,
   isCompact,
   isLandscapeCompact,
   mobileOpen,
   onMobileClose,
 }: ObjectSidebarProps) {
+  const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [activeSubcategory, setActiveSubcategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
-
-  const hasThesisKeys = useMemo(() => catalog.some((c) => c.isThesisKey), [catalog]);
 
   const categories = useMemo(() => {
     const present = new Set(catalog.map((c) => c.category));
@@ -98,11 +103,11 @@ export function ObjectSidebar({
     for (const c of present) {
       if (!ordered.includes(c)) ordered.push(c);
     }
-    return hasThesisKeys ? ['All', KEY_17_TAB, ...ordered] : ['All', ...ordered];
-  }, [catalog, hasThesisKeys]);
+    return ['All', ...ordered];
+  }, [catalog]);
 
   const subcategories = useMemo(() => {
-    if (activeCategory === 'All' || activeCategory === KEY_17_TAB) return [];
+    if (activeCategory === 'All') return [];
     const counts = new Map<string, number>();
     for (const item of catalog) {
       if (item.category === activeCategory && item.subcategory) {
@@ -126,21 +131,24 @@ export function ObjectSidebar({
     const q = searchQuery.trim().toLowerCase();
     return catalog.filter((item) => {
       const matchCategory =
-        activeCategory === 'All'
-          ? true
-          : activeCategory === KEY_17_TAB
-            ? Boolean(item.isThesisKey)
-            : item.category === activeCategory;
+        activeCategory === 'All' ? true : item.category === activeCategory;
       const matchSubcategory =
         activeSubcategory === 'All' || item.subcategory === activeSubcategory;
       const matchQuery =
         q.length === 0 ||
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        Boolean(item.subcategory && item.subcategory.toLowerCase().includes(q));
+        (t.categories[item.category]?.toLowerCase().includes(q) ?? false) ||
+        Boolean(item.subcategory && item.subcategory.toLowerCase().includes(q)) ||
+        Boolean(item.subcategory && t.subcategories[item.subcategory]?.toLowerCase().includes(q));
       return matchCategory && matchSubcategory && matchQuery;
     });
-  }, [catalog, activeCategory, activeSubcategory, searchQuery]);
+  }, [catalog, activeCategory, activeSubcategory, searchQuery, t]);
+
+  const getCategoryLabel = (cat: string) => {
+    if (cat === 'All') return t.all;
+    return t.categories[cat] ?? cat;
+  };
 
   const handleDragStart = (e: React.DragEvent<HTMLButtonElement>, catalogId: string) => {
     e.dataTransfer.setData('application/x-sandtray-object', catalogId);
@@ -149,6 +157,23 @@ export function ObjectSidebar({
 
   const renderContent = (isDrawer: boolean) => (
     <>
+      {/* Admin Mode: Add .glb Object Button */}
+      {isAdminMode && (
+        <div className="shrink-0 px-3 pt-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              onOpenImportModal();
+              if (isDrawer) onMobileClose();
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.98]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{t.addGlbObject}</span>
+          </button>
+        </div>
+      )}
+
       {/* Search Box */}
       <div className="shrink-0 px-3 pt-2.5">
         <div className="relative flex items-center">
@@ -157,7 +182,7 @@ export function ObjectSidebar({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search miniatures..."
+            placeholder={t.searchMiniatures}
             className="w-full rounded-xl border border-stone-200/90 bg-stone-50/80 py-1.5 pl-8 pr-7 text-xs text-stone-700 placeholder:text-stone-400 outline-none transition-colors focus:border-amber-500 focus:bg-white"
           />
           {searchQuery && (
@@ -191,7 +216,7 @@ export function ObjectSidebar({
                   : 'bg-stone-100 text-stone-600 hover:bg-stone-200/70 hover:text-stone-900'
               }`}
             >
-              {cat}
+              {getCategoryLabel(cat)}
             </button>
           );
         })}
@@ -213,7 +238,7 @@ export function ObjectSidebar({
                 : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
             }`}
           >
-            All
+            {t.all}
           </button>
           {subcategories.map((sub) => {
             const active = activeSubcategory === sub.name;
@@ -228,7 +253,7 @@ export function ObjectSidebar({
                     : 'border border-stone-200 bg-white text-stone-600 hover:bg-stone-100'
                 }`}
               >
-                {sub.name} ({sub.count})
+                {t.subcategories[sub.name] ?? sub.name} ({sub.count})
               </button>
             );
           })}
@@ -236,7 +261,7 @@ export function ObjectSidebar({
       )}
 
       <p className="shrink-0 px-3 pb-1 text-[11px] text-stone-400">
-        {isDrawer ? 'Tap an item to place onto the sand' : 'Click or drag onto the sand'}
+        {isDrawer ? t.tapToPlace : t.clickOrDragToPlace}
       </p>
 
       {/* Miniature Grid */}
@@ -247,7 +272,7 @@ export function ObjectSidebar({
       >
         {filteredItems.length === 0 ? (
           <div className="col-span-full py-6 text-center text-xs text-stone-400">
-            No miniatures found
+            {t.noMiniaturesFound}
           </div>
         ) : (
           filteredItems.map((item) => {
@@ -265,12 +290,25 @@ export function ObjectSidebar({
                 }}
                 className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
-                {item.isThesisKey && (
+                {isAdminMode && item.isCustom && (
                   <span
-                    title="Significant Thesis Symbol (Appendix J)"
-                    className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-100 text-amber-600"
+                    role="button"
+                    tabIndex={0}
+                    title={t.deleteCustomItem}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteCustomItem(item);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onDeleteCustomItem(item);
+                      }
+                    }}
+                    className="absolute top-1 left-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-100 text-red-600 opacity-85 transition-opacity hover:bg-red-600 hover:text-white group-hover:opacity-100"
                   >
-                    <Star className="h-2.5 w-2.5 fill-amber-500" />
+                    <Trash2 className="h-2.5 w-2.5" />
                   </span>
                 )}
                 {showThumb ? (
@@ -330,7 +368,7 @@ export function ObjectSidebar({
             <div className="flex items-center gap-2">
               <Package className="h-4 w-4 text-amber-700" />
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                Miniatures
+                {t.miniatures}
               </span>
               <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
                 {catalog.length}
@@ -339,7 +377,7 @@ export function ObjectSidebar({
             <button
               type="button"
               onClick={onMobileClose}
-              aria-label="Close miniatures"
+              aria-label={t.closeMiniatures}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
             >
               <X className="h-4 w-4" />
@@ -364,7 +402,7 @@ export function ObjectSidebar({
             <div className="flex items-center gap-2">
               <Package className="h-4 w-4 text-amber-700" />
               <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                Miniatures
+                {t.miniatures}
               </span>
               <span className="rounded-full bg-stone-100 px-1.5 py-0.5 text-[10px] font-medium text-stone-500">
                 {catalog.length}
@@ -374,7 +412,7 @@ export function ObjectSidebar({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            title={collapsed ? 'Expand miniature library' : 'Collapse miniature library'}
+            title={collapsed ? t.expandLibrary : t.collapseLibrary}
             className="flex h-6 w-6 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800"
           >
             {collapsed ? (

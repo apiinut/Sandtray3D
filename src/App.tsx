@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Package, SlidersHorizontal } from 'lucide-react';
+import { Package, SlidersHorizontal, Square } from 'lucide-react';
 import {
   DEFAULT_BRUSH,
-  PLACEMENT_MARGIN,
   SAND_MAX_HEIGHT,
   SAND_MIN_HEIGHT,
 } from './constants/sandtray';
-import { DEFAULT_CATALOG, DEFAULT_TRAY_COLOR, SAND_THEMES, TRAY_SHAPE_LIST } from './data/catalog';
+import {
+  DEFAULT_CATALOG,
+  DEFAULT_TRAY_COLOR,
+  DEFAULT_TRAY_INNER_COLOR,
+  SAND_THEMES,
+  THESIS_CATEGORY_ORDER,
+  TRAY_SHAPE_LIST,
+} from './data/catalog';
+import { useLanguage } from './i18n/LanguageContext';
 import type {
   BrushSettings,
   CameraPreset,
@@ -18,11 +25,18 @@ import type {
   TrayShapeId,
 } from './types/sandtray';
 import {
-  clampToTray,
   createInitialHeightmap,
   GRID_SIZE,
   resetHeightmap,
 } from './utils/heightmap';
+import {
+  computeWorldBoxes,
+  findNonOverlappingPosition,
+  PLAY_AREA_HALF_D,
+  PLAY_AREA_HALF_W,
+  resolveObjectPlacement,
+} from './utils/objectPhysics';
+import { getNextPosture, type PostureConfig } from './utils/posture';
 import {
   clearWaterMap,
   createEmptyWaterMap,
@@ -37,10 +51,31 @@ import { ObjectSidebar } from './components/ui/ObjectSidebar';
 import { ObjectControlsBar } from './components/ui/ObjectControlsBar';
 import { ScenePresetsBar } from './components/ui/ScenePresetsBar';
 import { SetupModal } from './components/ui/SetupModal';
+import { AdminAuthModal } from './components/ui/AdminAuthModal';
+import { ImportGlbModal } from './components/ui/ImportGlbModal';
 import { useViewportMode } from './hooks/useViewportMode';
+import { formatDuration, useVideoRecorder } from './hooks/useVideoRecorder';
 
 const MAX_HISTORY = 40;
 const AUTOSAVE_KEY = 'sandtray3d:autosave:v1';
+const ADMIN_SESSION_KEY = 'sandtray3d:admin_pw:v1';
+
+function mergeAndSortCatalog(baseItems: CatalogItem[], customItems: CatalogItem[]): CatalogItem[] {
+  const byId = new Map<string, CatalogItem>();
+  for (const item of baseItems) byId.set(item.id, item);
+  for (const item of customItems) byId.set(item.id, { ...item, isCustom: true });
+
+  const catOrder = new Map<string, number>(THESIS_CATEGORY_ORDER.map((c, idx) => [c, idx]));
+  return Array.from(byId.values()).sort((a, b) => {
+    const ca = catOrder.get(a.category) ?? 99;
+    const cb = catOrder.get(b.category) ?? 99;
+    if (ca !== cb) return ca - cb;
+    const ka = a.isThesisKey ? 0 : 1;
+    const kb = b.isThesisKey ? 0 : 1;
+    if (ka !== kb) return ka - kb;
+    return a.name.localeCompare(b.name);
+  });
+}
 
 interface HistorySnapshot {
   heightmap: Float32Array;
@@ -49,6 +84,8 @@ interface HistorySnapshot {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor: string;
+  trayFloorColor: string;
 }
 
 interface AutoSavedSession {
@@ -57,6 +94,8 @@ interface AutoSavedSession {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor?: string;
+  trayFloorColor?: string;
   waterMap?: number[] | null;
   heightmap: number[];
   objects: PlacedObject[];
@@ -89,7 +128,6 @@ function sanitizeWaterMap(raw: unknown): number[] | null {
 
 function sanitizePlacedObjects(
   raw: unknown,
-  trayShape: TrayShapeId,
   validCatalogIds?: Set<string>
 ): { objects: PlacedObject[]; unknownCount: number } {
   if (!Array.isArray(raw)) return { objects: [], unknownCount: 0 };
@@ -109,7 +147,8 @@ function sanitizePlacedObjects(
       continue;
     }
 
-    const clamped = clampToTray(o.x, o.z, PLACEMENT_MARGIN, trayShape);
+    const clampedX = Math.max(-PLAY_AREA_HALF_W, Math.min(PLAY_AREA_HALF_W, o.x));
+    const clampedZ = Math.max(-PLAY_AREA_HALF_D, Math.min(PLAY_AREA_HALF_D, o.z));
     let catalogId =
       typeof o.catalogId === 'string' && o.catalogId.trim()
         ? o.catalogId
@@ -126,8 +165,12 @@ function sanitizePlacedObjects(
     if (usedIds.has(id)) id = createObjectId();
     usedIds.add(id);
 
+    const rotationX =
+      typeof o.rotationX === 'number' && Number.isFinite(o.rotationX) ? o.rotationX : 0;
     const rotationY =
       typeof o.rotationY === 'number' && Number.isFinite(o.rotationY) ? o.rotationY : 0;
+    const rotationZ =
+      typeof o.rotationZ === 'number' && Number.isFinite(o.rotationZ) ? o.rotationZ : 0;
     const scale =
       typeof o.scale === 'number' && Number.isFinite(o.scale)
         ? Math.max(0.4, Math.min(2.4, o.scale))
@@ -140,55 +183,17 @@ function sanitizePlacedObjects(
     objects.push({
       id,
       catalogId,
-      x: clamped.x,
-      z: clamped.z,
+      x: clampedX,
+      z: clampedZ,
+      rotationX,
       rotationY,
+      rotationZ,
       scale,
       heightOffset,
     });
   }
 
   return { objects, unknownCount };
-}
-
-function findFreeQuickPlacePosition(
-  existing: PlacedObject[],
-  trayShape: TrayShapeId
-): { x: number; z: number } {
-  const minDistSq = 0.85 * 0.85;
-  const isFree = (x: number, z: number) =>
-    existing.every((o) => {
-      const dx = o.x - x;
-      const dz = o.z - z;
-      return dx * dx + dz * dz >= minDistSq;
-    });
-
-  const center = clampToTray(0, 0, PLACEMENT_MARGIN, trayShape);
-  if (isFree(center.x, center.z)) return center;
-
-  // Golden-angle spiral outward from center to avoid stacking quick-placed miniatures
-  const goldenAngle = 2.399963229728653;
-  for (let i = 1; i <= 48; i++) {
-    const radius = 0.72 * Math.sqrt(i);
-    const angle = i * goldenAngle;
-    const candidate = clampToTray(
-      Math.cos(angle) * radius,
-      Math.sin(angle) * radius,
-      PLACEMENT_MARGIN,
-      trayShape
-    );
-    if (isFree(candidate.x, candidate.z)) {
-      return candidate;
-    }
-  }
-
-  const fallbackAngle = (existing.length * goldenAngle) % (Math.PI * 2);
-  return clampToTray(
-    Math.cos(fallbackAngle) * 1.4,
-    Math.sin(fallbackAngle) * 1.4,
-    PLACEMENT_MARGIN,
-    trayShape
-  );
 }
 
 function loadAutoSavedSession(): AutoSavedSession | null {
@@ -211,8 +216,16 @@ function loadAutoSavedSession(): AutoSavedSession | null {
       typeof parsed.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayColor)
         ? parsed.trayColor
         : DEFAULT_TRAY_COLOR;
+    const validInnerColor =
+      typeof parsed.trayInnerColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayInnerColor)
+        ? parsed.trayInnerColor
+        : DEFAULT_TRAY_INNER_COLOR;
+    const validFloorColor =
+      typeof parsed.trayFloorColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.trayFloorColor)
+        ? parsed.trayFloorColor
+        : validInnerColor;
 
-    const { objects: sanitizedObjects } = sanitizePlacedObjects(parsed.objects, validShape);
+    const { objects: sanitizedObjects } = sanitizePlacedObjects(parsed.objects);
     const validWaterMap = sanitizeWaterMap(parsed.waterMap);
 
     return {
@@ -221,6 +234,8 @@ function loadAutoSavedSession(): AutoSavedSession | null {
       sandTheme: validTheme,
       trayShape: validShape,
       trayColor: validColor,
+      trayInnerColor: validInnerColor,
+      trayFloorColor: validFloorColor,
       waterMap: validWaterMap,
       heightmap: validHeightmap,
       objects: sanitizedObjects,
@@ -237,6 +252,9 @@ function createObjectId(): string {
 }
 
 export default function App() {
+  const { t } = useLanguage();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { isCompact, isLandscapeCompact } = useViewportMode();
   const initialSavedRef = useRef<AutoSavedSession | null | undefined>(undefined);
   if (initialSavedRef.current === undefined) {
@@ -259,8 +277,14 @@ export default function App() {
   const [mode, setMode] = useState<InteractionMode>('sculpt');
   const [brush, setBrush] = useState<BrushSettings>(DEFAULT_BRUSH);
   const [sandTheme, setSandTheme] = useState<SandThemeId>(initialSaved?.sandTheme ?? 'natural');
-  const [trayShape, setTrayShape] = useState<TrayShapeId>(initialSaved?.trayShape ?? 'rectangle');
+  const [trayShape, setTrayShape] = useState<TrayShapeId>(initialSaved?.trayShape ?? 'standard');
   const [trayColor, setTrayColor] = useState<string>(initialSaved?.trayColor ?? DEFAULT_TRAY_COLOR);
+  const [trayInnerColor, setTrayInnerColor] = useState<string>(
+    initialSaved?.trayInnerColor ?? DEFAULT_TRAY_INNER_COLOR
+  );
+  const [trayFloorColor, setTrayFloorColor] = useState<string>(
+    initialSaved?.trayFloorColor ?? initialSaved?.trayInnerColor ?? DEFAULT_TRAY_INNER_COLOR
+  );
   const [showSetupModal, setShowSetupModal] = useState<boolean>(
     initialSaved ? !initialSaved.hasCompletedSetup : true
   );
@@ -269,7 +293,18 @@ export default function App() {
   const [cameraRequestNonce, setCameraRequestNonce] = useState(0);
   const [objects, setObjects] = useState<PlacedObject[]>(initialSaved?.objects ?? []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isFineTuneOpen, setIsFineTuneOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [adminPassword, setAdminPassword] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem(ADMIN_SESSION_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const [showAdminAuthModal, setShowAdminAuthModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const isAdminMode = Boolean(adminPassword);
 
   // Refs mirroring latest scene state so history snapshots are never stale
   const stateRef = useRef({
@@ -277,9 +312,19 @@ export default function App() {
     sandTheme,
     trayShape,
     trayColor,
+    trayInnerColor,
+    trayFloorColor,
     showSetupModal,
   });
-  stateRef.current = { objects, sandTheme, trayShape, trayColor, showSetupModal };
+  stateRef.current = {
+    objects,
+    sandTheme,
+    trayShape,
+    trayColor,
+    trayInnerColor,
+    trayFloorColor,
+    showSetupModal,
+  };
 
   // Undo / Redo stacks
   const pastRef = useRef<HistorySnapshot[]>([]);
@@ -305,6 +350,8 @@ export default function App() {
       sandTheme: s.sandTheme,
       trayShape: s.trayShape,
       trayColor: s.trayColor,
+      trayInnerColor: s.trayInnerColor,
+      trayFloorColor: s.trayFloorColor,
     };
   }, []);
 
@@ -329,6 +376,8 @@ export default function App() {
     setSandTheme(snap.sandTheme);
     setTrayShape(snap.trayShape);
     setTrayColor(snap.trayColor);
+    setTrayInnerColor(snap.trayInnerColor);
+    setTrayFloorColor(snap.trayFloorColor);
     setSelectedId((curr) =>
       curr && clonedObjects.some((o) => o.id === curr) ? curr : null
     );
@@ -371,6 +420,8 @@ export default function App() {
         sandTheme: s.sandTheme,
         trayShape: s.trayShape,
         trayColor: s.trayColor,
+        trayInnerColor: s.trayInnerColor,
+        trayFloorColor: s.trayFloorColor,
         waterMap: waterPresent
           ? Array.from(waterMapRef.current, (v) => (v < NO_WATER - 1 ? Math.round(v * 1000) / 1000 : NO_WATER))
           : null,
@@ -394,6 +445,8 @@ export default function App() {
     sandTheme,
     trayShape,
     trayColor,
+    trayInnerColor,
+    trayFloorColor,
     showSetupModal,
     persistAutoSave,
   ]);
@@ -414,28 +467,62 @@ export default function App() {
     };
   }, [persistAutoSave]);
 
-  // Load data-driven catalog from public/assets/catalog.json
+  // Load static catalog.json + dynamic Cloudflare R2 custom catalog (/api/catalog)
   useEffect(() => {
     let active = true;
-    fetch('/assets/catalog.json')
+    const staticPromise = fetch('/assets/catalog.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: unknown) => (Array.isArray(data) && data.length > 0 ? (data as CatalogItem[]) : DEFAULT_CATALOG))
+      .catch(() => DEFAULT_CATALOG);
+
+    const customPromise = fetch('/api/catalog')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: unknown) => {
-        if (active && Array.isArray(data) && data.length > 0) {
-          setCatalog(data as CatalogItem[]);
+        if (data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items)) {
+          return (data as { items: CatalogItem[] }).items;
         }
+        return [] as CatalogItem[];
       })
-      .catch(() => {
-        // Silently keep DEFAULT_CATALOG fallback
-      });
+      .catch(() => [] as CatalogItem[]);
+
+    Promise.all([staticPromise, customPromise]).then(([baseItems, customItems]) => {
+      if (active) {
+        setCatalog(mergeAndSortCatalog(baseItems, customItems));
+      }
+    });
+
     return () => {
       active = false;
     };
   }, []);
 
+  const catalogMap = useMemo(() => {
+    const map = new Map<string, CatalogItem>();
+    for (const item of catalog) map.set(item.id, item);
+    return map;
+  }, [catalog]);
+
+  const catalogMapRef = useRef(catalogMap);
+  catalogMapRef.current = catalogMap;
+
   const selectedObject = useMemo(
     () => objects.find((o) => o.id === selectedId) ?? null,
     [objects, selectedId]
   );
+
+  const getCanvas = useCallback(() => sceneBridgeRef.current?.getCanvas() ?? null, []);
+
+  const {
+    isRecording,
+    elapsedSeconds: recordingSeconds,
+    stopRecording,
+    toggleRecording,
+  } = useVideoRecorder(getCanvas, {
+    onStarted: () => showToast(tRef.current.toastRecordingStarted),
+    onSaved: () => showToast(tRef.current.toastRecordingSaved),
+    onUnsupported: () => showToast(tRef.current.toastRecordingUnsupported),
+    onError: () => showToast(tRef.current.toastRecordingFailed),
+  });
 
   const handleTerrainChanged = useCallback(() => {
     if (syncWaterWithTerrain(heightmapRef.current, waterMapRef.current, stateRef.current.trayShape)) {
@@ -456,7 +543,7 @@ export default function App() {
     setTerrainVersion((v) => v + 1);
     setWaterVersion((v) => v + 1);
     setHasWater(false);
-    showToast('Sand reset to flat');
+    showToast(tRef.current.toastSandReset);
   }, [pushHistory, showToast]);
 
   const handleClearObjects = useCallback(() => {
@@ -464,8 +551,38 @@ export default function App() {
     pushHistory();
     setObjects([]);
     setSelectedId(null);
-    showToast('All objects cleared');
+    showToast(tRef.current.toastObjectsCleared);
   }, [pushHistory, showToast]);
+
+  const handleRestart = useCallback(() => {
+    if (!window.confirm(tRef.current.confirmRestart)) return;
+    resetHeightmap(heightmapRef.current);
+    clearWaterMap(waterMapRef.current);
+    setTerrainVersion((v) => v + 1);
+    setWaterVersion((v) => v + 1);
+    setHasWater(false);
+    setObjects([]);
+    setSelectedId(null);
+    setMode('sculpt');
+    setBrush(DEFAULT_BRUSH);
+    setSandTheme('natural');
+    setTrayShape('standard');
+    setTrayColor(DEFAULT_TRAY_COLOR);
+    setTrayInnerColor(DEFAULT_TRAY_INNER_COLOR);
+    setTrayFloorColor(DEFAULT_TRAY_INNER_COLOR);
+    setCameraPreset('perspective');
+    setCameraRequestNonce((n) => n + 1);
+    pastRef.current = [];
+    futureRef.current = [];
+    syncHistoryCounts();
+    try {
+      window.localStorage.removeItem(AUTOSAVE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    setShowSetupModal(true);
+    showToast(tRef.current.toastRestarted);
+  }, [showToast, syncHistoryCounts]);
 
   const handleWaterClick = useCallback(
     (worldX: number, worldZ: number) => {
@@ -479,7 +596,7 @@ export default function App() {
       );
 
       if (result === 'too_shallow') {
-        showToast('Dig a hole first, then click inside it to fill water');
+        showToast(tRef.current.toastDigHoleFirst);
         return;
       }
 
@@ -492,7 +609,9 @@ export default function App() {
 
       setWaterVersion((v) => v + 1);
       setHasWater(hasAnyWater(waterMapRef.current));
-      showToast(result === 'filled' ? 'Hole filled with water' : 'Water drained from hole');
+      showToast(
+        result === 'filled' ? tRef.current.toastHoleFilledWater : tRef.current.toastWaterDrained
+      );
     },
     [captureCurrentSnapshot, showToast, syncHistoryCounts]
   );
@@ -500,7 +619,7 @@ export default function App() {
   const handleActivateWaterTool = useCallback(() => {
     setMode('sculpt');
     setBrush((prev) => ({ ...prev, tool: 'water' }));
-    showToast('Click inside a dug hole to fill or drain water');
+    showToast(tRef.current.toastWaterToolActive);
   }, [showToast]);
 
   const handleDrainAllWater = useCallback(() => {
@@ -509,7 +628,7 @@ export default function App() {
     clearWaterMap(waterMapRef.current);
     setWaterVersion((v) => v + 1);
     setHasWater(false);
-    showToast('All water drained');
+    showToast(tRef.current.toastAllWaterDrained);
   }, [pushHistory, showToast]);
 
   const handleSelectSandTheme = useCallback(
@@ -538,6 +657,36 @@ export default function App() {
     [pushHistory]
   );
 
+  const handleSelectTrayInnerColor = useCallback(
+    (nextColor: string) => {
+      if (nextColor.toLowerCase() === stateRef.current.trayInnerColor.toLowerCase()) return;
+      if (!stateRef.current.showSetupModal) {
+        const now = Date.now();
+        if (now - lastColorPushRef.current > 600) {
+          pushHistory();
+          lastColorPushRef.current = now;
+        }
+      }
+      setTrayInnerColor(nextColor);
+    },
+    [pushHistory]
+  );
+
+  const handleSelectTrayFloorColor = useCallback(
+    (nextColor: string) => {
+      if (nextColor.toLowerCase() === stateRef.current.trayFloorColor.toLowerCase()) return;
+      if (!stateRef.current.showSetupModal) {
+        const now = Date.now();
+        if (now - lastColorPushRef.current > 600) {
+          pushHistory();
+          lastColorPushRef.current = now;
+        }
+      }
+      setTrayFloorColor(nextColor);
+    },
+    [pushHistory]
+  );
+
   const handleSelectTrayShape = useCallback(
     (nextShape: TrayShapeId) => {
       if (nextShape === stateRef.current.trayShape) return;
@@ -549,52 +698,109 @@ export default function App() {
         setWaterVersion((v) => v + 1);
         setHasWater(hasAnyWater(waterMapRef.current));
       }
-      setObjects((prev) =>
-        prev.map((obj) => {
-          const clamped = clampToTray(obj.x, obj.z, PLACEMENT_MARGIN, nextShape);
-          return clamped.x === obj.x && clamped.z === obj.z
-            ? obj
-            : { ...obj, x: clamped.x, z: clamped.z };
-        })
-      );
     },
     [pushHistory]
   );
 
   const placeObjectAt = useCallback(
-    (catalogId: string, x: number, z: number) => {
+    (catalogId: string, x: number, z: number, allowStacking = true) => {
       pushHistory();
-      const clamped = clampToTray(x, z, PLACEMENT_MARGIN, trayShape);
-      const meta = catalog.find((c) => c.id === catalogId);
-      const newObj: PlacedObject = {
+      const meta = catalogMapRef.current.get(catalogId);
+      const draft: PlacedObject = {
         id: createObjectId(),
         catalogId,
-        x: clamped.x,
-        z: clamped.z,
+        x,
+        z,
+        rotationX: 0,
         rotationY: 0,
+        rotationZ: 0,
         scale: meta?.defaultScale ?? 1,
         heightOffset: 0,
       };
+      const resolved = resolveObjectPlacement(
+        draft,
+        x,
+        z,
+        stateRef.current.objects,
+        heightmapRef.current,
+        trayShape,
+        catalogMapRef.current,
+        { allowStacking }
+      );
+      const newObj: PlacedObject = { ...draft, x: resolved.x, z: resolved.z };
       setObjects((prev) => [...prev, newObj]);
       setSelectedId(newObj.id);
       setMode('select');
     },
-    [catalog, pushHistory, trayShape]
+    [pushHistory, trayShape]
   );
 
-  // Clicking a sidebar item places it near center without stacking on existing miniatures
+  // Clicking a sidebar item places it near center without overlapping existing miniatures
   const handleQuickPlace = useCallback(
     (catalogId: string) => {
-      const pos = findFreeQuickPlacePosition(stateRef.current.objects, trayShape);
-      placeObjectAt(catalogId, pos.x, pos.z);
+      const meta = catalogMapRef.current.get(catalogId);
+      const pos = findNonOverlappingPosition(
+        catalogId,
+        meta?.defaultScale ?? 1,
+        stateRef.current.objects,
+        heightmapRef.current,
+        trayShape,
+        catalogMapRef.current
+      );
+      placeObjectAt(catalogId, pos.x, pos.z, false);
     },
     [placeObjectAt, trayShape]
   );
 
-  const handleObjectDragStart = useCallback(() => {
-    pendingDragSnapRef.current = captureCurrentSnapshot();
-    dragMovedRef.current = false;
-  }, [captureCurrentSnapshot]);
+  const handleObjectDragStart = useCallback(
+    (id: string) => {
+      pendingDragSnapRef.current = captureCurrentSnapshot();
+      dragMovedRef.current = false;
+
+      // Promote the dragged object to the end of `objects` so it stacks ON TOP of stationary
+      // objects when dragged onto them — unless another object is currently stacked on top of it
+      // (so pulling a base object out from under a stack lets the upper object drop cleanly).
+      const current = stateRef.current.objects;
+      const idx = current.findIndex((o) => o.id === id);
+      if (idx >= 0 && idx < current.length - 1) {
+        const boxes = computeWorldBoxes(
+          current,
+          heightmapRef.current,
+          stateRef.current.trayShape,
+          catalogMapRef.current
+        );
+        const myBox = boxes.get(id);
+        let hasObjectAbove = false;
+        if (myBox) {
+          for (let i = idx + 1; i < current.length; i++) {
+            const otherBox = boxes.get(current[i].id);
+            if (
+              otherBox &&
+              otherBox.isStacked &&
+              otherBox.minX < myBox.maxX &&
+              otherBox.maxX > myBox.minX &&
+              otherBox.minZ < myBox.maxZ &&
+              otherBox.maxZ > myBox.minZ
+            ) {
+              hasObjectAbove = true;
+              break;
+            }
+          }
+        }
+        if (!hasObjectAbove) {
+          setObjects((prev) => {
+            const i = prev.findIndex((o) => o.id === id);
+            if (i < 0 || i === prev.length - 1) return prev;
+            const next = prev.slice();
+            const [item] = next.splice(i, 1);
+            next.push(item);
+            return next;
+          });
+        }
+      }
+    },
+    [captureCurrentSnapshot]
+  );
 
   const handleObjectDragEnd = useCallback(() => {
     if (pendingDragSnapRef.current && dragMovedRef.current) {
@@ -617,9 +823,41 @@ export default function App() {
   }, []);
 
   const handleUpdateObject = useCallback((id: string, patch: Partial<PlacedObject>) => {
-    setObjects((prev) =>
-      prev.map((obj) => (obj.id === id ? { ...obj, ...patch } : obj))
-    );
+    setObjects((prev) => {
+      const target = prev.find((o) => o.id === id);
+      if (!target) return prev;
+      const updated: PlacedObject = { ...target, ...patch };
+      // Re-clamp to tray walls and resolve overlaps if scale or rotation changed
+      if (
+        patch.scale !== undefined ||
+        patch.rotationX !== undefined ||
+        patch.rotationY !== undefined ||
+        patch.rotationZ !== undefined
+      ) {
+        const prevBoxes = computeWorldBoxes(
+          prev,
+          heightmapRef.current,
+          stateRef.current.trayShape,
+          catalogMapRef.current
+        );
+        const resolved = resolveObjectPlacement(
+          updated,
+          updated.x,
+          updated.z,
+          prev,
+          heightmapRef.current,
+          stateRef.current.trayShape,
+          catalogMapRef.current,
+          {
+            allowStacking: true,
+            prevBottomY: prevBoxes.get(id)?.bottomY,
+          }
+        );
+        updated.x = resolved.x;
+        updated.z = resolved.z;
+      }
+      return prev.map((obj) => (obj.id === id ? updated : obj));
+    });
   }, []);
 
   const handleDuplicateObject = useCallback(
@@ -627,12 +865,21 @@ export default function App() {
       const target = stateRef.current.objects.find((o) => o.id === id);
       if (!target) return;
       pushHistory();
-      const clamped = clampToTray(target.x + 0.75, target.z + 0.55, PLACEMENT_MARGIN, trayShape);
+      const pos = findNonOverlappingPosition(
+        target.catalogId,
+        target.scale,
+        stateRef.current.objects,
+        heightmapRef.current,
+        trayShape,
+        catalogMapRef.current,
+        target.x + 0.65,
+        target.z + 0.45
+      );
       const copy: PlacedObject = {
         ...target,
         id: createObjectId(),
-        x: clamped.x,
-        z: clamped.z,
+        x: pos.x,
+        z: pos.z,
       };
       setObjects((prev) => [...prev, copy]);
       setSelectedId(copy.id);
@@ -649,6 +896,41 @@ export default function App() {
     [pushHistory]
   );
 
+  const handleRotateStep = useCallback(
+    (id: string, deltaRad: number) => {
+      const target = stateRef.current.objects.find((o) => o.id === id);
+      if (!target) return;
+      pushHistory();
+      handleUpdateObject(id, { rotationY: target.rotationY + deltaRad });
+    },
+    [pushHistory, handleUpdateObject]
+  );
+
+  const handleSelectPosture = useCallback(
+    (id: string, posture: PostureConfig) => {
+      pushHistory();
+      handleUpdateObject(id, {
+        rotationX: posture.rotationX,
+        rotationZ: posture.rotationZ,
+      });
+    },
+    [pushHistory, handleUpdateObject]
+  );
+
+  const handleCyclePosture = useCallback(
+    (id: string) => {
+      const target = stateRef.current.objects.find((o) => o.id === id);
+      if (!target) return;
+      const next = getNextPosture(target.rotationX ?? 0, target.rotationZ ?? 0);
+      handleSelectPosture(id, next);
+    },
+    [handleSelectPosture]
+  );
+
+  const handleToggleFineTune = useCallback(() => {
+    setIsFineTuneOpen((v) => !v);
+  }, []);
+
   const handleSelectCameraPreset = useCallback((preset: CameraPreset) => {
     setCameraPreset(preset);
     setCameraRequestNonce((n) => n + 1);
@@ -662,6 +944,8 @@ export default function App() {
       sandTheme,
       trayShape,
       trayColor,
+      trayInnerColor,
+      trayFloorColor,
       waterMap: waterPresent
         ? Array.from(waterMapRef.current, (v) => (v < NO_WATER - 1 ? Math.round(v * 1000) / 1000 : NO_WATER))
         : null,
@@ -679,8 +963,8 @@ export default function App() {
     link.download = `sandtray-scene-${stamp}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    showToast('Scene saved as JSON');
-  }, [objects, sandTheme, trayShape, trayColor, showToast]);
+    showToast(tRef.current.toastSceneSaved);
+  }, [objects, sandTheme, trayShape, trayColor, trayInnerColor, trayFloorColor, showToast]);
 
   const handleLoadScene = useCallback(
     (file: File) => {
@@ -691,7 +975,7 @@ export default function App() {
           const validHeightmap = sanitizeHeightmap(parsed.heightmap);
 
           if (!validHeightmap) {
-            showToast('Invalid scene file: heightmap mismatch or non-numeric values');
+            showToast(tRef.current.toastInvalidSceneFile);
             return;
           }
 
@@ -714,6 +998,23 @@ export default function App() {
             setTrayColor(parsed.trayColor);
           }
 
+          if (
+            typeof parsed.trayInnerColor === 'string' &&
+            /^#[0-9a-fA-F]{6}$/.test(parsed.trayInnerColor)
+          ) {
+            setTrayInnerColor(parsed.trayInnerColor);
+            if (typeof parsed.trayFloorColor !== 'string') {
+              setTrayFloorColor(parsed.trayInnerColor);
+            }
+          }
+
+          if (
+            typeof parsed.trayFloorColor === 'string' &&
+            /^#[0-9a-fA-F]{6}$/.test(parsed.trayFloorColor)
+          ) {
+            setTrayFloorColor(parsed.trayFloorColor);
+          }
+
           const validWaterMap = sanitizeWaterMap(parsed.waterMap);
           if (validWaterMap) {
             waterMapRef.current.set(validWaterMap);
@@ -727,7 +1028,6 @@ export default function App() {
           const validCatalogIds = new Set(catalog.map((c) => c.id));
           const { objects: sanitized, unknownCount } = sanitizePlacedObjects(
             parsed.objects,
-            nextShape,
             validCatalogIds
           );
           setObjects(sanitized);
@@ -735,11 +1035,11 @@ export default function App() {
           setSelectedId(null);
           showToast(
             unknownCount > 0
-              ? `Scene loaded (${unknownCount} unknown item${unknownCount > 1 ? 's' : ''} replaced with rock)`
-              : 'Scene loaded'
+              ? tRef.current.toastSceneLoadedWithUnknown(unknownCount)
+              : tRef.current.toastSceneLoaded
           );
         } catch {
-          showToast('Could not parse JSON scene file');
+          showToast(tRef.current.toastParseError);
         }
       };
       reader.readAsText(file);
@@ -750,7 +1050,7 @@ export default function App() {
   const handleTakeSnapshot = useCallback(() => {
     const dataUrl = sceneBridgeRef.current?.captureSnapshot();
     if (!dataUrl) {
-      showToast('Snapshot failed');
+      showToast(tRef.current.toastSnapshotFailed);
       return;
     }
     const link = document.createElement('a');
@@ -758,8 +1058,68 @@ export default function App() {
     link.href = dataUrl;
     link.download = `sandtray-snapshot-${stamp}.png`;
     link.click();
-    showToast('Snapshot downloaded');
+    showToast(tRef.current.toastSnapshotDownloaded);
   }, [showToast]);
+
+  const handleToggleAdminMode = useCallback(() => {
+    if (adminPassword) {
+      setAdminPassword(null);
+      setShowImportModal(false);
+      try {
+        window.sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      } catch {
+        // ignore
+      }
+      showToast(tRef.current.toastAdminDisabled);
+    } else {
+      setShowAdminAuthModal(true);
+    }
+  }, [adminPassword, showToast]);
+
+  const handleAdminAuthenticated = useCallback(
+    (pw: string) => {
+      setAdminPassword(pw);
+      setShowAdminAuthModal(false);
+      try {
+        window.sessionStorage.setItem(ADMIN_SESSION_KEY, pw);
+      } catch {
+        // ignore
+      }
+      showToast(tRef.current.toastAdminEnabled);
+    },
+    [showToast]
+  );
+
+  const handleGlbImported = useCallback(
+    (item: CatalogItem) => {
+      setCatalog((prev) => mergeAndSortCatalog(prev, [item]));
+      setShowImportModal(false);
+      showToast(tRef.current.toastGlbImported(item.name));
+    },
+    [showToast]
+  );
+
+  const handleDeleteCustomItem = useCallback(
+    async (item: CatalogItem) => {
+      if (!adminPassword || !item.isCustom) return;
+      if (!window.confirm(tRef.current.confirmDeleteCustomItem(item.name))) return;
+      try {
+        const res = await fetch(`/api/admin/items/${encodeURIComponent(item.id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${adminPassword}` },
+        });
+        if (!res.ok) {
+          showToast(tRef.current.toastCustomItemDeleteFailed);
+          return;
+        }
+        setCatalog((prev) => prev.filter((c) => c.id !== item.id));
+        showToast(tRef.current.toastCustomItemDeleted(item.name));
+      } catch {
+        showToast(tRef.current.toastCustomItemDeleteFailed);
+      }
+    },
+    [adminPassword, showToast]
+  );
 
   // Keyboard shortcuts: Undo/Redo + Delete / Backspace / Escape
   useEffect(() => {
@@ -792,11 +1152,17 @@ export default function App() {
         handleDeleteObject(selectedId);
       } else if (e.key === 'Escape') {
         setSelectedId(null);
+      } else if (!mod && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        handleRotateStep(selectedId, e.shiftKey ? -Math.PI / 4 : Math.PI / 4);
+      } else if (!mod && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        handleCyclePosture(selectedId);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedId, handleDeleteObject, handleUndo, handleRedo]);
+  }, [selectedId, handleDeleteObject, handleUndo, handleRedo, handleRotateStep, handleCyclePosture]);
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden bg-[#eae3d8]">
@@ -806,19 +1172,25 @@ export default function App() {
         canUndo={historyCounts.past > 0}
         canRedo={historyCounts.future > 0}
         hasObjects={objects.length > 0}
+        isAdminMode={isAdminMode}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onModeChange={setMode}
         onBrushChange={handleBrushChange}
         onResetSand={handleResetSand}
         onClearObjects={handleClearObjects}
+        onRestart={handleRestart}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onToggleAdminMode={handleToggleAdminMode}
       />
 
       <ObjectSidebar
         catalog={catalog}
         onQuickPlace={handleQuickPlace}
+        isAdminMode={isAdminMode}
+        onOpenImportModal={() => setShowImportModal(true)}
+        onDeleteCustomItem={handleDeleteCustomItem}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         mobileOpen={mobileDrawer === 'miniatures'}
@@ -830,19 +1202,26 @@ export default function App() {
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
+        trayInnerColor={trayInnerColor}
+        trayFloorColor={trayFloorColor}
         hasWater={hasWater}
         isWaterToolActive={mode === 'sculpt' && brush.tool === 'water'}
+        isRecording={isRecording}
+        recordingSeconds={recordingSeconds}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onSelectCameraPreset={handleSelectCameraPreset}
         onSelectSandTheme={handleSelectSandTheme}
         onSelectTrayShape={handleSelectTrayShape}
         onSelectTrayColor={handleSelectTrayColor}
+        onSelectTrayInnerColor={handleSelectTrayInnerColor}
+        onSelectTrayFloorColor={handleSelectTrayFloorColor}
         onActivateWaterTool={handleActivateWaterTool}
         onDrainAllWater={handleDrainAllWater}
         onSaveScene={handleSaveScene}
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
+        onToggleRecordVideo={toggleRecording}
         mobileOpen={mobileDrawer === 'scene'}
         onMobileClose={() => setMobileDrawer('none')}
       />
@@ -856,7 +1235,7 @@ export default function App() {
             className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
           >
             <Package className="h-4 w-4 text-amber-700" />
-            <span>Miniatures</span>
+            <span>{t.miniatures}</span>
             <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
               {catalog.length}
             </span>
@@ -867,7 +1246,26 @@ export default function App() {
             className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
           >
             <SlidersHorizontal className="h-4 w-4 text-amber-700" />
-            <span>Scene</span>
+            <span>{t.scene}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Floating Recording Indicator Pill */}
+      {isRecording && (
+        <div className="pointer-events-auto fixed top-16 right-4 z-40 flex items-center gap-2 rounded-full border border-red-300 bg-red-600/95 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+          <span>
+            {t.recording} {formatDuration(recordingSeconds)}
+          </span>
+          <button
+            type="button"
+            onClick={stopRecording}
+            title={t.stopRecording}
+            className="ml-1 flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium hover:bg-white/30"
+          >
+            <Square className="h-2.5 w-2.5 fill-current" />
+            <span>{t.stopRecording}</span>
           </button>
         </div>
       )}
@@ -880,6 +1278,8 @@ export default function App() {
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
+        trayInnerColor={trayInnerColor}
+        trayFloorColor={trayFloorColor}
         cameraPreset={cameraPreset}
         cameraRequestNonce={cameraRequestNonce}
         mode={mode}
@@ -887,13 +1287,20 @@ export default function App() {
         catalog={catalog}
         objects={objects}
         selectedId={selectedId}
+        isFineTuneOpen={isFineTuneOpen}
+        t={t}
         onTerrainChanged={handleTerrainChanged}
         onSculptStart={pushHistory}
         onWaterClick={handleWaterClick}
+        onBrushChange={handleBrushChange}
         onSelectObject={setSelectedId}
         onObjectDragStart={handleObjectDragStart}
         onObjectDragEnd={handleObjectDragEnd}
         onMoveObject={handleMoveObject}
+        onRotateStep={handleRotateStep}
+        onSelectPosture={handleSelectPosture}
+        onToggleFineTune={handleToggleFineTune}
+        onDeleteObject={handleDeleteObject}
         onDropCatalogItem={placeObjectAt}
         sceneBridgeRef={sceneBridgeRef}
       />
@@ -901,8 +1308,10 @@ export default function App() {
       <ObjectControlsBar
         selected={selectedObject}
         catalog={catalog}
+        isFineTuneOpen={isFineTuneOpen}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
+        onToggleFineTune={handleToggleFineTune}
         onBeginEdit={pushHistory}
         onUpdate={handleUpdateObject}
         onDuplicate={handleDuplicateObject}
@@ -914,11 +1323,30 @@ export default function App() {
         <SetupModal
           trayShape={trayShape}
           trayColor={trayColor}
+          trayInnerColor={trayInnerColor}
+          trayFloorColor={trayFloorColor}
           sandTheme={sandTheme}
           onSelectTrayShape={handleSelectTrayShape}
           onSelectTrayColor={handleSelectTrayColor}
+          onSelectTrayInnerColor={handleSelectTrayInnerColor}
+          onSelectTrayFloorColor={handleSelectTrayFloorColor}
           onSelectSandTheme={handleSelectSandTheme}
           onStart={() => setShowSetupModal(false)}
+        />
+      )}
+
+      {showAdminAuthModal && (
+        <AdminAuthModal
+          onAuthenticated={handleAdminAuthenticated}
+          onClose={() => setShowAdminAuthModal(false)}
+        />
+      )}
+
+      {showImportModal && adminPassword && (
+        <ImportGlbModal
+          adminPassword={adminPassword}
+          onImported={handleGlbImported}
+          onClose={() => setShowImportModal(false)}
         />
       )}
 

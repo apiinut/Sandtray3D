@@ -1,8 +1,15 @@
 import * as THREE from 'three';
-import { TRAY_DEPTH, TRAY_WIDTH } from '../constants/sandtray';
+import {
+  STANDARD_TRAY_DEPTH,
+  STANDARD_TRAY_WIDTH,
+  TRAY_DEPTH,
+  TRAY_WIDTH,
+} from '../constants/sandtray';
 import type { TrayShapeId } from '../types/sandtray';
 
-// All 5 shapes fit cleanly within the 14 x 10 heightmap grid (halfW=7, halfD=5)
+// All 6 shapes fit cleanly within the 14 x 10 heightmap grid (halfW=7, halfD=5)
+const STD_HALF_W = STANDARD_TRAY_WIDTH / 2; // 7.0 (72 cm)
+const STD_HALF_D = STANDARD_TRAY_DEPTH / 2; // 4.8125 (49.5 cm)
 const RECT_HALF_W = TRAY_WIDTH / 2; // 7.0
 const RECT_HALF_D = TRAY_DEPTH / 2; // 5.0
 const SQUARE_HALF = 5.0;            // 10 x 10
@@ -92,6 +99,11 @@ const OCT_VERTS = getPolygonVerticesXZ(8, OCT_APOTHEM, Math.PI / 8);
  */
 export function signedDistanceToTray(x: number, z: number, shape: TrayShapeId): number {
   switch (shape) {
+    case 'standard': {
+      const qx = Math.abs(x) - STD_HALF_W;
+      const qz = Math.abs(z) - STD_HALF_D;
+      return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
+    }
     case 'rectangle': {
       const qx = Math.abs(x) - RECT_HALF_W;
       const qz = Math.abs(z) - RECT_HALF_D;
@@ -142,23 +154,31 @@ export function clampToTrayShape(
   shape: TrayShapeId = 'rectangle'
 ): { x: number; z: number } {
   switch (shape) {
+    case 'standard': {
+      const hw = Math.max(0.25, STD_HALF_W - margin);
+      const hd = Math.max(0.25, STD_HALF_D - margin);
+      return {
+        x: Math.max(-hw, Math.min(hw, x)),
+        z: Math.max(-hd, Math.min(hd, z)),
+      };
+    }
     case 'rectangle': {
-      const hw = Math.max(0.5, RECT_HALF_W - margin);
-      const hd = Math.max(0.5, RECT_HALF_D - margin);
+      const hw = Math.max(0.25, RECT_HALF_W - margin);
+      const hd = Math.max(0.25, RECT_HALF_D - margin);
       return {
         x: Math.max(-hw, Math.min(hw, x)),
         z: Math.max(-hd, Math.min(hd, z)),
       };
     }
     case 'square': {
-      const h = Math.max(0.5, SQUARE_HALF - margin);
+      const h = Math.max(0.25, SQUARE_HALF - margin);
       return {
         x: Math.max(-h, Math.min(h, x)),
         z: Math.max(-h, Math.min(h, z)),
       };
     }
     case 'circle': {
-      const maxR = Math.max(0.5, CIRCLE_RADIUS - margin);
+      const maxR = Math.max(0.25, CIRCLE_RADIUS - margin);
       const r = Math.hypot(x, z);
       if (r <= maxR || r === 0) return { x, z };
       const scale = maxR / r;
@@ -174,6 +194,78 @@ export function clampToTrayShape(
 }
 
 /**
+ * Clamp an axis-aligned box with half-extents (halfX, halfZ) so its outer faces
+ * can touch the inner wooden tray wall flush without clipping through the wall.
+ */
+export function clampBoxToTrayShape(
+  x: number,
+  z: number,
+  halfX: number,
+  halfZ: number,
+  shape: TrayShapeId = 'rectangle'
+): { x: number; z: number } {
+  const eps = 0.008;
+  switch (shape) {
+    case 'standard': {
+      const hw = Math.max(0.1, STD_HALF_W - halfX - eps);
+      const hd = Math.max(0.1, STD_HALF_D - halfZ - eps);
+      return {
+        x: Math.max(-hw, Math.min(hw, x)),
+        z: Math.max(-hd, Math.min(hd, z)),
+      };
+    }
+    case 'rectangle': {
+      const hw = Math.max(0.1, RECT_HALF_W - halfX - eps);
+      const hd = Math.max(0.1, RECT_HALF_D - halfZ - eps);
+      return {
+        x: Math.max(-hw, Math.min(hw, x)),
+        z: Math.max(-hd, Math.min(hd, z)),
+      };
+    }
+    case 'square': {
+      const hw = Math.max(0.1, SQUARE_HALF - halfX - eps);
+      const hd = Math.max(0.1, SQUARE_HALF - halfZ - eps);
+      return {
+        x: Math.max(-hw, Math.min(hw, x)),
+        z: Math.max(-hd, Math.min(hd, z)),
+      };
+    }
+    case 'circle': {
+      const r = Math.hypot(x, z);
+      if (r < 1e-6) return { x, z };
+      const nx = Math.abs(x / r);
+      const nz = Math.abs(z / r);
+      const radialExtent = Math.hypot(halfX * nx, halfZ * nz);
+      const maxR = Math.max(0.1, CIRCLE_RADIUS - radialExtent - eps);
+      if (r <= maxR) return { x, z };
+      const scale = maxR / r;
+      return { x: x * scale, z: z * scale };
+    }
+    case 'hexagon':
+    case 'octagon': {
+      const normals = shape === 'hexagon' ? HEX_NORMALS : OCT_NORMALS;
+      const apothem = shape === 'hexagon' ? HEX_APOTHEM : OCT_APOTHEM;
+      let cx = x;
+      let cz = z;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < normals.length; i++) {
+          const n = normals[i];
+          const support = Math.abs(n.x) * halfX + Math.abs(n.z) * halfZ;
+          const limit = Math.max(0.1, apothem - support - eps);
+          const d = cx * n.x + cz * n.z;
+          if (d > limit) {
+            const excess = d - limit;
+            cx -= excess * n.x;
+            cz -= excess * n.z;
+          }
+        }
+      }
+      return { x: cx, z: cz };
+    }
+  }
+}
+
+/**
  * Create a 2D THREE.Shape in XY plane (where shapeY maps to -worldZ when rotated -PI/2 around X).
  * `offset` expands (>0) or shrinks (<0) every edge uniformly along its outward normal.
  */
@@ -181,6 +273,16 @@ export function createTray2DShape(shape: TrayShapeId, offset = 0): THREE.Shape {
   const s = new THREE.Shape();
 
   switch (shape) {
+    case 'standard': {
+      const hw = STD_HALF_W + offset;
+      const hd = STD_HALF_D + offset;
+      s.moveTo(-hw, -hd);
+      s.lineTo(hw, -hd);
+      s.lineTo(hw, hd);
+      s.lineTo(-hw, hd);
+      s.closePath();
+      return s;
+    }
     case 'rectangle': {
       const hw = RECT_HALF_W + offset;
       const hd = RECT_HALF_D + offset;
@@ -233,6 +335,16 @@ export function createTray2DHolePath(shape: TrayShapeId, offset = 0): THREE.Path
   const p = new THREE.Path();
 
   switch (shape) {
+    case 'standard': {
+      const hw = STD_HALF_W + offset;
+      const hd = STD_HALF_D + offset;
+      p.moveTo(-hw, -hd);
+      p.lineTo(-hw, hd);
+      p.lineTo(hw, hd);
+      p.lineTo(hw, -hd);
+      p.closePath();
+      return p;
+    }
     case 'rectangle': {
       const hw = RECT_HALF_W + offset;
       const hd = RECT_HALF_D + offset;

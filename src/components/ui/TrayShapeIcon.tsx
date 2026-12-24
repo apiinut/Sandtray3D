@@ -7,6 +7,13 @@ interface TrayShapeIconProps {
 
 export function TrayShapeIcon({ shape, className = 'h-4 w-4' }: TrayShapeIconProps) {
   switch (shape) {
+    case 'standard':
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+          <rect x="2" y="5.5" width="20" height="13" rx="1.5" />
+          <rect x="4.5" y="8" width="15" height="8" rx="0.5" strokeWidth="1.2" fill="#41B6E6" fillOpacity="0.3" />
+        </svg>
+      );
     case 'rectangle':
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>

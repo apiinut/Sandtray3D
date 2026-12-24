@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import {
+  STANDARD_TRAY_WALL_HEIGHT,
   TRAY_FLOOR_Y,
   TRAY_WALL_HEIGHT,
   TRAY_WALL_THICKNESS,
@@ -15,12 +16,19 @@ import {
 interface WoodenTrayProps {
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor: string;
+  trayFloorColor: string;
 }
 
-export function WoodenTray({ trayShape, trayColor }: WoodenTrayProps) {
+export function WoodenTray({
+  trayShape,
+  trayColor,
+  trayInnerColor,
+  trayFloorColor,
+}: WoodenTrayProps) {
   const baseBottomY = TRAY_FLOOR_Y - 0.16;
   const trimColor = useMemo(() => deriveTrimColor(trayColor, 0.15), [trayColor]);
-  const innerFloorColor = '#2d6f96'; // traditional sandtray blue bottom
+  const wallHeight = trayShape === 'standard' ? STANDARD_TRAY_WALL_HEIGHT : TRAY_WALL_HEIGHT;
 
   const geometries = useMemo(() => {
     const curveSegments = trayShape === 'circle' ? 72 : 12;
@@ -41,20 +49,29 @@ export function WoodenTray({ trayShape, trayColor }: WoodenTrayProps) {
       curveSegments,
     });
 
-    // Inner blue floor
+    // Inner blue floor (raised slightly above SAND_MIN_HEIGHT = -0.58 so digging deep reveals the blue bottom)
     const innerShape = createTray2DShape(trayShape, 0.01);
     const floorGeo = new THREE.ShapeGeometry(innerShape, curveSegments);
 
-    // Main hollow walls
-    const wallShape = createTray2DShape(trayShape, TRAY_WALL_THICKNESS);
-    wallShape.holes.push(createTray2DHolePath(trayShape, 0));
-    const wallGeo = new THREE.ExtrudeGeometry(wallShape, {
-      depth: TRAY_WALL_HEIGHT,
+    // Inner Pantone 298 C blue lining walls for Standard tray (visible inside above & below sand)
+    const innerLiningShape = createTray2DShape(trayShape, 0.005);
+    innerLiningShape.holes.push(createTray2DHolePath(trayShape, -0.035));
+    const innerWallGeo = new THREE.ExtrudeGeometry(innerLiningShape, {
+      depth: wallHeight - 0.01,
       bevelEnabled: false,
       curveSegments,
     });
 
-    // Top beveled rim accent
+    // Main hollow wooden walls
+    const wallShape = createTray2DShape(trayShape, TRAY_WALL_THICKNESS);
+    wallShape.holes.push(createTray2DHolePath(trayShape, 0));
+    const wallGeo = new THREE.ExtrudeGeometry(wallShape, {
+      depth: wallHeight,
+      bevelEnabled: false,
+      curveSegments,
+    });
+
+    // Top beveled wooden rim accent
     const rimShape = createTray2DShape(trayShape, TRAY_WALL_THICKNESS + 0.04);
     rimShape.holes.push(createTray2DHolePath(trayShape, -0.02));
     const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
@@ -66,14 +83,15 @@ export function WoodenTray({ trayShape, trayColor }: WoodenTrayProps) {
       curveSegments,
     });
 
-    return { padGeo, baseGeo, floorGeo, wallGeo, rimGeo };
-  }, [trayShape]);
+    return { padGeo, baseGeo, floorGeo, innerWallGeo, wallGeo, rimGeo };
+  }, [trayShape, wallHeight]);
 
   useEffect(() => {
     return () => {
       geometries.padGeo.dispose();
       geometries.baseGeo.dispose();
       geometries.floorGeo.dispose();
+      geometries.innerWallGeo.dispose();
       geometries.wallGeo.dispose();
       geometries.rimGeo.dispose();
     };
@@ -112,14 +130,36 @@ export function WoodenTray({ trayShape, trayColor }: WoodenTrayProps) {
         <meshStandardMaterial color={trimColor} roughness={0.62} metalness={0.04} />
       </mesh>
 
-      {/* Inner blue sandtray floor (visible if digging deep) */}
+      {/* Inner sandtray floor (visible when digging deep down to the bottom) */}
       <mesh
         geometry={geometries.floorGeo}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, TRAY_FLOOR_Y + 0.015, 0]}
+        position={[0, TRAY_FLOOR_Y + 0.145, 0]}
         receiveShadow
       >
-        <meshStandardMaterial color={innerFloorColor} roughness={0.75} metalness={0.05} />
+        <meshStandardMaterial
+          color={trayFloorColor}
+          emissive={trayFloorColor}
+          emissiveIntensity={0.06}
+          roughness={0.82}
+          metalness={0.0}
+        />
+      </mesh>
+
+      {/* Interior side wall lining */}
+      <mesh
+        geometry={geometries.innerWallGeo}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, TRAY_FLOOR_Y + 0.01, 0]}
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color={trayInnerColor}
+          emissive={trayInnerColor}
+          emissiveIntensity={0.28}
+          roughness={0.82}
+          metalness={0.0}
+        />
       </mesh>
 
       {/* Hollow tray walls */}
@@ -137,7 +177,7 @@ export function WoodenTray({ trayShape, trayColor }: WoodenTrayProps) {
       <mesh
         geometry={geometries.rimGeo}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, TRAY_FLOOR_Y + TRAY_WALL_HEIGHT, 0]}
+        position={[0, TRAY_FLOOR_Y + wallHeight, 0]}
         castShadow
         receiveShadow
       >

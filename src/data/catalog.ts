@@ -126,6 +126,7 @@ export interface TrayColorPreset {
 }
 
 export const DEFAULT_TRAY_COLOR = '#b77f4d';
+export const DEFAULT_TRAY_INNER_COLOR = '#41B6E6'; // Pantone 298 C
 
 export const TRAY_COLOR_PRESETS: TrayColorPreset[] = [
   { id: 'honey', label: 'Honey Wood', color: '#b77f4d' },
@@ -138,12 +139,24 @@ export const TRAY_COLOR_PRESETS: TrayColorPreset[] = [
   { id: 'charcoal', label: 'Charcoal', color: '#3b3938' },
 ];
 
+export const TRAY_INNER_COLOR_PRESETS: TrayColorPreset[] = [
+  { id: 'pantone298c', label: 'Pantone 298 C', color: '#41B6E6' },
+  { id: 'ocean', label: 'Classic Blue', color: '#2d6f96' },
+  { id: 'sky', label: 'Soft Sky', color: '#7cc9eb' },
+  { id: 'wood', label: 'Natural Wood', color: '#c99c6d' },
+  { id: 'sand', label: 'Warm Sand', color: '#dfd0b0' },
+  { id: 'sage', label: 'Sage Mist', color: '#7da18a' },
+  { id: 'charcoal', label: 'Charcoal', color: '#3f434a' },
+  { id: 'white', label: 'Pure White', color: '#f3f4f6' },
+];
+
 export interface TrayShapeConfig {
   id: TrayShapeId;
   label: string;
 }
 
 export const TRAY_SHAPE_LIST: TrayShapeConfig[] = [
+  { id: 'standard', label: 'Standard (49.5×72 cm)' },
   { id: 'rectangle', label: 'Rectangle' },
   { id: 'square', label: 'Square' },
   { id: 'circle', label: 'Circle' },

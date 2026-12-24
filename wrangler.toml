@@ -1,0 +1,10 @@
+name = "sandtray3d"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "dist"
+
+# Bind your Cloudflare R2 bucket in the Cloudflare Pages Dashboard:
+# Settings -> Functions -> R2 bucket bindings -> Variable name: SANDTRAY_ASSETS
+# And set secret environment variable: ADMIN_PASSWORD
+[[r2_buckets]]
+binding = "SANDTRAY_ASSETS"
+bucket_name = "sandtray3d-assets"

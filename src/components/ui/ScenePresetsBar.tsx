@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import {
   Camera,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   Droplets,
   Eye,
@@ -12,14 +14,19 @@ import {
   Save,
   Shapes,
   SlidersHorizontal,
+  Square,
+  Video,
   X,
 } from 'lucide-react';
 import {
   CAMERA_PRESET_LIST,
   SAND_THEME_LIST,
   TRAY_COLOR_PRESETS,
+  TRAY_INNER_COLOR_PRESETS,
   TRAY_SHAPE_LIST,
 } from '../../data/catalog';
+import { formatDuration } from '../../hooks/useVideoRecorder';
+import { useLanguage } from '../../i18n/LanguageContext';
 import type { CameraPreset, SandThemeId, TrayShapeId } from '../../types/sandtray';
 import { TrayShapeIcon } from './TrayShapeIcon';
 
@@ -28,19 +35,26 @@ interface ScenePresetsBarProps {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor: string;
+  trayFloorColor: string;
   hasWater: boolean;
   isWaterToolActive: boolean;
+  isRecording: boolean;
+  recordingSeconds: number;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onSelectCameraPreset: (preset: CameraPreset) => void;
   onSelectSandTheme: (theme: SandThemeId) => void;
   onSelectTrayShape: (shape: TrayShapeId) => void;
   onSelectTrayColor: (color: string) => void;
+  onSelectTrayInnerColor: (color: string) => void;
+  onSelectTrayFloorColor: (color: string) => void;
   onActivateWaterTool: () => void;
   onDrainAllWater: () => void;
   onSaveScene: () => void;
   onLoadScene: (file: File) => void;
   onTakeSnapshot: () => void;
+  onToggleRecordVideo: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
@@ -50,24 +64,37 @@ export function ScenePresetsBar({
   sandTheme,
   trayShape,
   trayColor,
+  trayInnerColor,
+  trayFloorColor,
   hasWater,
   isWaterToolActive,
+  isRecording,
+  recordingSeconds,
   isCompact,
   isLandscapeCompact,
   onSelectCameraPreset,
   onSelectSandTheme,
   onSelectTrayShape,
   onSelectTrayColor,
+  onSelectTrayInnerColor,
+  onSelectTrayFloorColor,
   onActivateWaterTool,
   onDrainAllWater,
   onSaveScene,
   onLoadScene,
   onTakeSnapshot,
+  onToggleRecordVideo,
   mobileOpen,
   onMobileClose,
 }: ScenePresetsBarProps) {
+  const { t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
+  const [openTrayColor, setOpenTrayColor] = useState(false);
+  const [openSandTheme, setOpenSandTheme] = useState(false);
+  const [openTrayShape, setOpenTrayShape] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const activeSandThemeConfig = SAND_THEME_LIST.find((th) => th.id === sandTheme);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -84,7 +111,7 @@ export function ScenePresetsBar({
       <section>
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
           <Eye className="h-3.5 w-3.5 text-amber-700" />
-          <span>Camera View</span>
+          <span>{t.cameraView}</span>
         </div>
         <div className={isBottomSheet ? 'grid grid-cols-3 gap-1.5' : 'flex flex-col gap-1'}>
           {CAMERA_PRESET_LIST.map((preset) => {
@@ -102,159 +129,328 @@ export function ScenePresetsBar({
                     : 'bg-stone-100/90 text-stone-700 hover:bg-stone-200/80'
                 }`}
               >
-                {preset.label}
+                {t.cameraPresets[preset.id] ?? preset.label}
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Tray Color (above Sand Theme) */}
-      <section className="border-t border-stone-200/70 pt-3">
-        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+      {/* Tray Color (collapsible dropdown, collapsed by default) */}
+      <section className="border-t border-stone-200/70 pt-2.5">
+        <button
+          type="button"
+          onClick={() => setOpenTrayColor((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg py-0.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 transition-colors hover:text-stone-800"
+        >
           <span className="flex items-center gap-1.5">
             <Paintbrush className="h-3.5 w-3.5 text-amber-700" />
-            <span>Tray Color</span>
+            <span>{t.trayColor}</span>
           </span>
-          <label
-            title="Pick custom tray rim color"
-            className="flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium normal-case text-stone-600 hover:bg-stone-100"
-          >
+          <span className="flex items-center gap-1">
             <span
-              className="h-2.5 w-2.5 rounded-full border border-stone-300"
+              className="h-3 w-3 rounded-full border border-black/15 shadow-inner"
               style={{ backgroundColor: trayColor }}
+              title={t.trayRimColor}
             />
-            <span>Custom</span>
-            <input
-              type="color"
-              value={trayColor}
-              onChange={(e) => onSelectTrayColor(e.target.value)}
-              className="sr-only"
+            <span
+              className="h-3 w-3 rounded-full border border-black/15 shadow-inner"
+              style={{ backgroundColor: trayInnerColor }}
+              title={t.trayInnerColor}
             />
-          </label>
-        </div>
-        <div className={isBottomSheet ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
-          {TRAY_COLOR_PRESETS.map((preset) => {
-            const active = trayColor.toLowerCase() === preset.color.toLowerCase();
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                title={preset.label}
-                onClick={() => onSelectTrayColor(preset.color)}
-                className={`group flex h-7 items-center justify-center rounded-lg border transition-all ${
-                  active
-                    ? 'border-amber-600 bg-amber-50 ring-2 ring-amber-500/40'
-                    : 'border-stone-200/90 bg-stone-50 hover:border-stone-400'
-                }`}
-              >
-                <span
-                  className="h-4 w-4 rounded-full border border-black/15 shadow-inner transition-transform group-hover:scale-110"
-                  style={{ backgroundColor: preset.color }}
-                />
-              </button>
-            );
-          })}
-        </div>
+            <span
+              className="h-3 w-3 rounded-full border border-black/15 shadow-inner"
+              style={{ backgroundColor: trayFloorColor }}
+              title={t.trayFloorColor}
+            />
+            {openTrayColor ? (
+              <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+            )}
+          </span>
+        </button>
+
+        {openTrayColor && (
+          <div className="mt-2 flex flex-col gap-2.5">
+            {/* Outer Rim Color */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-stone-500">{t.trayRimColor}</span>
+                <label
+                  title={t.pickCustomColor}
+                  className="flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-stone-300"
+                    style={{ backgroundColor: trayColor }}
+                  />
+                  <span>{t.custom}</span>
+                  <input
+                    type="color"
+                    value={trayColor}
+                    onChange={(e) => onSelectTrayColor(e.target.value)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+              <div className={isBottomSheet ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
+                {TRAY_COLOR_PRESETS.map((preset) => {
+                  const active = trayColor.toLowerCase() === preset.color.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={t.trayColors[preset.id] ?? preset.label}
+                      onClick={() => onSelectTrayColor(preset.color)}
+                      className={`group flex h-7 items-center justify-center rounded-lg border transition-all ${
+                        active
+                          ? 'border-amber-600 bg-amber-50 ring-2 ring-amber-500/40'
+                          : 'border-stone-200/90 bg-stone-50 hover:border-stone-400'
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/15 shadow-inner transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: preset.color }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Inner Tray Basin Color */}
+            <div className="flex flex-col gap-1.5 border-t border-stone-200/60 pt-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-stone-500">{t.trayInnerColor}</span>
+                <label
+                  title={t.pickCustomInnerColor}
+                  className="flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-stone-300"
+                    style={{ backgroundColor: trayInnerColor }}
+                  />
+                  <span>{t.custom}</span>
+                  <input
+                    type="color"
+                    value={trayInnerColor}
+                    onChange={(e) => onSelectTrayInnerColor(e.target.value)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+              <div className={isBottomSheet ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
+                {TRAY_INNER_COLOR_PRESETS.map((preset) => {
+                  const active = trayInnerColor.toLowerCase() === preset.color.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={t.trayInnerColors[preset.id] ?? preset.label}
+                      onClick={() => onSelectTrayInnerColor(preset.color)}
+                      className={`group flex h-7 items-center justify-center rounded-lg border transition-all ${
+                        active
+                          ? 'border-amber-600 bg-amber-50 ring-2 ring-amber-500/40'
+                          : 'border-stone-200/90 bg-stone-50 hover:border-stone-400'
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/15 shadow-inner transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: preset.color }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {/* Tray Floor / Bottom Color */}
+            <div className="flex flex-col gap-1.5 border-t border-stone-200/60 pt-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-stone-500">{t.trayFloorColor}</span>
+                <label
+                  title={t.pickCustomFloorColor}
+                  className="flex cursor-pointer items-center gap-1 rounded-md border border-stone-200 bg-stone-50 px-1.5 py-0.5 text-[10px] font-medium text-stone-600 hover:bg-stone-100"
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-stone-300"
+                    style={{ backgroundColor: trayFloorColor }}
+                  />
+                  <span>{t.custom}</span>
+                  <input
+                    type="color"
+                    value={trayFloorColor}
+                    onChange={(e) => onSelectTrayFloorColor(e.target.value)}
+                    className="sr-only"
+                  />
+                </label>
+              </div>
+              <div className={isBottomSheet ? 'grid grid-cols-8 gap-1.5' : 'grid grid-cols-4 gap-1.5'}>
+                {TRAY_INNER_COLOR_PRESETS.map((preset) => {
+                  const active = trayFloorColor.toLowerCase() === preset.color.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      title={t.trayInnerColors[preset.id] ?? preset.label}
+                      onClick={() => onSelectTrayFloorColor(preset.color)}
+                      className={`group flex h-7 items-center justify-center rounded-lg border transition-all ${
+                        active
+                          ? 'border-amber-600 bg-amber-50 ring-2 ring-amber-500/40'
+                          : 'border-stone-200/90 bg-stone-50 hover:border-stone-400'
+                      }`}
+                    >
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/15 shadow-inner transition-transform group-hover:scale-110"
+                        style={{ backgroundColor: preset.color }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Sand Themes */}
-      <section className="border-t border-stone-200/70 pt-3">
-        <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-          <Palette className="h-3.5 w-3.5 text-amber-700" />
-          <span>Sand Theme</span>
-        </div>
-        <div className={isBottomSheet ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1'}>
-          {SAND_THEME_LIST.map((theme) => {
-            const active = sandTheme === theme.id;
-            return (
+      {/* Sand Themes (collapsible dropdown, collapsed by default) */}
+      <section className="border-t border-stone-200/70 pt-2.5">
+        <button
+          type="button"
+          onClick={() => setOpenSandTheme((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg py-0.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 transition-colors hover:text-stone-800"
+        >
+          <span className="flex items-center gap-1.5">
+            <Palette className="h-3.5 w-3.5 text-amber-700" />
+            <span>{t.sandTheme}</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            {activeSandThemeConfig && (
+              <span
+                className="h-3 w-3 rounded-full border border-stone-300 shadow-inner"
+                style={{ backgroundColor: activeSandThemeConfig.swatch }}
+              />
+            )}
+            {openSandTheme ? (
+              <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+            )}
+          </span>
+        </button>
+
+        {openSandTheme && (
+          <div className="mt-2">
+            <div className={isBottomSheet ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1'}>
+              {SAND_THEME_LIST.map((theme) => {
+                const active = sandTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => onSelectSandTheme(theme.id)}
+                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
+                      active
+                        ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
+                        : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-full border border-stone-300 shadow-inner"
+                      style={{ backgroundColor: theme.swatch }}
+                    />
+                    <span className="truncate">{t.sandThemes[theme.id] ?? theme.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Water Tool & Drain All */}
+            <div className="mt-2 flex flex-col gap-1">
               <button
-                key={theme.id}
                 type="button"
-                onClick={() => onSelectSandTheme(theme.id)}
-                className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
-                  active
-                    ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
-                    : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
+                onClick={() => {
+                  onActivateWaterTool();
+                  if (isCompact) onMobileClose();
+                }}
+                className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
+                  isWaterToolActive
+                    ? 'border-sky-500 bg-sky-500 text-white shadow-sm'
+                    : 'border-sky-200 bg-sky-50/80 text-sky-700 hover:bg-sky-100'
                 }`}
               >
-                <span
-                  className="h-4 w-4 shrink-0 rounded-full border border-stone-300 shadow-inner"
-                  style={{ backgroundColor: theme.swatch }}
-                />
-                <span className="truncate">{theme.label}</span>
+                <Droplets className="h-3.5 w-3.5" />
+                <span>{t.fillWater}</span>
               </button>
-            );
-          })}
-        </div>
-
-        {/* Water Tool & Drain All */}
-        <div className="mt-2 flex flex-col gap-1">
-          <button
-            type="button"
-            onClick={() => {
-              onActivateWaterTool();
-              if (isCompact) onMobileClose();
-            }}
-            className={`flex w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
-              isWaterToolActive
-                ? 'border-sky-500 bg-sky-500 text-white shadow-sm'
-                : 'border-sky-200 bg-sky-50/80 text-sky-700 hover:bg-sky-100'
-            }`}
-          >
-            <Droplets className="h-3.5 w-3.5" />
-            <span>Fill Water (Click Hole)</span>
-          </button>
-          {hasWater && (
-            <button
-              type="button"
-              onClick={onDrainAllWater}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-600 transition-colors hover:bg-stone-100"
-            >
-              <span>Drain All Water</span>
-            </button>
-          )}
-        </div>
+              {hasWater && (
+                <button
+                  type="button"
+                  onClick={onDrainAllWater}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1 text-[11px] font-medium text-stone-600 transition-colors hover:bg-stone-100"
+                >
+                  <span>{t.drainAllWater}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Tray Shape (below Sand Theme) */}
-      <section className="border-t border-stone-200/70 pt-3">
-        <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-          <Shapes className="h-3.5 w-3.5 text-amber-700" />
-          <span>Tray Shape</span>
-        </div>
-        <div className={isBottomSheet ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 gap-1'}>
-          {TRAY_SHAPE_LIST.map((shape) => {
-            const active = trayShape === shape.id;
-            return (
-              <button
-                key={shape.id}
-                type="button"
-                onClick={() => onSelectTrayShape(shape.id)}
-                className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
-                  active
-                    ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
-                    : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
-                }`}
-              >
-                <TrayShapeIcon
-                  shape={shape.id}
-                  className={`h-4 w-4 shrink-0 ${
-                    active ? 'text-amber-700' : 'text-stone-500'
+      {/* Tray Shape (collapsible dropdown, collapsed by default) */}
+      <section className="border-t border-stone-200/70 pt-2.5">
+        <button
+          type="button"
+          onClick={() => setOpenTrayShape((v) => !v)}
+          className="flex w-full items-center justify-between rounded-lg py-0.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 transition-colors hover:text-stone-800"
+        >
+          <span className="flex items-center gap-1.5">
+            <Shapes className="h-3.5 w-3.5 text-amber-700" />
+            <span>{t.trayShape}</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <TrayShapeIcon shape={trayShape} className="h-3.5 w-3.5 text-amber-700" />
+            {openTrayShape ? (
+              <ChevronUp className="h-3.5 w-3.5 text-stone-400" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-stone-400" />
+            )}
+          </span>
+        </button>
+
+        {openTrayShape && (
+          <div className={`mt-2 ${isBottomSheet ? 'grid grid-cols-2 gap-1.5' : 'grid grid-cols-1 gap-1'}`}>
+            {TRAY_SHAPE_LIST.map((shape) => {
+              const active = trayShape === shape.id;
+              return (
+                <button
+                  key={shape.id}
+                  type="button"
+                  onClick={() => onSelectTrayShape(shape.id)}
+                  className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs font-medium transition-all ${
+                    active
+                      ? 'border-amber-500 bg-amber-50/90 text-amber-900 shadow-sm'
+                      : 'border-transparent bg-stone-100/80 text-stone-700 hover:bg-stone-200/70'
                   }`}
-                />
-                <span className="truncate">{shape.label}</span>
-              </button>
-            );
-          })}
-        </div>
+                >
+                  <TrayShapeIcon
+                    shape={shape.id}
+                    className={`h-4 w-4 shrink-0 ${
+                      active ? 'text-amber-700' : 'text-stone-500'
+                    }`}
+                  />
+                  <span className="truncate">{t.trayShapes[shape.id] ?? shape.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
-      {/* Persistence & Snapshot */}
+      {/* Persistence, Snapshot & Record Video */}
       <section className="border-t border-stone-200/70 pt-3">
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
           <Download className="h-3.5 w-3.5 text-amber-700" />
-          <span>Export & Save</span>
+          <span>{t.exportAndSave}</span>
         </div>
         <div className="flex flex-col gap-1.5">
           <div className="grid grid-cols-2 gap-1.5">
@@ -264,7 +460,7 @@ export function ScenePresetsBar({
               className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               <Save className="h-3.5 w-3.5" />
-              Save
+              {t.save}
             </button>
             <button
               type="button"
@@ -272,7 +468,7 @@ export function ScenePresetsBar({
               className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               <FolderOpen className="h-3.5 w-3.5" />
-              Load
+              {t.load}
             </button>
           </div>
           <button
@@ -284,7 +480,34 @@ export function ScenePresetsBar({
             className="flex items-center justify-center gap-1.5 rounded-xl bg-stone-800 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-stone-900"
           >
             <Camera className="h-3.5 w-3.5" />
-            Take Snapshot
+            {t.takeSnapshot}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onToggleRecordVideo();
+              if (isCompact && !isRecording) onMobileClose();
+            }}
+            className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium shadow-sm transition-all ${
+              isRecording
+                ? 'bg-red-600 text-white hover:bg-red-700'
+                : 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+            }`}
+          >
+            {isRecording ? (
+              <>
+                <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                <Square className="h-3 w-3 fill-current" />
+                <span>
+                  {t.stopRecording} ({formatDuration(recordingSeconds)})
+                </span>
+              </>
+            ) : (
+              <>
+                <Video className="h-3.5 w-3.5" />
+                <span>{t.recordVideo}</span>
+              </>
+            )}
           </button>
         </div>
       </section>
@@ -328,13 +551,13 @@ export function ScenePresetsBar({
                 <div className="flex items-center gap-2">
                   <SlidersHorizontal className="h-4 w-4 text-amber-700" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                    Scene Settings
+                    {t.sceneSettings}
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onMobileClose}
-                  aria-label="Close scene settings"
+                  aria-label={t.closeSceneSettings}
                   className="flex h-7 w-7 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-100"
                 >
                   <X className="h-4 w-4" />
@@ -361,14 +584,14 @@ export function ScenePresetsBar({
       <aside className="pointer-events-none fixed top-[4.5rem] right-3 bottom-4 z-20 flex items-start">
         <div
           className={`pointer-events-auto flex max-h-full flex-col rounded-2xl border border-stone-300/80 bg-white/95 shadow-md backdrop-blur-md transition-all duration-200 ${
-            collapsed ? 'w-11' : 'w-52'
+            collapsed ? 'w-11' : 'w-56'
           }`}
         >
           <div className="flex shrink-0 items-center justify-between border-b border-stone-200/70 px-2.5 py-2">
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              title={collapsed ? 'Expand scene panel' : 'Collapse scene panel'}
+              title={collapsed ? t.expandScene : t.collapseScene}
               className="flex h-6 w-6 items-center justify-center rounded-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800"
             >
               {collapsed ? (
@@ -381,7 +604,7 @@ export function ScenePresetsBar({
               <div className="flex items-center gap-1.5 pr-1">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-amber-700" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                  Scene
+                  {t.scene}
                 </span>
               </div>
             )}

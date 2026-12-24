@@ -4,14 +4,19 @@ import {
   ArrowUpFromLine,
   Droplets,
   Hand,
+  Languages,
   Mountain,
   Redo2,
+  RefreshCw,
   RotateCcw,
+  Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Undo2,
   Waves,
 } from 'lucide-react';
+import { useLanguage } from '../../i18n/LanguageContext';
 import type { BrushSettings, InteractionMode, SculptTool } from '../../types/sandtray';
 
 interface TopBarProps {
@@ -20,21 +25,24 @@ interface TopBarProps {
   canUndo: boolean;
   canRedo: boolean;
   hasObjects: boolean;
+  isAdminMode: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onModeChange: (mode: InteractionMode) => void;
   onBrushChange: (patch: Partial<BrushSettings>) => void;
   onResetSand: () => void;
   onClearObjects: () => void;
+  onRestart: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onToggleAdminMode: () => void;
 }
 
-const SCULPT_TOOLS: { id: SculptTool; label: string; icon: typeof ArrowUpFromLine }[] = [
-  { id: 'raise', label: 'Raise', icon: ArrowUpFromLine },
-  { id: 'dig', label: 'Dig', icon: ArrowDownToLine },
-  { id: 'smooth', label: 'Smooth', icon: Waves },
-  { id: 'water', label: 'Water', icon: Droplets },
+const SCULPT_TOOL_ICONS: { id: SculptTool; icon: typeof ArrowUpFromLine }[] = [
+  { id: 'raise', icon: ArrowUpFromLine },
+  { id: 'dig', icon: ArrowDownToLine },
+  { id: 'smooth', icon: Waves },
+  { id: 'water', icon: Droplets },
 ];
 
 export function TopBar({
@@ -43,16 +51,33 @@ export function TopBar({
   canUndo,
   canRedo,
   hasObjects,
+  isAdminMode,
   isCompact,
   isLandscapeCompact,
   onModeChange,
   onBrushChange,
   onResetSand,
   onClearObjects,
+  onRestart,
   onUndo,
   onRedo,
+  onToggleAdminMode,
 }: TopBarProps) {
+  const { lang, t, toggleLang } = useLanguage();
   const [showCompactBrushSliders, setShowCompactBrushSliders] = useState(false);
+
+  const getToolLabel = (id: SculptTool) => {
+    switch (id) {
+      case 'raise':
+        return t.raise;
+      case 'dig':
+        return t.dig;
+      case 'smooth':
+        return t.smooth;
+      case 'water':
+        return t.water;
+    }
+  };
 
   // ==================== PHONE LANDSCAPE: ULTRA-SLIM SINGLE ROW ====================
   if (isLandscapeCompact) {
@@ -67,9 +92,9 @@ export function TopBar({
               </div>
               <div className="flex flex-col leading-none">
                 <span className="text-[11px] font-semibold tracking-tight text-stone-800">
-                  Sandtray 3D
+                  {t.appTitle}
                 </span>
-                <span className="text-[8px] font-medium text-stone-400">by Muzzy</span>
+                <span className="text-[8px] font-medium text-stone-400">{t.byAuthor}</span>
               </div>
             </div>
 
@@ -84,7 +109,7 @@ export function TopBar({
                 }`}
               >
                 <Mountain className="h-3 w-3" />
-                Sculpt
+                {t.sculpt}
               </button>
               <button
                 type="button"
@@ -99,19 +124,19 @@ export function TopBar({
                 }`}
               >
                 <Hand className="h-3 w-3" />
-                Move
+                {t.move}
               </button>
             </div>
           </div>
 
-          {/* Center: Undo / Redo */}
+          {/* Center: Undo / Redo + Language Toggle */}
           <div className="pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-md backdrop-blur-md">
             <button
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo"
+              title={t.undo}
+              aria-label={t.undo}
               className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
                 canUndo
                   ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
@@ -125,8 +150,8 @@ export function TopBar({
               type="button"
               onClick={onRedo}
               disabled={!canRedo}
-              title="Redo (Ctrl+Y)"
-              aria-label="Redo"
+              title={t.redo}
+              aria-label={t.redo}
               className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
                 canRedo
                   ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
@@ -135,13 +160,37 @@ export function TopBar({
             >
               <Redo2 className="h-3.5 w-3.5" />
             </button>
+            <div className="h-3.5 w-px bg-stone-200" />
+            <button
+              type="button"
+              onClick={toggleLang}
+              title="Switch Language / สลับภาษา"
+              className="flex h-7 items-center gap-1 rounded-xl px-1.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100 active:scale-95"
+            >
+              <Languages className="h-3 w-3 text-amber-700" />
+              <span>{lang === 'th' ? 'TH' : 'EN'}</span>
+            </button>
+            <div className="h-3.5 w-px bg-stone-200" />
+            <button
+              type="button"
+              onClick={onToggleAdminMode}
+              title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
+              className={`flex h-7 items-center gap-1 rounded-xl px-1.5 text-[10px] font-bold transition-all active:scale-95 ${
+                isAdminMode
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              {isAdminMode ? <ShieldCheck className="h-3 w-3" /> : <Shield className="h-3 w-3" />}
+            </button>
           </div>
 
           {/* Right: Sculpt tools (if sculpt) + Reset */}
           <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-md backdrop-blur-md">
             {mode === 'sculpt' && (
               <>
-                {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
+                {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
+                  const label = getToolLabel(id);
                   const active = brush.tool === id;
                   const activeCls =
                     id === 'water'
@@ -152,7 +201,7 @@ export function TopBar({
                       key={id}
                       type="button"
                       onClick={() => onBrushChange({ tool: id })}
-                      title={id === 'water' ? 'Click a hole to fill or drain water' : label}
+                      title={id === 'water' ? t.waterTooltip : label}
                       className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition-all ${
                         active ? activeCls : 'text-stone-600'
                       }`}
@@ -165,8 +214,8 @@ export function TopBar({
                 <button
                   type="button"
                   onClick={() => setShowCompactBrushSliders((v) => !v)}
-                  title="Brush Size & Strength"
-                  aria-label="Brush settings"
+                  title={t.brushSettings}
+                  aria-label={t.brushSettings}
                   className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
                     showCompactBrushSliders
                       ? 'bg-stone-800 text-white'
@@ -182,19 +231,19 @@ export function TopBar({
             <button
               type="button"
               onClick={onResetSand}
-              title="Reset sand to flat"
+              title={t.resetSandTooltip}
               className="flex items-center gap-1 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 active:scale-95"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset</span>
+              <span>{t.reset}</span>
             </button>
 
             <button
               type="button"
               onClick={onClearObjects}
               disabled={!hasObjects}
-              title="Clear all objects"
-              aria-label="Clear Objects"
+              title={t.clearObjectsTooltip}
+              aria-label={t.clearObjects}
               className={`flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-medium transition-colors ${
                 hasObjects
                   ? 'border-red-200 bg-red-50 text-red-700 active:scale-95'
@@ -202,7 +251,18 @@ export function TopBar({
               }`}
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">Clear</span>
+              <span className="hidden md:inline">{t.clear}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onRestart}
+              title={t.restartTooltip}
+              aria-label={t.restart}
+              className="flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800 active:scale-95"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">{t.restart}</span>
             </button>
           </div>
         </div>
@@ -211,7 +271,7 @@ export function TopBar({
         {mode === 'sculpt' && showCompactBrushSliders && (
           <div className="pointer-events-auto ml-auto flex items-center gap-4 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
             <label className="flex items-center gap-2 text-[11px] text-stone-600">
-              <span className="font-medium">Size</span>
+              <span className="font-medium">{t.size}</span>
               <input
                 type="range"
                 min={0.45}
@@ -226,7 +286,7 @@ export function TopBar({
               </span>
             </label>
             <label className="flex items-center gap-2 text-[11px] text-stone-600">
-              <span className="font-medium">Strength</span>
+              <span className="font-medium">{t.strength}</span>
               <input
                 type="range"
                 min={0.1}
@@ -250,7 +310,7 @@ export function TopBar({
   if (isCompact) {
     return (
       <header className="pointer-events-none fixed top-2 left-2 right-2 z-30 flex flex-col gap-1.5">
-        {/* Row 1: Brand + Sculpt/Move + Undo/Redo + Reset all in one row */}
+        {/* Row 1: Brand + Sculpt/Move + Undo/Redo + Lang + Reset all in one row */}
         <div className="pointer-events-auto flex w-full items-center justify-between gap-1 rounded-2xl border border-stone-300/80 bg-white/95 px-2 py-1.5 shadow-md backdrop-blur-md">
           {/* Brand */}
           <div className="flex shrink-0 items-center gap-1.5">
@@ -259,10 +319,10 @@ export function TopBar({
             </div>
             <div className="flex flex-col leading-none">
               <span className="text-[11px] font-bold tracking-tight text-stone-800">
-                Sandtray 3D
+                {t.appTitle}
               </span>
               <span className="mt-0.5 text-[8px] font-medium text-stone-400">
-                by Muzzy
+                {t.byAuthor}
               </span>
             </div>
           </div>
@@ -280,7 +340,7 @@ export function TopBar({
                   : 'text-stone-600'
               }`}
             >
-              Sculpt
+              {t.sculpt}
             </button>
             <button
               type="button"
@@ -294,7 +354,7 @@ export function TopBar({
                   : 'text-stone-600'
               }`}
             >
-              Move
+              {t.move}
             </button>
           </div>
 
@@ -306,9 +366,9 @@ export function TopBar({
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo"
-              className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${
+              title={t.undo}
+              aria-label={t.undo}
+              className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
                 canUndo
                   ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
                   : 'cursor-not-allowed text-stone-300'
@@ -320,9 +380,9 @@ export function TopBar({
               type="button"
               onClick={onRedo}
               disabled={!canRedo}
-              title="Redo (Ctrl+Y)"
-              aria-label="Redo"
-              className={`flex h-7 w-7 items-center justify-center rounded-lg transition-all ${
+              title={t.redo}
+              aria-label={t.redo}
+              className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
                 canRedo
                   ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
                   : 'cursor-not-allowed text-stone-300'
@@ -334,24 +394,44 @@ export function TopBar({
 
           <div className="h-4 w-px shrink-0 bg-stone-200" />
 
-          {/* Reset Sand & Clear Objects */}
+          {/* Language + Reset Sand + Clear Objects */}
           <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
+              onClick={toggleLang}
+              title="Switch Language / สลับภาษา"
+              className="flex h-7 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 px-1.5 text-[10px] font-bold text-stone-700 active:scale-95"
+            >
+              {lang === 'th' ? 'TH' : 'EN'}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleAdminMode}
+              title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
+              aria-label={t.adminMode}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-95 ${
+                isAdminMode
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-stone-200 bg-stone-50 text-stone-600'
+              }`}
+            >
+              {isAdminMode ? <ShieldCheck className="h-3 w-3" /> : <Shield className="h-3 w-3" />}
+            </button>
+            <button
+              type="button"
               onClick={onResetSand}
-              title="Reset sand to flat"
-              aria-label="Reset Sand"
-              className="flex h-7 shrink-0 items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-1.5 text-[10px] font-semibold text-stone-700 active:scale-95"
+              title={t.resetSandTooltip}
+              aria-label={t.resetSand}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 text-stone-700 active:scale-95"
             >
               <RotateCcw className="h-3 w-3" />
-              <span className="hidden min-[395px]:inline">Reset</span>
             </button>
             <button
               type="button"
               onClick={onClearObjects}
               disabled={!hasObjects}
-              title="Clear all objects"
-              aria-label="Clear Objects"
+              title={t.clearObjectsTooltip}
+              aria-label={t.clearObjects}
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                 hasObjects
                   ? 'border-red-200 bg-red-50 text-red-700 active:scale-95'
@@ -360,14 +440,24 @@ export function TopBar({
             >
               <Trash2 className="h-3 w-3" />
             </button>
+            <button
+              type="button"
+              onClick={onRestart}
+              title={t.restartTooltip}
+              aria-label={t.restart}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-800 active:scale-95"
+            >
+              <RefreshCw className="h-3 w-3" />
+            </button>
           </div>
         </div>
 
-        {/* Row 2 (Sculpt mode only): Compact Raise / Dig / Smooth + Brush settings */}
+        {/* Row 2 (Sculpt mode only): Compact Raise / Dig / Smooth / Water + Brush settings */}
         {mode === 'sculpt' && (
           <div className="flex w-full flex-col items-center gap-1.5">
             <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-sm backdrop-blur-md">
-              {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
+              {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
+                const label = getToolLabel(id);
                 const active = brush.tool === id;
                 const activeCls =
                   id === 'water'
@@ -378,7 +468,7 @@ export function TopBar({
                     key={id}
                     type="button"
                     onClick={() => onBrushChange({ tool: id })}
-                    title={id === 'water' ? 'Click a hole to fill or drain water' : label}
+                    title={id === 'water' ? t.waterTooltip : label}
                     className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition-all ${
                       active ? activeCls : 'text-stone-600'
                     }`}
@@ -391,8 +481,8 @@ export function TopBar({
               <button
                 type="button"
                 onClick={() => setShowCompactBrushSliders((v) => !v)}
-                title="Brush Size & Strength"
-                aria-label="Brush settings"
+                title={t.brushSettings}
+                aria-label={t.brushSettings}
                 className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
                   showCompactBrushSliders
                     ? 'bg-stone-800 text-white'
@@ -407,7 +497,7 @@ export function TopBar({
               <div className="pointer-events-auto grid w-full grid-cols-2 gap-3 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md">
                 <label className="flex flex-col gap-1 text-[11px] text-stone-600">
                   <span className="flex justify-between font-medium">
-                    <span>Brush Size</span>
+                    <span>{t.brushSize}</span>
                     <span className="font-mono text-stone-500">{brush.size.toFixed(1)}</span>
                   </span>
                   <input
@@ -422,7 +512,7 @@ export function TopBar({
                 </label>
                 <label className="flex flex-col gap-1 text-[11px] text-stone-600">
                   <span className="flex justify-between font-medium">
-                    <span>Strength</span>
+                    <span>{t.strength}</span>
                     <span className="font-mono text-stone-500">
                       {Math.round(brush.strength * 100)}%
                     </span>
@@ -456,10 +546,10 @@ export function TopBar({
           </div>
           <div className="flex flex-col leading-none">
             <span className="text-sm font-semibold tracking-tight text-stone-800">
-              Sandtray 3D
+              {t.appTitle}
             </span>
             <span className="mt-0.5 text-[10px] font-medium text-stone-400">
-              by Muzzy
+              {t.byAuthor}
             </span>
           </div>
         </div>
@@ -476,7 +566,7 @@ export function TopBar({
             }`}
           >
             <Mountain className="h-3.5 w-3.5" />
-            Sculpt
+            {t.sculpt}
           </button>
           <button
             type="button"
@@ -488,19 +578,19 @@ export function TopBar({
             }`}
           >
             <Hand className="h-3.5 w-3.5" />
-            Move / Select
+            {t.moveSelect}
           </button>
         </div>
       </div>
 
-      {/* Center: Undo / Redo */}
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1.5 shadow-md backdrop-blur-md xl:fixed xl:top-3 xl:left-1/2 xl:-translate-x-1/2">
+      {/* Center: Undo / Redo + Language Toggle + Admin Mode (natural flex item — never overlaps) */}
+      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1.5 shadow-md backdrop-blur-md">
         <button
           type="button"
           onClick={onUndo}
           disabled={!canUndo}
-          title="Undo (Ctrl+Z)"
-          aria-label="Undo"
+          title={t.undo}
+          aria-label={t.undo}
           className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
             canUndo
               ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
@@ -514,8 +604,8 @@ export function TopBar({
           type="button"
           onClick={onRedo}
           disabled={!canRedo}
-          title="Redo (Ctrl+Y)"
-          aria-label="Redo"
+          title={t.redo}
+          aria-label={t.redo}
           className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
             canRedo
               ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
@@ -524,6 +614,34 @@ export function TopBar({
         >
           <Redo2 className="h-4 w-4" />
         </button>
+        <div className="h-4 w-px bg-stone-200" />
+        <button
+          type="button"
+          onClick={toggleLang}
+          title="Switch Language / สลับภาษา"
+          className="flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 active:scale-95"
+        >
+          <Languages className="h-3.5 w-3.5 text-amber-700" />
+          <span>{lang === 'th' ? 'ไทย' : 'EN'}</span>
+        </button>
+        <div className="h-4 w-px bg-stone-200" />
+        <button
+          type="button"
+          onClick={onToggleAdminMode}
+          title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
+          className={`flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition-all active:scale-95 ${
+            isAdminMode
+              ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+          }`}
+        >
+          {isAdminMode ? (
+            <ShieldCheck className="h-3.5 w-3.5" />
+          ) : (
+            <Shield className="h-3.5 w-3.5 text-stone-500" />
+          )}
+          <span>{isAdminMode ? t.adminModeActive : t.adminMode}</span>
+        </button>
       </div>
 
       {/* Right: Sculpt Controls or Move/Select Hint + Reset Sand */}
@@ -531,7 +649,8 @@ export function TopBar({
         <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
           {/* Raise / Dig / Smooth / Water */}
           <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-1">
-            {SCULPT_TOOLS.map(({ id, label, icon: Icon }) => {
+            {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
+              const label = getToolLabel(id);
               const active = brush.tool === id;
               const activeCls =
                 id === 'water'
@@ -542,7 +661,7 @@ export function TopBar({
                   key={id}
                   type="button"
                   onClick={() => onBrushChange({ tool: id })}
-                  title={id === 'water' ? 'Click inside a dug hole to fill or drain water' : label}
+                  title={id === 'water' ? t.waterTooltip : label}
                   className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
                     active ? activeCls : 'text-stone-600 hover:text-stone-900'
                   }`}
@@ -557,12 +676,12 @@ export function TopBar({
           {/* Brush Size slider (hidden when Water bucket tool is active) */}
           {brush.tool === 'water' ? (
             <span className="hidden lg:inline px-1 text-xs text-sky-700">
-              Click a dug hole to fill or drain water
+              {t.waterHint}
             </span>
           ) : (
             <>
               <label className="flex items-center gap-2 text-xs text-stone-600">
-                <span className="font-medium">Size</span>
+                <span className="font-medium">{t.size}</span>
                 <input
                   type="range"
                   min={0.45}
@@ -579,7 +698,7 @@ export function TopBar({
 
               {/* Brush Strength slider */}
               <label className="flex items-center gap-1.5 text-xs text-stone-600">
-                <span className="font-medium">Strength</span>
+                <span className="font-medium">{t.strength}</span>
                 <input
                   type="range"
                   min={0.1}
@@ -600,11 +719,11 @@ export function TopBar({
           <button
             type="button"
             onClick={onResetSand}
-            title="Reset sand to flat"
+            title={t.resetSandTooltip}
             className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Sand
+            {t.resetSand}
           </button>
 
           {/* Clear Objects */}
@@ -612,7 +731,7 @@ export function TopBar({
             type="button"
             onClick={onClearObjects}
             disabled={!hasObjects}
-            title="Clear all objects from tray"
+            title={t.clearObjectsTooltip}
             className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
               hasObjects
                 ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
@@ -620,28 +739,39 @@ export function TopBar({
             }`}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear Objects
+            {t.clearObjects}
+          </button>
+
+          {/* Restart */}
+          <button
+            type="button"
+            onClick={onRestart}
+            title={t.restartTooltip}
+            className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t.restart}
           </button>
         </div>
       ) : (
         <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-          <span className="hidden xl:inline text-xs text-stone-500">
-            Click to select · Drag to move · Middle-drag to orbit
+          <span className="hidden 2xl:inline text-xs text-stone-500">
+            {t.selectHint}
           </span>
           <button
             type="button"
             onClick={onResetSand}
-            title="Reset sand to flat"
+            title={t.resetSandTooltip}
             className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset Sand
+            {t.resetSand}
           </button>
           <button
             type="button"
             onClick={onClearObjects}
             disabled={!hasObjects}
-            title="Clear all objects from tray"
+            title={t.clearObjectsTooltip}
             className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
               hasObjects
                 ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
@@ -649,7 +779,16 @@ export function TopBar({
             }`}
           >
             <Trash2 className="h-3.5 w-3.5" />
-            Clear Objects
+            {t.clearObjects}
+          </button>
+          <button
+            type="button"
+            onClick={onRestart}
+            title={t.restartTooltip}
+            className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {t.restart}
           </button>
         </div>
       )}

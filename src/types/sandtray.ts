@@ -6,7 +6,13 @@ export type CameraPreset = 'perspective' | 'topDown' | 'eyeLevel';
 
 export type SandThemeId = 'natural' | 'zen' | 'earth' | 'snow';
 
-export type TrayShapeId = 'rectangle' | 'square' | 'circle' | 'hexagon' | 'octagon';
+export type TrayShapeId =
+  | 'standard'
+  | 'rectangle'
+  | 'square'
+  | 'circle'
+  | 'hexagon'
+  | 'octagon';
 
 export type ProceduralObjectType =
   | 'tree'
@@ -41,6 +47,8 @@ export interface CatalogItem {
   subcategory?: string;
   /** Intrinsic size relative to a standing figure (1.0 ≈ 1.15 units max extent). */
   sizeFactor?: number;
+  /** True when uploaded via Admin Mode into Cloudflare R2 / custom catalog. */
+  isCustom?: boolean;
 }
 
 export interface PlacedObject {
@@ -48,9 +56,11 @@ export interface PlacedObject {
   catalogId: string;
   x: number;
   z: number;
+  rotationX?: number;   // radians (default 0)
   rotationY: number;    // radians
+  rotationZ?: number;   // radians (default 0)
   scale: number;        // uniform scale multiplier
-  heightOffset: number; // Y offset relative to sand surface
+  heightOffset: number; // Y offset relative to support surface (sand or object below)
 }
 
 export interface SavedSandtrayScene {
@@ -59,6 +69,8 @@ export interface SavedSandtrayScene {
   sandTheme: SandThemeId;
   trayShape?: TrayShapeId;
   trayColor?: string;
+  trayInnerColor?: string;
+  trayFloorColor?: string;
   waterMap?: number[] | null;
   heightmap: number[];
   objects: PlacedObject[];

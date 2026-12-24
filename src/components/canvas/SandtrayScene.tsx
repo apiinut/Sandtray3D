@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { PLACEMENT_MARGIN, TRAY_FLOOR_Y } from '../../constants/sandtray';
+import { TRAY_FLOOR_Y } from '../../constants/sandtray';
 import { CAMERA_PRESETS } from '../../data/catalog';
+import type { Translations } from '../../i18n/translations';
 import type {
   BrushSettings,
   CameraPreset,
@@ -14,7 +15,13 @@ import type {
   SandThemeId,
   TrayShapeId,
 } from '../../types/sandtray';
-import { clampToTray, sampleVisualSandHeight } from '../../utils/heightmap';
+import {
+  computeWorldBoxes,
+  resolveObjectPlacement,
+  subscribeModelBounds,
+  TABLETOP_Y,
+} from '../../utils/objectPhysics';
+import type { PostureConfig } from '../../utils/posture';
 import { WoodenTray } from './WoodenTray';
 import { WaterPlane } from './WaterPlane';
 import { SandMesh } from './SandMesh';
@@ -23,6 +30,7 @@ import { PlacedObjectItem } from './PlacedObjectItem';
 export interface SceneBridge {
   projectClientToSand: (clientX: number, clientY: number) => { x: number; z: number } | null;
   captureSnapshot: () => string | null;
+  getCanvas: () => HTMLCanvasElement | null;
 }
 
 interface SandtraySceneProps {
@@ -33,6 +41,8 @@ interface SandtraySceneProps {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor: string;
+  trayFloorColor: string;
   cameraPreset: CameraPreset;
   cameraRequestNonce: number;
   mode: InteractionMode;
@@ -40,13 +50,20 @@ interface SandtraySceneProps {
   catalog: CatalogItem[];
   objects: PlacedObject[];
   selectedId: string | null;
+  isFineTuneOpen: boolean;
+  t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
   onWaterClick: (worldX: number, worldZ: number) => void;
+  onBrushChange: (patch: Partial<BrushSettings>) => void;
   onSelectObject: (id: string | null) => void;
-  onObjectDragStart: () => void;
+  onObjectDragStart: (id: string) => void;
   onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
+  onRotateStep: (id: string, deltaRad: number) => void;
+  onSelectPosture: (id: string, posture: PostureConfig) => void;
+  onToggleFineTune: () => void;
+  onDeleteObject: (id: string) => void;
   onDropCatalogItem: (catalogId: string, x: number, z: number) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
 }
@@ -59,6 +76,8 @@ interface InnerSceneProps {
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
+  trayInnerColor: string;
+  trayFloorColor: string;
   cameraPreset: CameraPreset;
   cameraRequestNonce: number;
   mode: InteractionMode;
@@ -66,13 +85,19 @@ interface InnerSceneProps {
   catalog: CatalogItem[];
   objects: PlacedObject[];
   selectedId: string | null;
+  isFineTuneOpen: boolean;
+  t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
   onWaterClick: (worldX: number, worldZ: number) => void;
   onSelectObject: (id: string | null) => void;
-  onObjectDragStart: () => void;
+  onObjectDragStart: (id: string) => void;
   onObjectDragEnd: () => void;
   onMoveObject: (id: string, x: number, z: number) => void;
+  onRotateStep: (id: string, deltaRad: number) => void;
+  onSelectPosture: (id: string, posture: PostureConfig) => void;
+  onToggleFineTune: () => void;
+  onDeleteObject: (id: string) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
 }
 
@@ -84,6 +109,8 @@ function InnerScene({
   sandTheme,
   trayShape,
   trayColor,
+  trayInnerColor,
+  trayFloorColor,
   cameraPreset,
   cameraRequestNonce,
   mode,
@@ -91,6 +118,8 @@ function InnerScene({
   catalog,
   objects,
   selectedId,
+  isFineTuneOpen,
+  t,
   onTerrainChanged,
   onSculptStart,
   onWaterClick,
@@ -98,6 +127,10 @@ function InnerScene({
   onObjectDragStart,
   onObjectDragEnd,
   onMoveObject,
+  onRotateStep,
+  onSelectPosture,
+  onToggleFineTune,
+  onDeleteObject,
   sceneBridgeRef,
 }: InnerSceneProps) {
   const { camera, gl, scene, size } = useThree();
@@ -107,9 +140,16 @@ function InnerScene({
   const lastOrientationRef = useRef<'portrait' | 'landscape' | null>(null);
   const [isSculpting, setIsSculpting] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [boundsVersion, setBoundsVersion] = useState(0);
   const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const raycasterRef = useRef(new THREE.Raycaster());
-  const groundPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+  const tabletopPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TABLETOP_Y));
+
+  useEffect(() => {
+    return subscribeModelBounds(() => {
+      setBoundsVersion((v) => v + 1);
+    });
+  }, []);
 
   // Scale camera distance gently on narrow portrait mobile screens so the full tray fits
   const getResponsiveCameraPos = useCallback(
@@ -199,6 +239,17 @@ function InnerScene({
     return map;
   }, [catalog]);
 
+  const worldBoxes = useMemo(
+    () => computeWorldBoxes(objects, heightmapRef.current, trayShape, catalogMap),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [objects, terrainVersion, trayShape, catalogMap, boundsVersion]
+  );
+
+  const objectsRef = useRef(objects);
+  objectsRef.current = objects;
+  const worldBoxesRef = useRef(worldBoxes);
+  worldBoxesRef.current = worldBoxes;
+
   const projectClientToSand = useCallback(
     (clientX: number, clientY: number): { x: number; z: number } | null => {
       const rect = gl.domElement.getBoundingClientRect();
@@ -214,21 +265,21 @@ function InnerScene({
       if (sandMeshRef.current) {
         const hits = raycasterRef.current.intersectObject(sandMeshRef.current, false);
         if (hits.length > 0) {
-          return clampToTray(hits[0].point.x, hits[0].point.z, PLACEMENT_MARGIN, trayShape);
+          return { x: hits[0].point.x, z: hits[0].point.z };
         }
       }
 
       const fallbackPoint = new THREE.Vector3();
       const intersected = raycasterRef.current.ray.intersectPlane(
-        groundPlaneRef.current,
+        tabletopPlaneRef.current,
         fallbackPoint
       );
       if (intersected) {
-        return clampToTray(fallbackPoint.x, fallbackPoint.z, PLACEMENT_MARGIN, trayShape);
+        return { x: fallbackPoint.x, z: fallbackPoint.z };
       }
       return null;
     },
-    [camera, gl, trayShape]
+    [camera, gl]
   );
 
   const captureSnapshot = useCallback((): string | null => {
@@ -236,12 +287,16 @@ function InnerScene({
     return gl.domElement.toDataURL('image/png', 1.0);
   }, [gl, scene, camera]);
 
+  const getCanvas = useCallback((): HTMLCanvasElement | null => {
+    return gl.domElement;
+  }, [gl]);
+
   useEffect(() => {
-    sceneBridgeRef.current = { projectClientToSand, captureSnapshot };
+    sceneBridgeRef.current = { projectClientToSand, captureSnapshot, getCanvas };
     return () => {
       sceneBridgeRef.current = null;
     };
-  }, [sceneBridgeRef, projectClientToSand, captureSnapshot]);
+  }, [sceneBridgeRef, projectClientToSand, captureSnapshot, getCanvas]);
 
   useEffect(() => {
     if (!draggingId) return;
@@ -249,13 +304,25 @@ function InnerScene({
     const handlePointerMove = (e: PointerEvent) => {
       const pt = projectClientToSand(e.clientX, e.clientY);
       if (!pt) return;
-      const clamped = clampToTray(
+      const currentObjects = objectsRef.current;
+      const moving = currentObjects.find((o) => o.id === draggingId);
+      if (!moving) return;
+
+      const prevBox = worldBoxesRef.current.get(draggingId);
+      const resolved = resolveObjectPlacement(
+        moving,
         pt.x + dragOffsetRef.current.x,
         pt.z + dragOffsetRef.current.z,
-        PLACEMENT_MARGIN,
-        trayShape
+        currentObjects,
+        heightmapRef.current,
+        trayShape,
+        catalogMap,
+        {
+          allowStacking: true,
+          prevBottomY: prevBox?.bottomY,
+        }
       );
-      onMoveObject(draggingId, clamped.x, clamped.z);
+      onMoveObject(draggingId, resolved.x, resolved.z);
     };
 
     const handlePointerUp = () => {
@@ -271,7 +338,7 @@ function InnerScene({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [draggingId, onMoveObject, onObjectDragEnd, projectClientToSand, trayShape]);
+  }, [draggingId, onMoveObject, onObjectDragEnd, projectClientToSand, trayShape, catalogMap, heightmapRef]);
 
   const handleStartDrag = useCallback(
     (id: string, clientX: number, clientY: number) => {
@@ -282,7 +349,7 @@ function InnerScene({
       } else {
         dragOffsetRef.current = { x: 0, z: 0 };
       }
-      onObjectDragStart();
+      onObjectDragStart(id);
       setDraggingId(id);
     },
     [objects, onObjectDragStart, projectClientToSand]
@@ -364,7 +431,12 @@ function InnerScene({
       />
 
       {/* Core sandtray */}
-      <WoodenTray trayShape={trayShape} trayColor={trayColor} />
+      <WoodenTray
+        trayShape={trayShape}
+        trayColor={trayColor}
+        trayInnerColor={trayInnerColor}
+        trayFloorColor={trayFloorColor}
+      />
       <WaterPlane
         waterMapRef={waterMapRef}
         waterVersion={waterVersion}
@@ -388,23 +460,39 @@ function InnerScene({
       />
 
       {/* Placed 3D objects */}
-      {objects.map((obj) => (
-        <PlacedObjectItem
-          key={obj.id}
-          item={obj}
-          catalogItem={catalogMap.get(obj.catalogId)}
-          sandY={sampleVisualSandHeight(heightmapRef.current, obj.x, obj.z, trayShape)}
-          mode={mode}
-          isSelected={obj.id === selectedId}
-          onSelect={onSelectObject}
-          onStartDrag={handleStartDrag}
-        />
-      ))}
+      {objects.map((obj) => {
+        const box = worldBoxes.get(obj.id);
+        return (
+          <PlacedObjectItem
+            key={obj.id}
+            item={obj}
+            catalogItem={catalogMap.get(obj.catalogId)}
+            bottomY={box?.bottomY ?? 0}
+            liftY={box?.extents.liftY ?? 0}
+            height={box?.extents.height ?? 0.9}
+            halfX={box?.extents.halfX ?? 0.35}
+            halfZ={box?.extents.halfZ ?? 0.35}
+            offsetX={box?.extents.offsetX ?? 0}
+            offsetZ={box?.extents.offsetZ ?? 0}
+            mode={mode}
+            isSelected={obj.id === selectedId}
+            isFineTuneOpen={isFineTuneOpen}
+            t={t}
+            onSelect={onSelectObject}
+            onStartDrag={handleStartDrag}
+            onRotateStep={onRotateStep}
+            onSelectPosture={onSelectPosture}
+            onToggleFineTune={onToggleFineTune}
+            onDelete={onDeleteObject}
+          />
+        );
+      })}
 
       <OrbitControls
         ref={controlsRef}
         makeDefault
         enabled={orbitEnabled}
+        enableZoom={mode !== 'sculpt' || brush.tool === 'water'}
         mouseButtons={{
           LEFT: THREE.MOUSE.ROTATE,
           MIDDLE: THREE.MOUSE.ROTATE,
@@ -428,6 +516,31 @@ function InnerScene({
 export function SandtrayScene(props: SandtraySceneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const brushRef = useRef(props.brush);
+  brushRef.current = props.brush;
+  const onBrushChangeRef = useRef(props.onBrushChange);
+  onBrushChangeRef.current = props.onBrushChange;
+
+  // In Sculpt mode (Raise / Dig / Smooth), mouse wheel adjusts brush size instead of zooming camera
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || props.mode !== 'sculpt' || props.brush.tool === 'water') return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return;
+      if (Math.abs(e.deltaY) < 0.01) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.1 : -0.1;
+      const next = Math.round(Math.max(0.45, Math.min(2.8, brushRef.current.size + step)) * 100) / 100;
+      if (next !== brushRef.current.size) {
+        onBrushChangeRef.current({ size: next });
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [props.mode, props.brush.tool]);
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -453,6 +566,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
 
   return (
     <div
+      ref={containerRef}
       className={`relative w-full h-full touch-none ${
         props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
       }`}
@@ -491,6 +605,8 @@ export function SandtrayScene(props: SandtraySceneProps) {
           sandTheme={props.sandTheme}
           trayShape={props.trayShape}
           trayColor={props.trayColor}
+          trayInnerColor={props.trayInnerColor}
+          trayFloorColor={props.trayFloorColor}
           cameraPreset={props.cameraPreset}
           cameraRequestNonce={props.cameraRequestNonce}
           mode={props.mode}
@@ -498,6 +614,8 @@ export function SandtrayScene(props: SandtraySceneProps) {
           catalog={props.catalog}
           objects={props.objects}
           selectedId={props.selectedId}
+          isFineTuneOpen={props.isFineTuneOpen}
+          t={props.t}
           onTerrainChanged={props.onTerrainChanged}
           onSculptStart={props.onSculptStart}
           onWaterClick={props.onWaterClick}
@@ -505,6 +623,10 @@ export function SandtrayScene(props: SandtraySceneProps) {
           onObjectDragStart={props.onObjectDragStart}
           onObjectDragEnd={props.onObjectDragEnd}
           onMoveObject={props.onMoveObject}
+          onRotateStep={props.onRotateStep}
+          onSelectPosture={props.onSelectPosture}
+          onToggleFineTune={props.onToggleFineTune}
+          onDeleteObject={props.onDeleteObject}
           sceneBridgeRef={props.sceneBridgeRef}
         />
       </Canvas>
