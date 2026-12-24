@@ -198,7 +198,7 @@ function sanitizePlacedObjects(
         : 1;
     const heightOffset =
       typeof o.heightOffset === 'number' && Number.isFinite(o.heightOffset)
-        ? Math.max(-0.8, Math.min(4.0, o.heightOffset))
+        ? Math.max(-0.8, Math.min(6.0, o.heightOffset))
         : 0;
 
     objects.push({
@@ -334,6 +334,14 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isFineTuneOpen, setIsFineTuneOpen] = useState(false);
   const [isFreeRotateOpen, setIsFreeRotateOpen] = useState(false);
+  const [dragPreview, setDragPreview] = useState<{
+    catalogId: string;
+    x: number;
+    z: number;
+    rotationY: number;
+  } | null>(null);
+  const draggingCatalogIdRef = useRef<string | null>(null);
+  const dragPreviewRotYRef = useRef(0);
   const [toast, setToast] = useState<string | null>(null);
   const [adminPassword, setAdminPassword] = useState<string | null>(() => {
     try {
@@ -675,8 +683,18 @@ export default function App() {
     [captureCurrentSnapshot, showToast, syncHistoryCounts]
   );
 
+  const handleModeChange = useCallback((nextMode: InteractionMode) => {
+    setMode(nextMode);
+    if (nextMode === 'sculpt') {
+      setSelectedId(null);
+      setIsFreeRotateOpen(false);
+    }
+  }, []);
+
   const handleActivateWaterTool = useCallback(() => {
     setMode('sculpt');
+    setSelectedId(null);
+    setIsFreeRotateOpen(false);
     setBrush((prev) => ({ ...prev, tool: 'water' }));
     showToast(tRef.current.toastWaterToolActive);
   }, [showToast]);
@@ -762,7 +780,7 @@ export default function App() {
   );
 
   const placeObjectAt = useCallback(
-    (catalogId: string, x: number, z: number, allowStacking = true) => {
+    (catalogId: string, x: number, z: number, allowStacking = true, initialRotationY = 0) => {
       pushHistory();
       const meta = catalogMapRef.current.get(catalogId);
       const draft: PlacedObject = {
@@ -771,7 +789,7 @@ export default function App() {
         x,
         z,
         rotationX: 0,
-        rotationY: 0,
+        rotationY: initialRotationY,
         rotationZ: 0,
         scale: meta?.defaultScale ?? 1,
         heightOffset: 0,
@@ -988,6 +1006,53 @@ export default function App() {
     },
     [handleSelectPosture]
   );
+
+  const handleDragCatalogStart = useCallback((catalogId: string) => {
+    draggingCatalogIdRef.current = catalogId;
+    dragPreviewRotYRef.current = 0;
+    setMode('select');
+  }, []);
+
+  const handleDragCatalogMove = useCallback((clientX: number, clientY: number) => {
+    const catalogId = draggingCatalogIdRef.current;
+    if (!catalogId) return;
+    const hit = sceneBridgeRef.current?.projectClientToSand(clientX, clientY);
+    if (hit) {
+      setDragPreview({
+        catalogId,
+        x: hit.x,
+        z: hit.z,
+        rotationY: dragPreviewRotYRef.current,
+      });
+    }
+  }, []);
+
+  const handleDragCatalogRotate = useCallback((deltaRad: number) => {
+    dragPreviewRotYRef.current += deltaRad;
+    setDragPreview((prev) =>
+      prev ? { ...prev, rotationY: dragPreviewRotYRef.current } : null
+    );
+  }, []);
+
+  const handleDragCatalogDrop = useCallback(
+    (catalogId: string, clientX: number, clientY: number) => {
+      const finalRotY = dragPreviewRotYRef.current;
+      draggingCatalogIdRef.current = null;
+      dragPreviewRotYRef.current = 0;
+      setDragPreview(null);
+      const hit = sceneBridgeRef.current?.projectClientToSand(clientX, clientY);
+      if (hit) {
+        placeObjectAt(catalogId, hit.x, hit.z, true, finalRotY);
+      }
+    },
+    [placeObjectAt]
+  );
+
+  const handleDragCatalogEnd = useCallback(() => {
+    draggingCatalogIdRef.current = null;
+    dragPreviewRotYRef.current = 0;
+    setDragPreview(null);
+  }, []);
 
   const handleToggleFineTune = useCallback(() => {
     setIsFineTuneOpen((v) => !v);
@@ -1265,17 +1330,15 @@ export default function App() {
         canUndo={historyCounts.past > 0}
         canRedo={historyCounts.future > 0}
         hasObjects={objects.length > 0}
-        isAdminMode={isAdminMode}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
-        onModeChange={setMode}
+        onModeChange={handleModeChange}
         onBrushChange={handleBrushChange}
         onResetSand={handleResetSand}
         onClearObjects={handleClearObjects}
         onRestart={handleRestart}
         onUndo={handleUndo}
         onRedo={handleRedo}
-        onToggleAdminMode={handleToggleAdminMode}
       />
 
       <ObjectSidebar
@@ -1283,6 +1346,11 @@ export default function App() {
         allCategories={allCategories}
         categoryRenames={catalogOverrides.categoryRenames}
         onQuickPlace={handleQuickPlace}
+        onDragCatalogStart={handleDragCatalogStart}
+        onDragCatalogMove={handleDragCatalogMove}
+        onDragCatalogRotate={handleDragCatalogRotate}
+        onDragCatalogDrop={handleDragCatalogDrop}
+        onDragCatalogEnd={handleDragCatalogEnd}
         isAdminMode={isAdminMode}
         onOpenImportModal={() => setShowImportModal(true)}
         onOpenManageCategories={() => setShowManageCategoriesModal(true)}
@@ -1305,6 +1373,7 @@ export default function App() {
         isWaterToolActive={mode === 'sculpt' && brush.tool === 'water'}
         isRecording={isRecording}
         recordingSeconds={recordingSeconds}
+        isAdminMode={isAdminMode}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onSelectCameraPreset={handleSelectCameraPreset}
@@ -1319,6 +1388,7 @@ export default function App() {
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
         onToggleRecordVideo={toggleRecording}
+        onToggleAdminMode={handleToggleAdminMode}
         mobileOpen={mobileDrawer === 'scene'}
         onMobileClose={() => setMobileDrawer('none')}
       />
@@ -1386,6 +1456,7 @@ export default function App() {
         selectedId={selectedId}
         isFineTuneOpen={isFineTuneOpen}
         isFreeRotateOpen={isFreeRotateOpen}
+        dragPreview={dragPreview}
         t={t}
         onTerrainChanged={handleTerrainChanged}
         onSculptStart={pushHistory}

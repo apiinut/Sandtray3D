@@ -395,7 +395,10 @@ for (const { relSegments, fileName } of discoveredEntries) {
     ? `/assets/thumbnails/${encodeURIComponent(id)}.webp`
     : null;
 
-  const encodedRelPath = [...relSegments, fileName].map(encodeURIComponent).join('/');
+  // Use encodeURI per segment (preserving '&', '(', ')' so Vite & Cloudflare Pages static servers resolve folder names like "Fences & Signs")
+  const encodePathSegment = (seg) =>
+    encodeURI(seg).replace(/#/g, '%23').replace(/\?/g, '%3F');
+  const encodedRelPath = [...relSegments, fileName].map(encodePathSegment).join('/');
 
   catalog.push({
     id,

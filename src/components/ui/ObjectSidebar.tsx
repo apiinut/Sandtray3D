@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Anchor,
   Box,
@@ -38,6 +38,11 @@ interface ObjectSidebarProps {
   allCategories: string[];
   categoryRenames: Record<string, string>;
   onQuickPlace: (catalogId: string) => void;
+  onDragCatalogStart: (catalogId: string) => void;
+  onDragCatalogMove: (clientX: number, clientY: number) => void;
+  onDragCatalogRotate: (deltaRad: number) => void;
+  onDragCatalogDrop: (catalogId: string, clientX: number, clientY: number) => void;
+  onDragCatalogEnd: () => void;
   isAdminMode: boolean;
   onOpenImportModal: () => void;
   onOpenManageCategories: () => void;
@@ -91,6 +96,11 @@ export function ObjectSidebar({
   allCategories,
   categoryRenames,
   onQuickPlace,
+  onDragCatalogStart,
+  onDragCatalogMove,
+  onDragCatalogRotate,
+  onDragCatalogDrop,
+  onDragCatalogEnd,
   isAdminMode,
   onOpenImportModal,
   onOpenManageCategories,
@@ -107,6 +117,113 @@ export function ObjectSidebar({
   const [activeSubcategory, setActiveSubcategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [failedThumbs, setFailedThumbs] = useState<Record<string, boolean>>({});
+  const sidebarPanelRef = useRef<HTMLDivElement | null>(null);
+  const pointerDragRef = useRef<{
+    catalogId: string;
+    startX: number;
+    startY: number;
+    isDragging: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+
+  const callbacksRef = useRef({
+    onDragCatalogStart,
+    onDragCatalogMove,
+    onDragCatalogRotate,
+    onDragCatalogDrop,
+    onDragCatalogEnd,
+  });
+  callbacksRef.current = {
+    onDragCatalogStart,
+    onDragCatalogMove,
+    onDragCatalogRotate,
+    onDragCatalogDrop,
+    onDragCatalogEnd,
+  };
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const state = pointerDragRef.current;
+      if (!state) return;
+
+      if (!state.isDragging) {
+        if (Math.hypot(e.clientX - state.startX, e.clientY - state.startY) < 6) {
+          return;
+        }
+        state.isDragging = true;
+        document.body.style.cursor = 'grabbing';
+        document.body.style.userSelect = 'none';
+        callbacksRef.current.onDragCatalogStart(state.catalogId);
+      }
+
+      const rect = sidebarPanelRef.current?.getBoundingClientRect();
+      const insideSidebar =
+        rect &&
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+
+      if (!insideSidebar) {
+        callbacksRef.current.onDragCatalogMove(e.clientX, e.clientY);
+      }
+    };
+
+    const finishDrag = (e: PointerEvent | null) => {
+      const state = pointerDragRef.current;
+      if (!state) return;
+      pointerDragRef.current = null;
+
+      if (state.isDragging) {
+        suppressNextClickRef.current = true;
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 0);
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+
+        const rect = sidebarPanelRef.current?.getBoundingClientRect();
+        const insideSidebar =
+          e &&
+          rect &&
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom;
+
+        if (e && !insideSidebar) {
+          callbacksRef.current.onDragCatalogDrop(state.catalogId, e.clientX, e.clientY);
+        } else {
+          callbacksRef.current.onDragCatalogEnd();
+        }
+      }
+    };
+
+    const handleWheelWhileDragging = (e: WheelEvent) => {
+      const state = pointerDragRef.current;
+      if (!state || !state.isDragging) return;
+      if (Math.abs(e.deltaY) < 0.01) return;
+      e.preventDefault();
+      const step = (e.deltaY < 0 ? 1 : -1) * (Math.PI / 12);
+      callbacksRef.current.onDragCatalogRotate(step);
+    };
+
+    const handlePointerUp = (e: PointerEvent) => finishDrag(e);
+    const handlePointerCancel = () => finishDrag(null);
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('wheel', handleWheelWhileDragging, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('wheel', handleWheelWhileDragging);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, []);
 
   const categories = useMemo(() => {
     const present = new Set(catalog.map((c) => c.category));
@@ -168,9 +285,18 @@ export function ObjectSidebar({
     return categoryRenames[cat] ?? t.categories[cat] ?? cat;
   };
 
-  const handleDragStart = (e: React.DragEvent<HTMLButtonElement>, catalogId: string) => {
-    e.dataTransfer.setData('application/x-sandtray-object', catalogId);
-    e.dataTransfer.effectAllowed = 'copy';
+  const handleItemPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    catalogId: string,
+    isDrawer: boolean
+  ) => {
+    if (isDrawer || e.button !== 0) return;
+    pointerDragRef.current = {
+      catalogId,
+      startX: e.clientX,
+      startY: e.clientY,
+      isDragging: false,
+    };
   };
 
   const renderContent = (isDrawer: boolean) => (
@@ -311,13 +437,13 @@ export function ObjectSidebar({
               <button
                 key={item.id}
                 type="button"
-                draggable={!isDrawer}
-                onDragStart={(e) => handleDragStart(e, item.id)}
+                onPointerDown={(e) => handleItemPointerDown(e, item.id, isDrawer)}
                 onClick={() => {
+                  if (suppressNextClickRef.current) return;
                   onQuickPlace(item.id);
                   if (isDrawer) onMobileClose();
                 }}
-                className="group relative flex flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
+                className="group relative flex select-none flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
                 {isAdminMode && (
                   <span
@@ -443,6 +569,7 @@ export function ObjectSidebar({
   return (
     <aside className="pointer-events-none fixed top-[4.5rem] left-3 bottom-6 z-20 flex items-start">
       <div
+        ref={sidebarPanelRef}
         className={`pointer-events-auto flex max-h-full flex-col rounded-2xl border border-stone-300/80 bg-white/95 shadow-md backdrop-blur-md transition-all duration-200 ${
           collapsed ? 'w-12' : 'w-64'
         }`}

@@ -13,7 +13,7 @@ export const PANTONE_298C_HEX = '#41B6E6';
 
 export const SAND_SEGMENTS = 128;
 export const SAND_MIN_HEIGHT = -0.58;
-export const SAND_MAX_HEIGHT = 2.6;
+export const SAND_MAX_HEIGHT = 5.2;
 export const WATER_LEVEL = -0.15;
 
 export const PLACEMENT_MARGIN = 0.02;

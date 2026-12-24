@@ -26,6 +26,15 @@ import { WoodenTray } from './WoodenTray';
 import { WaterPlane } from './WaterPlane';
 import { SandMesh } from './SandMesh';
 import { PlacedObjectItem } from './PlacedObjectItem';
+import { GLTFModelWithFallback } from './GLTFModel';
+import { ProceduralModel } from './ProceduralModels';
+
+interface DragPreviewState {
+  catalogId: string;
+  x: number;
+  z: number;
+  rotationY: number;
+}
 
 export interface SceneBridge {
   projectClientToSand: (clientX: number, clientY: number) => { x: number; z: number } | null;
@@ -52,6 +61,7 @@ interface SandtraySceneProps {
   selectedId: string | null;
   isFineTuneOpen: boolean;
   isFreeRotateOpen: boolean;
+  dragPreview: DragPreviewState | null;
   t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
@@ -91,6 +101,7 @@ interface InnerSceneProps {
   selectedId: string | null;
   isFineTuneOpen: boolean;
   isFreeRotateOpen: boolean;
+  dragPreview: DragPreviewState | null;
   t: Translations;
   onTerrainChanged: () => void;
   onSculptStart: () => void;
@@ -128,6 +139,7 @@ function InnerScene({
   selectedId,
   isFineTuneOpen,
   isFreeRotateOpen,
+  dragPreview,
   t,
   onTerrainChanged,
   onSculptStart,
@@ -258,6 +270,49 @@ function InnerScene({
     [objects, terrainVersion, trayShape, catalogMap, boundsVersion]
   );
 
+  // Compute live 3D placement & stacking preview when dragging an object from the sidebar
+  const previewPlacement = useMemo(() => {
+    if (!dragPreview) return null;
+    const meta = catalogMap.get(dragPreview.catalogId);
+    const previewId = '__drag_preview__';
+    const draft: PlacedObject = {
+      id: previewId,
+      catalogId: dragPreview.catalogId,
+      x: dragPreview.x,
+      z: dragPreview.z,
+      rotationX: 0,
+      rotationY: dragPreview.rotationY,
+      rotationZ: 0,
+      scale: meta?.defaultScale ?? 1,
+      heightOffset: 0,
+    };
+    const resolved = resolveObjectPlacement(
+      draft,
+      dragPreview.x,
+      dragPreview.z,
+      objects,
+      heightmapRef.current,
+      trayShape,
+      catalogMap,
+      { allowStacking: true }
+    );
+    const placedDraft: PlacedObject = { ...draft, x: resolved.x, z: resolved.z };
+    const boxes = computeWorldBoxes(
+      [...objects, placedDraft],
+      heightmapRef.current,
+      trayShape,
+      catalogMap
+    );
+    const box = boxes.get(previewId);
+    if (!box) return null;
+    return {
+      item: placedDraft,
+      catalogItem: meta,
+      box,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragPreview, objects, terrainVersion, trayShape, catalogMap, boundsVersion]);
+
   const objectsRef = useRef(objects);
   objectsRef.current = objects;
   const worldBoxesRef = useRef(worldBoxes);
@@ -314,6 +369,9 @@ function InnerScene({
   useEffect(() => {
     if (!draggingId) return;
 
+    const prevCursor = document.body.style.cursor;
+    document.body.style.cursor = 'grabbing';
+
     const handlePointerMove = (e: PointerEvent) => {
       const pt = projectClientToSand(e.clientX, e.clientY);
       if (!pt) return;
@@ -357,6 +415,7 @@ function InnerScene({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
+      document.body.style.cursor = prevCursor;
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('wheel', handleWheelWhileHolding);
       window.removeEventListener('pointerup', handlePointerUp);
@@ -383,7 +442,7 @@ function InnerScene({
     onSelectObject(null);
   }, [onSelectObject]);
 
-  const orbitEnabled = !isSculpting && !draggingId && !isGizmoDragging;
+  const orbitEnabled = !isSculpting && !draggingId && !isGizmoDragging && !dragPreview;
 
   return (
     <>
@@ -518,6 +577,63 @@ function InnerScene({
         );
       })}
 
+      {/* Live 3D preview of the miniature currently being dragged from the sidebar */}
+      {previewPlacement && (
+        <group
+          position={[
+            previewPlacement.item.x,
+            previewPlacement.box.bottomY,
+            previewPlacement.item.z,
+          ]}
+        >
+          <group
+            position={[0, previewPlacement.box.extents.centerY, 0]}
+            rotation={[0, previewPlacement.item.rotationY, 0]}
+          >
+            <group scale={previewPlacement.item.scale}>
+              <group position={[0, -previewPlacement.box.extents.localCenterY, 0]}>
+                {previewPlacement.catalogItem?.modelUrl ? (
+                  <GLTFModelWithFallback
+                    url={previewPlacement.catalogItem.modelUrl}
+                    sizeFactor={previewPlacement.catalogItem.sizeFactor ?? 1}
+                    catalogId={previewPlacement.item.catalogId}
+                    fallback={
+                      <ProceduralModel
+                        type={previewPlacement.item.catalogId}
+                        color={previewPlacement.catalogItem.color}
+                      />
+                    }
+                  />
+                ) : (
+                  <ProceduralModel
+                    type={previewPlacement.item.catalogId}
+                    color={previewPlacement.catalogItem?.color}
+                  />
+                )}
+              </group>
+            </group>
+          </group>
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+            <ringGeometry
+              args={[
+                Math.max(
+                  0.28,
+                  Math.max(previewPlacement.box.extents.halfX, previewPlacement.box.extents.halfZ) +
+                    0.06
+                ),
+                Math.max(
+                  0.36,
+                  Math.max(previewPlacement.box.extents.halfX, previewPlacement.box.extents.halfZ) +
+                    0.16
+                ),
+                40,
+              ]}
+            />
+            <meshBasicMaterial color="#d97706" transparent opacity={0.85} depthWrite={false} />
+          </mesh>
+        </group>
+      )}
+
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -544,7 +660,6 @@ function InnerScene({
 }
 
 export function SandtrayScene(props: SandtraySceneProps) {
-  const [isDragOver, setIsDragOver] = useState(false);
   const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const brushRef = useRef(props.brush);
@@ -572,33 +687,15 @@ export function SandtrayScene(props: SandtraySceneProps) {
     return () => el.removeEventListener('wheel', handleWheel);
   }, [props.mode, props.brush.tool]);
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'copy';
-    if (!isDragOver) setIsDragOver(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const catalogId = e.dataTransfer.getData('application/x-sandtray-object');
-    if (!catalogId) return;
-
-    const hit = props.sceneBridgeRef.current?.projectClientToSand(e.clientX, e.clientY);
-    if (hit) {
-      props.onDropCatalogItem(catalogId, hit.x, hit.z);
-    }
-  };
-
   return (
     <div
       ref={containerRef}
       className={`relative w-full h-full touch-none ${
-        props.mode === 'sculpt' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
+        props.dragPreview
+          ? 'cursor-grabbing'
+          : props.mode === 'sculpt'
+            ? 'cursor-crosshair'
+            : 'cursor-grab active:cursor-grabbing'
       }`}
       onPointerDown={(e) => {
         if (e.button === 0) {
@@ -608,9 +705,6 @@ export function SandtrayScene(props: SandtraySceneProps) {
       onMouseDown={(e) => {
         if (e.button === 1) e.preventDefault();
       }}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
     >
       <Canvas
         shadows
@@ -646,6 +740,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           selectedId={props.selectedId}
           isFineTuneOpen={props.isFineTuneOpen}
           isFreeRotateOpen={props.isFreeRotateOpen}
+          dragPreview={props.dragPreview}
           t={props.t}
           onTerrainChanged={props.onTerrainChanged}
           onSculptStart={props.onSculptStart}
@@ -664,10 +759,6 @@ export function SandtrayScene(props: SandtraySceneProps) {
           sceneBridgeRef={props.sceneBridgeRef}
         />
       </Canvas>
-
-      {isDragOver && (
-        <div className="pointer-events-none absolute inset-4 rounded-2xl border-2 border-dashed border-amber-600/60 bg-amber-500/5 transition-all" />
-      )}
     </div>
   );
 }

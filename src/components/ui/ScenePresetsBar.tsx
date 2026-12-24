@@ -13,6 +13,8 @@ import {
   Palette,
   Save,
   Shapes,
+  Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Square,
   Video,
@@ -41,6 +43,7 @@ interface ScenePresetsBarProps {
   isWaterToolActive: boolean;
   isRecording: boolean;
   recordingSeconds: number;
+  isAdminMode: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onSelectCameraPreset: (preset: CameraPreset) => void;
@@ -55,6 +58,7 @@ interface ScenePresetsBarProps {
   onLoadScene: (file: File) => void;
   onTakeSnapshot: () => void;
   onToggleRecordVideo: () => void;
+  onToggleAdminMode: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
@@ -70,6 +74,7 @@ export function ScenePresetsBar({
   isWaterToolActive,
   isRecording,
   recordingSeconds,
+  isAdminMode,
   isCompact,
   isLandscapeCompact,
   onSelectCameraPreset,
@@ -84,6 +89,7 @@ export function ScenePresetsBar({
   onLoadScene,
   onTakeSnapshot,
   onToggleRecordVideo,
+  onToggleAdminMode,
   mobileOpen,
   onMobileClose,
 }: ScenePresetsBarProps) {
@@ -508,6 +514,26 @@ export function ScenePresetsBar({
                 <span>{t.recordVideo}</span>
               </>
             )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onToggleAdminMode();
+              if (isCompact) onMobileClose();
+            }}
+            title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
+            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
+              isAdminMode
+                ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            {isAdminMode ? (
+              <ShieldCheck className="h-3.5 w-3.5" />
+            ) : (
+              <Shield className="h-3.5 w-3.5 text-stone-500" />
+            )}
+            <span>{isAdminMode ? t.adminModeActive : t.adminMode}</span>
           </button>
         </div>
       </section>

@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import type { ThreeEvent } from '@react-three/fiber';
-import { Html, TransformControls } from '@react-three/drei';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import {
   ChevronDown,
   Move,
@@ -72,9 +72,14 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   onGizmoDraggingChange,
   onDelete,
 }: PlacedObjectItemProps) {
+  const { camera } = useThree();
   const proceduralRef = useRef<THREE.Group | null>(null);
-  const [pivotGroup, setPivotGroup] = useState<THREE.Group | null>(null);
-  const isGizmoActiveRef = useRef(false);
+  const pivotGroupRef = useRef<THREE.Group | null>(null);
+  const freeRotateDragRef = useRef<{
+    lastX: number;
+    lastY: number;
+    quat: THREE.Quaternion;
+  } | null>(null);
   const [postureMenuOpen, setPostureMenuOpen] = useState(false);
   const sizeFactor = catalogItem?.sizeFactor ?? 1;
   const ringRadius = Math.max(0.34, Math.min(1.6, Math.max(halfX, halfZ) + 0.16));
@@ -85,11 +90,11 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     }
   }, [isSelected]);
 
-  // Keep pivotGroup rotation in sync with React state when not actively dragging gizmo
+  // Keep pivotGroup rotation in sync with React state when not actively trackball-rotating
   useEffect(() => {
-    if (!pivotGroup || isGizmoActiveRef.current) return;
-    pivotGroup.rotation.set(item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0, 'XYZ');
-  }, [pivotGroup, item.rotationX, item.rotationY, item.rotationZ]);
+    if (!pivotGroupRef.current || freeRotateDragRef.current) return;
+    pivotGroupRef.current.rotation.set(item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0, 'XYZ');
+  }, [item.rotationX, item.rotationY, item.rotationZ]);
 
   // Measure procedural starter models once on mount so their collision boxes match their geometry
   useEffect(() => {
@@ -108,12 +113,97 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     }
   }, [catalogItem?.modelUrl, item.catalogId, item.scale]);
 
+  // Clean direct 3D trackball rotation when Free Rotate mode is ON (zero rings!)
+  useEffect(() => {
+    if (!isSelected || !isFreeRotateOpen) return;
+
+    const camRight = new THREE.Vector3();
+    const camForward = new THREE.Vector3();
+    const worldUp = new THREE.Vector3(0, 1, 0);
+    const qYaw = new THREE.Quaternion();
+    const qPitch = new THREE.Quaternion();
+    const eulerOut = new THREE.Euler(0, 0, 0, 'XYZ');
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const drag = freeRotateDragRef.current;
+      if (!drag) return;
+
+      const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      if (dx === 0 && dy === 0) return;
+
+      const sensitivity = 0.012;
+
+      if (e.shiftKey) {
+        // Shift + drag rolls around camera view axis
+        camera.getWorldDirection(camForward).normalize();
+        qYaw.setFromAxisAngle(camForward, -dx * sensitivity);
+        drag.quat.premultiply(qYaw);
+      } else {
+        // Horizontal drag rotates around world up; vertical drag tilts around camera right axis
+        camRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+        qYaw.setFromAxisAngle(worldUp, dx * sensitivity);
+        qPitch.setFromAxisAngle(camRight, dy * sensitivity);
+        drag.quat.premultiply(qYaw).premultiply(qPitch);
+      }
+      drag.quat.normalize();
+
+      if (pivotGroupRef.current) {
+        pivotGroupRef.current.quaternion.copy(drag.quat);
+      }
+      eulerOut.setFromQuaternion(drag.quat, 'XYZ');
+      onUpdateObject(item.id, {
+        rotationX: eulerOut.x,
+        rotationY: eulerOut.y,
+        rotationZ: eulerOut.z,
+      });
+    };
+
+    const handlePointerUp = () => {
+      if (!freeRotateDragRef.current) return;
+      freeRotateDragRef.current = null;
+      document.body.style.cursor = '';
+      onGizmoDraggingChange(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+      if (freeRotateDragRef.current) {
+        freeRotateDragRef.current = null;
+        document.body.style.cursor = '';
+        onGizmoDraggingChange(false);
+      }
+    };
+  }, [isSelected, isFreeRotateOpen, camera, item.id, onUpdateObject, onGizmoDraggingChange]);
+
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (mode !== 'select' || e.button !== 0) return;
-    // When Free 3D Rotate gizmo is open on this selected object, let the gizmo handle drags
-    if (isSelected && isFreeRotateOpen) return;
     e.stopPropagation();
     onSelect(item.id);
+
+    // When Free 3D Rotate mode is active on this object, dragging directly spins it in 3D
+    if (isSelected && isFreeRotateOpen) {
+      const startQuat = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(item.rotationX ?? 0, item.rotationY, item.rotationZ ?? 0, 'XYZ')
+      );
+      freeRotateDragRef.current = {
+        lastX: e.nativeEvent.clientX,
+        lastY: e.nativeEvent.clientY,
+        quat: startQuat,
+      };
+      document.body.style.cursor = 'grabbing';
+      onGizmoDraggingChange(true);
+      onBeginEdit();
+      return;
+    }
+
     onStartDrag(item.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
   };
 
@@ -128,14 +218,11 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     ? t.postures[activePosture] ?? activePosture
     : t.customPosture;
   const displayName = catalogItem?.name ?? item.catalogId;
-  const showGizmo = isSelected && isFreeRotateOpen && mode === 'select' && pivotGroup !== null;
 
   return (
     <group position={[item.x, bottomY, item.z]} onPointerDown={handlePointerDown}>
-      {/* Pivot group centered at the exact geometric center of the object (0, centerY, 0).
-          Rotation is synced imperatively in useEffect when not dragging the gizmo so
-          TransformControls never fights React re-renders. */}
-      <group ref={setPivotGroup} position={[0, centerY, 0]}>
+      {/* Pivot group centered at the exact geometric center of the object (0, centerY, 0) */}
+      <group ref={pivotGroupRef} position={[0, centerY, 0]}>
         {/* Shift model down by localCenterY so its geometric center sits at the pivot origin */}
         <group scale={item.scale}>
           <group position={[0, -localCenterY, 0]}>
@@ -153,31 +240,6 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
         </group>
       </group>
 
-      {/* Free 3D Rotation Gizmo (X/Y/Z rings + free trackball sphere) centered on the object */}
-      {showGizmo && (
-        <TransformControls
-          object={pivotGroup}
-          mode="rotate"
-          size={0.85}
-          onMouseDown={() => {
-            isGizmoActiveRef.current = true;
-            onGizmoDraggingChange(true);
-            onBeginEdit();
-          }}
-          onMouseUp={() => {
-            if (pivotGroup) {
-              onUpdateObject(item.id, {
-                rotationX: pivotGroup.rotation.x,
-                rotationY: pivotGroup.rotation.y,
-                rotationZ: pivotGroup.rotation.z,
-              });
-            }
-            isGizmoActiveRef.current = false;
-            onGizmoDraggingChange(false);
-          }}
-        />
-      )}
-
       {/* Crisp selection ring stays flat on the support plane regardless of 3D rotation */}
       {isSelected && (
         <mesh
@@ -186,14 +248,19 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
           raycast={() => null}
         >
           <ringGeometry args={[ringRadius * 0.86, ringRadius, 48]} />
-          <meshBasicMaterial color="#3b82b6" transparent opacity={0.92} depthWrite={false} />
+          <meshBasicMaterial
+            color={isFreeRotateOpen ? '#d97706' : '#3b82b6'}
+            transparent
+            opacity={0.92}
+            depthWrite={false}
+          />
         </mesh>
       )}
 
       {/* Floating Contextual Menu directly above the selected 3D object */}
       {isSelected && (
         <Html
-          position={[offsetX, Math.max(0.6, height) + (isFreeRotateOpen ? 0.95 : 0.48), offsetZ]}
+          position={[offsetX, Math.max(0.6, height) + 0.48, offsetZ]}
           center
           zIndexRange={[25, 0]}
           style={{ pointerEvents: 'auto' }}

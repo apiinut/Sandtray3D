@@ -9,8 +9,6 @@ import {
   Redo2,
   RefreshCw,
   RotateCcw,
-  Shield,
-  ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Undo2,
@@ -25,7 +23,6 @@ interface TopBarProps {
   canUndo: boolean;
   canRedo: boolean;
   hasObjects: boolean;
-  isAdminMode: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onModeChange: (mode: InteractionMode) => void;
@@ -35,7 +32,6 @@ interface TopBarProps {
   onRestart: () => void;
   onUndo: () => void;
   onRedo: () => void;
-  onToggleAdminMode: () => void;
 }
 
 const SCULPT_TOOL_ICONS: { id: SculptTool; icon: typeof ArrowUpFromLine }[] = [
@@ -51,7 +47,6 @@ export function TopBar({
   canUndo,
   canRedo,
   hasObjects,
-  isAdminMode,
   isCompact,
   isLandscapeCompact,
   onModeChange,
@@ -61,7 +56,6 @@ export function TopBar({
   onRestart,
   onUndo,
   onRedo,
-  onToggleAdminMode,
 }: TopBarProps) {
   const { lang, t, toggleLang } = useLanguage();
   const [showCompactBrushSliders, setShowCompactBrushSliders] = useState(false);
@@ -84,7 +78,7 @@ export function TopBar({
     return (
       <header className="pointer-events-none fixed top-2 left-2 right-2 z-30 flex flex-col gap-1.5">
         <div className="flex w-full items-center justify-between gap-1.5">
-          {/* Left: Compact Logo + Sculpt/Move */}
+          {/* Left: Compact Logo + Sculpt/Move + Undo/Redo + Lang */}
           <div className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-stone-300/80 bg-white/95 px-2 py-1 shadow-md backdrop-blur-md">
             <div className="flex items-center gap-1.5 pr-1.5 border-r border-stone-200">
               <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
@@ -127,62 +121,48 @@ export function TopBar({
                 {t.move}
               </button>
             </div>
-          </div>
 
-          {/* Center: Undo / Redo + Language Toggle */}
-          <div className="pointer-events-auto flex items-center gap-0.5 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-md backdrop-blur-md">
-            <button
-              type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title={t.undo}
-              aria-label={t.undo}
-              className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
-                canUndo
-                  ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
-                  : 'cursor-not-allowed text-stone-300'
-              }`}
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-            <div className="h-3.5 w-px bg-stone-200" />
-            <button
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title={t.redo}
-              aria-label={t.redo}
-              className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
-                canRedo
-                  ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
-                  : 'cursor-not-allowed text-stone-300'
-              }`}
-            >
-              <Redo2 className="h-3.5 w-3.5" />
-            </button>
-            <div className="h-3.5 w-px bg-stone-200" />
-            <button
-              type="button"
-              onClick={toggleLang}
-              title="Switch Language / สลับภาษา"
-              className="flex h-7 items-center gap-1 rounded-xl px-1.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100 active:scale-95"
-            >
-              <Languages className="h-3 w-3 text-amber-700" />
-              <span>{lang === 'th' ? 'TH' : 'EN'}</span>
-            </button>
-            <div className="h-3.5 w-px bg-stone-200" />
-            <button
-              type="button"
-              onClick={onToggleAdminMode}
-              title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
-              className={`flex h-7 items-center gap-1 rounded-xl px-1.5 text-[10px] font-bold transition-all active:scale-95 ${
-                isAdminMode
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-stone-600 hover:bg-stone-100'
-              }`}
-            >
-              {isAdminMode ? <ShieldCheck className="h-3 w-3" /> : <Shield className="h-3 w-3" />}
-            </button>
+            <div className="h-4 w-px bg-stone-200" />
+
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title={t.undo}
+                aria-label={t.undo}
+                className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
+                  canUndo
+                    ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
+                    : 'cursor-not-allowed text-stone-300'
+                }`}
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                title={t.redo}
+                aria-label={t.redo}
+                className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
+                  canRedo
+                    ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
+                    : 'cursor-not-allowed text-stone-300'
+                }`}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleLang}
+                title="Switch Language / สลับภาษา"
+                className="flex h-7 items-center gap-1 rounded-xl px-1.5 text-[10px] font-bold text-stone-700 hover:bg-stone-100 active:scale-95"
+              >
+                <Languages className="h-3 w-3 text-amber-700" />
+                <span>{lang === 'th' ? 'TH' : 'EN'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Right: Sculpt tools (if sculpt) + Reset */}
@@ -394,7 +374,7 @@ export function TopBar({
 
           <div className="h-4 w-px shrink-0 bg-stone-200" />
 
-          {/* Language + Reset Sand + Clear Objects */}
+          {/* Language + Reset Sand + Clear Objects + Restart */}
           <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -403,19 +383,6 @@ export function TopBar({
               className="flex h-7 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-stone-50 px-1.5 text-[10px] font-bold text-stone-700 active:scale-95"
             >
               {lang === 'th' ? 'TH' : 'EN'}
-            </button>
-            <button
-              type="button"
-              onClick={onToggleAdminMode}
-              title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
-              aria-label={t.adminMode}
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-95 ${
-                isAdminMode
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-stone-200 bg-stone-50 text-stone-600'
-              }`}
-            >
-              {isAdminMode ? <ShieldCheck className="h-3 w-3" /> : <Shield className="h-3 w-3" />}
             </button>
             <button
               type="button"
@@ -538,8 +505,8 @@ export function TopBar({
   // ==================== DESKTOP LAYOUT ====================
   return (
     <header className="pointer-events-none fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2">
-      {/* Left: Title + Mode Toggle */}
-      <div className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+      {/* Left: Title + Mode Toggle + Undo/Redo + Language */}
+      <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
         <div className="flex items-center gap-2 pr-2 border-r border-stone-200">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
             <Mountain className="h-4 w-4" />
@@ -581,67 +548,50 @@ export function TopBar({
             {t.moveSelect}
           </button>
         </div>
-      </div>
 
-      {/* Center: Undo / Redo + Language Toggle + Admin Mode (natural flex item — never overlaps) */}
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1.5 shadow-md backdrop-blur-md">
-        <button
-          type="button"
-          onClick={onUndo}
-          disabled={!canUndo}
-          title={t.undo}
-          aria-label={t.undo}
-          className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
-            canUndo
-              ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
-              : 'cursor-not-allowed text-stone-300'
-          }`}
-        >
-          <Undo2 className="h-4 w-4" />
-        </button>
-        <div className="h-4 w-px bg-stone-200" />
-        <button
-          type="button"
-          onClick={onRedo}
-          disabled={!canRedo}
-          title={t.redo}
-          aria-label={t.redo}
-          className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
-            canRedo
-              ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
-              : 'cursor-not-allowed text-stone-300'
-          }`}
-        >
-          <Redo2 className="h-4 w-4" />
-        </button>
-        <div className="h-4 w-px bg-stone-200" />
-        <button
-          type="button"
-          onClick={toggleLang}
-          title="Switch Language / สลับภาษา"
-          className="flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 active:scale-95"
-        >
-          <Languages className="h-3.5 w-3.5 text-amber-700" />
-          <span>{lang === 'th' ? 'ไทย' : 'EN'}</span>
-        </button>
-        <div className="h-4 w-px bg-stone-200" />
-        <button
-          type="button"
-          onClick={onToggleAdminMode}
-          title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
-          className={`flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold transition-all active:scale-95 ${
-            isAdminMode
-              ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-              : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
-          }`}
-        >
-          {isAdminMode ? (
-            <ShieldCheck className="h-3.5 w-3.5" />
-          ) : (
-            <Shield className="h-3.5 w-3.5 text-stone-500" />
-          )}
-          <span>{isAdminMode ? t.adminModeActive : t.adminMode}</span>
-        </button>
+        <div className="h-5 w-px bg-stone-200" />
+
+        {/* Undo / Redo + Language Toggle attached right next to Move/Select */}
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            title={t.undo}
+            aria-label={t.undo}
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
+              canUndo
+                ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
+                : 'cursor-not-allowed text-stone-300'
+            }`}
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={onRedo}
+            disabled={!canRedo}
+            title={t.redo}
+            aria-label={t.redo}
+            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
+              canRedo
+                ? 'text-stone-700 hover:bg-stone-100 hover:text-stone-950 active:scale-95'
+                : 'cursor-not-allowed text-stone-300'
+            }`}
+          >
+            <Redo2 className="h-4 w-4" />
+          </button>
+          <div className="mx-0.5 h-4 w-px bg-stone-200" />
+          <button
+            type="button"
+            onClick={toggleLang}
+            title="Switch Language / สลับภาษา"
+            className="flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-950 active:scale-95"
+          >
+            <Languages className="h-3.5 w-3.5 text-amber-700" />
+            <span>{lang === 'th' ? 'ไทย' : 'EN'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Right: Sculpt Controls or Move/Select Hint + Reset Sand */}
