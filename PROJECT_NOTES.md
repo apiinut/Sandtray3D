@@ -1,88 +1,137 @@
-# Virtual Sandtray 3D — Project Notes
+# Virtual Sandtray 3D — Project Notes & Agent Handoff Guide
 
-## Overview
-Interactive 3D Virtual Sandtray web application built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS v3**, **Three.js**, **@react-three/fiber**, and **@react-three/drei**.
+## 1. Overview & Deployment
+Interactive 3D Virtual Sandtray Therapy web application built with **React 18**, **TypeScript**, **Vite**, **Tailwind CSS v3**, **Three.js**, **@react-three/fiber**, and **@react-three/drei**.
 
-> **Important:** Always respond to the user in **Thai** (ภาษาไทย) unless requested otherwise.
-> **Git Workflow Rule:** Default to **local edits only** — do NOT commit or push to GitHub unless the user explicitly asks to push.
+- **Repository:** `https://github.com/apiinut/Sandtray3D`
+- **Production URL (Cloudflare Pages):** `https://sandtray3d.pages.dev` (auto-deploys from `main`)
+- **Stack:** React 18.3, TypeScript 5.6, Vite 5.4, Tailwind CSS 3.4, Three.js 0.169, `@react-three/fiber` 8.17, `@react-three/drei` 9.114, `lucide-react` 0.460.
 
----
-
-## Completed Features
-
-### Phase 1: Core Sandbox MVP
-- **Wooden Sandtray** (`14 × 10` interior, warm wood rim, traditional blue sandtray floor, resting on a neutral studio tabletop with `<ContactShadows>`).
-- **Deformable Sand Terrain**: `PlaneGeometry(14, 10, 128, 128)` backed by a `Float32Array` heightmap (`src/utils/heightmap.ts`).
-- **Real-time Sculpting**: `Raise`, `Dig`, `Smooth`, `Reset Sand`, plus `Brush Size` and `Strength` sliders, and a 3D hover brush ring.
-- **Reflective Water Plane**: Positioned at `y = -0.15` so digging reveals water.
-- **Non-conflicting Pointer Controls**: Clear top-bar mode toggle (**Sculpt** vs **Move / Select**), with `OrbitControls` automatically disabled while sculpting or dragging an object.
-
-### Phase 2: Modular Miniatures & `.glb` Support
-- **Data-driven Catalog**: `public/assets/catalog.json` (`id`, `name`, `category`, `modelUrl`, `defaultScale`, `color`).
-- **12 Procedural Starter Miniatures**: `Tree`, `Pine`, `Rock`, `House`, `Castle`, `Bridge`, `Fence`, `Person`, `Cat`, `Boat`, `Star`, `Heart` (`src/components/canvas/ProceduralModels.tsx`).
-- **Automatic `.glb` Loader**: `src/components/canvas/GLTFModel.tsx` uses `useGLTF` with `Suspense` + `ErrorBoundary`, automatically normalizes pivot to bottom-center (`y = 0`), enables shadows, and falls back to procedural models when `modelUrl` is `null` or fails to load.
-- **Collapsible Left Sidebar**: Category tabs (`All`, `Nature`, `Structures`, `Figures`, `Items`), real-time search, and both **Click-to-Place** and **Drag-to-Place** onto exact sand height.
-- **Object Manipulation**: Click to select (ground highlight ring), drag across X/Z auto-snapping to sand height, plus floating bottom control bar (`Rotate Y`, `Scale`, `Height Offset Y`, `Duplicate`, `Delete`, keyboard `Delete`/`Esc`).
-
-### Phase 3: Polish, Camera Presets & Persistence
-- **Camera Presets**: Smoothly animated `Perspective`, `Top-Down`, and `Eye-Level` views (`src/components/ui/ScenePresetsBar.tsx` + `SandtrayScene.tsx`).
-- **Sand Themes**: `Natural Sand`, `White Zen Sand`, `Dark Earth`, and `Snow`.
-- **Fine Beach Sand Material**: Seamless multi-octave procedural albedo, Gaussian-smoothed Sobel `normalMap`, `roughnessMap` with subtle quartz glints, and vertex-color wet-sand darkening near water (`src/utils/sandTexture.ts`, `SandMesh.tsx`).
-- **Save / Load / Snapshot**:
-  - `Save`: Downloads `.json` containing heightmap, placed objects, and sand theme.
-  - `Load`: Restores a saved `.json` scene.
-  - `Take Snapshot`: Downloads a high-res `.png` screenshot of the canvas.
+> **Important Working Rules for Agents:**
+> - Always respond to the user in **Thai** (ภาษาไทย) unless requested otherwise.
+> - Default to **local edits only** — do **NOT** `git commit` or `git push` unless the user explicitly asks.
+> - Always run `npm run build` (`tsc && vite build`) to verify changes before finishing.
 
 ---
 
-## Key Files
-- `public/assets/catalog.json` — Miniature catalog schema
-- `public/assets/models/` — Drop custom `.glb` files here
-- `src/App.tsx` — Top-level state, catalog fetch, Save/Load/Snapshot handlers
-- `src/utils/heightmap.ts` — `Float32Array` heightmap sculpting & bilinear height sampling
-- `src/utils/sandTexture.ts` — Seamless procedural fine beach-sand textures
-- `src/components/canvas/SandtrayScene.tsx` — R3F `<Canvas>`, lighting, camera presets, raycasting, snapshot bridge
-- `src/components/canvas/SandMesh.tsx` — Deformable 128×128 sand mesh & wet-sand vertex shading
-- `src/components/canvas/GLTFModel.tsx` — `.glb` loader with bottom-center pivot normalization
-- `src/components/canvas/ProceduralModels.tsx` — 12 procedural miniature meshes
-- `src/components/ui/TopBar.tsx` — Mode toggle & sculpt controls
-- `src/components/ui/ObjectSidebar.tsx` — Collapsible searchable catalog sidebar
-- `src/components/ui/ObjectControlsBar.tsx` — Floating selected-object controls
-- `src/components/ui/ScenePresetsBar.tsx` — Camera presets, sand themes, Save/Load/Snapshot
+## 2. Research Alignment (Sandtray Therapy Thesis)
+The miniature library and categorization follow the Chulalongkorn University (2025) thesis *"Symbols Selection & Narrative Themes in Sandtray Therapy Among Thais with/without Depression"* (Kevalin Saksiamkul) and Homeyer & Sweeney's (2022) **11 standard sandtray categories**:
+
+1. `People` — split via subcategory filter into `Figures` (20) and `Military & Weapons` (14)
+2. `Animals` (74)
+3. `Vegetation` (11)
+4. `Buildings` (4)
+5. `Vehicles` (5)
+6. `Fences & Signs` (3)
+7. `Natural Items` (5)
+8. `Fantasy` (5)
+9. `Spiritual / Mystical` (6)
+10. `Landscaping` (5)
+11. `Household Items` — split via subcategory filter into `Objects & Furniture` (43) and `Food & Drinks` (112)
+
+### Appendix J — Key 17 Statistically Significant Symbols
+Flagged with `isThesisKey: true` in `catalog.json`, surfaced in a dedicated **`Key 17`** tab in the sidebar, sorted first within their category, and marked with a star badge:
+
+`small_standing_timbers`, `pine_tree`, `stump_with_mushrooms`, `small_pinecone`, `dried_bark`, `piece_of_moss`, `big_pinecone`, `walnut`, `pink_flowers`, `bird_nest`, `natural_crystal`, `skull`, `bed`, `old_camera`, `ladder`, `books`, `drink_glass`.
+
+### Model Design Notes & User Preferences
+- **41 procedural `.glb` models** (the Key 17 + 24 Appendix B essentials) are generated by `scripts/generate-thesis-models.mjs` into `public/assets/models/`.
+- **`Bird Nest.glb`**: Must remain an **empty woven twig nest** (no bird and no eggs inside), per explicit user preference.
+- **`Seashell.glb`**: Parametric solid 3D scallop shell with 11 radiating flutes, scalloped wavy margin, hinge auricles, and tilted upright display angle.
+- **Total Catalog**: **306 items** (296 `.glb` models + 10 procedural starter models).
 
 ---
 
-## Running Locally
-```powershell
+## 3. Architecture & File Map
+
+### Core App & State
+- `src/main.tsx` — Entry point wrapped in `<StrictMode>`.
+- `src/App.tsx` — Top-level state (heightmap/waterMap refs, objects, selection, undo/redo history stack up to 40 snapshots, `localStorage` autosave `sandtray3d:autosave:v1`, catalog fetch, Save/Load JSON with full validation & sanitization, PNG snapshot, golden-angle spiral quick-place).
+- `src/types/sandtray.ts` — Shared TypeScript interfaces (`CatalogItem`, `PlacedObject`, `BrushSettings`, `SavedSandtrayScene`, `TrayShapeId`, `SandThemeId`, etc.).
+- `src/constants/sandtray.ts` — Tray dimensions (`14 × 10`), `SAND_SEGMENTS = 128`, height limits (`SAND_MIN_HEIGHT`, `SAND_MAX_HEIGHT`), `WATER_LEVEL = -0.15`, `PLACEMENT_MARGIN`, `DEFAULT_BRUSH`.
+- `src/data/catalog.ts` — `THESIS_CATEGORY_ORDER`, `DEFAULT_CATALOG` fallback, `SAND_THEMES`, `TRAY_SHAPE_LIST`, `CAMERA_PRESETS`, `DEFAULT_TRAY_COLOR`.
+- `src/hooks/useViewportMode.ts` — Responsive breakpoint detection (`isCompact`, `isLandscapeCompact`) for desktop, tablet, and mobile layouts.
+
+### 3D Canvas (`src/components/canvas/`)
+- `SandtrayScene.tsx` — R3F `<Canvas>`, procedural studio `<Environment resolution={256} frames={1}>` with `<Lightformer>` (zero external CDN HDR dependency), directional/hemisphere lighting, `<ContactShadows>`, camera preset transitions, object drag raycasting, click-vs-drag `onPointerMissed` guard (`5px` threshold), and synchronous `gl.render(scene, camera)` snapshot bridge (no `preserveDrawingBuffer`).
+- `SandMesh.tsx` — Deformable `128×128` sand mesh clipped to active `trayShape` SDF. Uses partial `DirtyRegion` vertex/color/analytical-normal updates, rAF-throttled pointermove sculpting, self-sync guard to avoid duplicate full-mesh rebuilds, `hoverRingRef` (no React state re-renders on hover), and 5px drag threshold in Select mode so camera orbiting never deselects the active object.
+- `WaterPlane.tsx` — Renders localized flood-filled water basins from `waterMapRef`.
+- `WoodenTray.tsx` — Procedurally extruded wooden tray rim & blue base for all 5 tray shapes (`rectangle`, `square`, `circle`, `hexagon`, `octagon`) with customizable rim color.
+- `PlacedObjectItem.tsx` — `React.memo`-wrapped miniature wrapper positioned at `sampleVisualSandHeight(...) + heightOffset`, applies `sizeFactor` to model & selection ring, and handles click-to-select & drag-to-move.
+- `GLTFModel.tsx` — `useGLTF` loader with `SkeletonUtils.clone` (safe for SkinnedMesh), `Suspense` + `ModelErrorBoundary` fallback, bottom-center pivot normalization (`y = 0`), dimension normalization (`1.15 * sizeFactor`), and minimum `0.3` clickable hit-box.
+- `ProceduralModels.tsx` — 12 fallback/starter procedural 3D meshes (`tree`, `pine`, `house`, `castle`, `rock`, `boat`, `person`, `cat`, `bridge`, `fence`, `star`, `heart`).
+
+### UI Components (`src/components/ui/`)
+- `TopBar.tsx` — Mode toggle (`Sculpt` vs `Move / Select`), sculpt tool selector (`Raise`, `Dig`, `Smooth`, `Water`), brush `Size`/`Strength` sliders, `Undo`/`Redo`, `Reset Sand`, `Clear Objects`.
+- `ObjectSidebar.tsx` — Collapsible desktop sidebar / mobile drawer with search, ordered category tabs (`All`, `Key 17`, 11 thesis categories), subcategory filter pills (`Figures` / `Military & Weapons`, `Objects & Furniture` / `Food & Drinks`), lazy-loaded WebP thumbnails, star badges for Key 17, Click-to-Place, and Drag-to-Place.
+- `ObjectControlsBar.tsx` — Floating bottom controls for selected object (`Rotate Y`, `Scale` `0.4x–2.4x`, `Height Offset` `-0.8–4.0`, `Duplicate`, `Delete`, `Deselect`, plus `Delete`/`Esc` keyboard shortcuts).
+- `ScenePresetsBar.tsx` — Camera presets (`Perspective`, `Top-Down`, `Eye-Level`), sand themes (`Natural`, `Zen`, `Earth`, `Snow`), tray shape & color picker, `Save`/`Load` JSON, `Take Snapshot`.
+- `SetupModal.tsx` — Initial onboarding modal to pick tray shape, rim color, and sand theme.
+- `TrayShapeIcon.tsx` — SVG icons for the 5 tray shapes.
+
+### Utilities (`src/utils/`)
+- `heightmap.ts` — `Float32Array` heightmap (`GRID_SIZE = 129`), `applyBrush` (returns `DirtyRegion | null`; `smooth` uses 7-tap separable Gaussian blur + mean blend), `sampleSandHeight`, `applyWallHeightCap`, and `sampleVisualSandHeight` (keeps objects & hover ring flush with SandMesh's wall taper).
+- `water.ts` — Per-basin BFS flood-fill & drain (`toggleWaterAtPoint`), `syncWaterWithTerrain` (with dry fast-exit), `NO_WATER = 99`.
+- `trayShape.ts` — Signed Distance Function (`signedDistanceToTray`) and boundary clamping (`clampToTrayShape`) for all 5 tray shapes.
+- `sandTexture.ts` — Seamless procedural fine beach-sand albedo, Sobel normal map, and roughness map per theme.
+
+### Scripts (`scripts/`)
+- `generate-thesis-models.mjs` — Generates the 41 thesis `.glb` files in `public/assets/models/` using Three.js `GLTFExporter` in Node.js.
+- `generate-catalog.mjs` — Scans `public/assets/models/*.glb` and `public/assets/thumbnails/*.webp`, classifies models using word-boundary regexes + `EXACT_CATEGORY_OVERRIDES`, assigns `subcategory`, `sizeFactor`, and `isThesisKey`, and writes `public/assets/catalog.json`.
+- `generate-thumbnails.mjs` — Launches headless Chrome/Edge (`--no-sandbox --enable-unsafe-swiftshader` on Linux) to render `192×192` transparent `.webp` thumbnails for any model missing a thumbnail (pass `--force` to re-render all).
+
+---
+
+## 4. Key Conventions & Gotchas
+
+### Model Sizing (`sizeFactor` vs `defaultScale`)
+- `GLTFModel.tsx` normalizes every `.glb` so its longest bounding-box dimension equals `1.15` world units (≈ a standing figure), then multiplies by `catalogItem.sizeFactor ?? 1`.
+- User-adjustable `scale` (`PlacedObject.scale`) always starts at `defaultScale = 1.0` so the Scale slider (`0.4x–2.4x`) stays centered regardless of whether the miniature is tiny (`walnut: 0.25`, `small_pinecone: 0.3`, `big_pinecone: 0.45`) or large (`bed: 1.0`, `wooden_hut: 1.6`, `lighthouse: 2.0`).
+- To change a model's intrinsic size, update `SIZE_FACTORS` in `scripts/generate-catalog.mjs` and run `npm run generate:catalog`.
+
+### Build & Chunk Splitting (`vite.config.ts`)
+- Production builds split vendor bundles via `manualChunks`: `index` (~105 KB), `vendor-icons` (~21 KB), `vendor-react` (~146 KB), `vendor-r3f` (~278 KB), and `vendor-three` (~684 KB).
+
+### Scene Validation on Load
+- `src/App.tsx` validates all loaded JSON and `localStorage` data via `sanitizeHeightmap`, `sanitizeWaterMap`, and `sanitizePlacedObjects`: rejects non-finite/wrong-length heightmaps, clamps numeric ranges, replaces unknown `catalogId`s with `'rock'` (with toast notice), re-clamps objects into the loaded `trayShape`, and runs `syncWaterWithTerrain`.
+
+---
+
+## 5. Common Commands & Asset Workflows
+
+```bash
+# Install & run locally
 npm install
 npm run dev
-```
-Production build:
-```powershell
+
+# Type-check & production build
 npm run build
 ```
 
+### Adding a New Custom `.glb` Model
+1. Drop the `.glb` file into `public/assets/models/` (e.g., `My Model.glb`).
+2. Add an exact override (if needed) in `EXACT_CATEGORY_OVERRIDES` and optional size in `SIZE_FACTORS` inside `scripts/generate-catalog.mjs`.
+3. Run:
+   ```bash
+   npm run generate:catalog
+   npm run generate:thumbnails
+   npm run generate:catalog   # updates thumbnailUrl in catalog.json
+   ```
+
+### Editing One of the 41 Procedural Thesis Models
+1. Edit the builder function in `scripts/generate-thesis-models.mjs`.
+2. Regenerate the `.glb` and delete only the affected thumbnail(s) so Chrome re-renders just those:
+   ```bash
+   npm run generate:thesis-models
+   rm -f public/assets/thumbnails/<model_id>.webp
+   npm run generate:thumbnails
+   ```
+
 ---
 
-## Adding Custom `.glb` Models
-1. Place your `.glb` file in `public/assets/models/` (e.g., `dragon.glb`).
-2. Add an entry to `public/assets/catalog.json`:
-```json
-{
-  "id": "dragon",
-  "name": "Dragon",
-  "category": "Figures",
-  "modelUrl": "/assets/models/dragon.glb",
-  "defaultScale": 1.0,
-  "color": "#7c5cbf"
-}
-```
-
----
-
-## Potential Next Ideas
-- Undo / Redo stack for sand sculpting and object edits
-- Animated water ripples / caustics
-- Real wood-grain texture for the wooden tray walls
-- Mobile / touch-screen sculpting & gesture polish
-- Hosting / deployment (e.g., Cloudflare Pages / Vercel)
+## 6. Potential Next Enhancements
+- Replace selected procedural thesis models with higher-detail sculpted `.glb` assets where desired.
+- Bilingual Thai / English UI toggle (category labels, miniature names, tooltips).
+- Session journaling / therapist notes panel saved alongside the scene JSON & PNG export.
+- Subtle animated water ripples / caustics on filled basins.
+- Wood-grain procedural texture on the wooden tray rim.
