@@ -396,10 +396,10 @@ function buildBirdNest() {
     new THREE.Vector2(0.42, 0.07),
     new THREE.Vector2(0.46, 0.19),
     new THREE.Vector2(0.42, 0.25),
-    new THREE.Vector2(0.35, 0.23),
-    new THREE.Vector2(0.27, 0.13),
-    new THREE.Vector2(0.14, 0.08),
-    new THREE.Vector2(0.0, 0.075),
+    new THREE.Vector2(0.34, 0.23),
+    new THREE.Vector2(0.25, 0.12),
+    new THREE.Vector2(0.13, 0.075),
+    new THREE.Vector2(0.0, 0.07),
   ];
   const bowlGeo = new THREE.LatheGeometry(bowlProfile, 24);
   addMesh(g, bowlGeo, innerMat, [0, 0, 0]);
@@ -407,11 +407,11 @@ function buildBirdNest() {
   // Multi-layered woven twigs wrapping the nest exterior and rim
   const rand = mulberry32(174);
   const twigMats = [twig1, twig2, twig3, strawMat];
-  for (let i = 0; i < 44; i++) {
-    const a = (i / 44) * Math.PI * 2 + (rand() - 0.5) * 0.24;
+  for (let i = 0; i < 52; i++) {
+    const a = (i / 52) * Math.PI * 2 + (rand() - 0.5) * 0.24;
     const layer = i % 3;
     const r = 0.35 + layer * 0.038 + rand() * 0.04;
-    const y = 0.05 + layer * 0.068 + rand() * 0.05;
+    const y = 0.05 + layer * 0.072 + rand() * 0.05;
     const len = 0.22 + rand() * 0.18;
     const rad = 0.013 + rand() * 0.008;
     const twig = new THREE.CylinderGeometry(rad * 0.78, rad, len, 6);
@@ -424,59 +424,23 @@ function buildBirdNest() {
     );
   }
 
-  // Soft nestling bird sitting cozily inside the nest
-  const bird = new THREE.Group();
-  const bodyMat = mat('#8b6244', 0.78);
-  const wingMat = mat('#66452e', 0.82);
-  const breastMat = mat('#e3a268', 0.76);
-  const headMat = mat('#7c563a', 0.76);
-  const beakMat = mat('#e8a334', 0.45, 0.05);
-  const eyeMat = mat('#151515', 0.18, 0.15);
-  const eyeHighlightMat = mat('#ffffff', 0.15, 0.05);
-
-  // Plump oval body nestled in the bowl
-  addMesh(bird, new THREE.SphereGeometry(0.18, 16, 14), bodyMat, [0, 0.22, 0], [0.12, 0, 0], [0.95, 0.84, 1.25]);
-  // Warm robin-orange/cream breast puff
-  addMesh(bird, new THREE.SphereGeometry(0.14, 14, 12), breastMat, [0, 0.21, 0.10], [0, 0, 0], [0.88, 0.82, 0.82]);
-
-  // Folded wings tucked on both sides
-  addMesh(bird, new THREE.SphereGeometry(0.135, 14, 10), wingMat, [-0.145, 0.23, -0.02], [0.18, -0.18, 0.25], [0.42, 0.68, 1.25]);
-  addMesh(bird, new THREE.SphereGeometry(0.135, 14, 10), wingMat, [0.145, 0.23, -0.02], [0.18, 0.18, -0.25], [0.42, 0.68, 1.25]);
-
-  // Upturned fanned tail feathers peeking over the back rim of the nest
-  const tailOffsets = [
-    { x: 0, ry: 0, s: 1.0 },
-    { x: -0.045, ry: -0.22, s: 0.9 },
-    { x: 0.045, ry: 0.22, s: 0.9 },
-  ];
-  for (const t of tailOffsets) {
+  // Soft woven straw wisps lining the empty hollow interior and upper rim
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+    const r = 0.16 + rand() * 0.20;
+    const y = 0.085 + (r - 0.16) * 0.65 + rand() * 0.025;
+    const len = 0.16 + rand() * 0.12;
+    const wisp = new THREE.CylinderGeometry(0.007, 0.009, len, 5);
     addMesh(
-      bird,
-      new THREE.BoxGeometry(0.055, 0.018, 0.24),
-      wingMat,
-      [t.x, 0.30, -0.24],
-      [0.48, t.ry, 0],
-      [t.s, 1, t.s]
+      g,
+      wisp,
+      i % 2 === 0 ? strawMat : twig2,
+      [Math.cos(a) * r, y, Math.sin(a) * r],
+      [Math.PI / 2 + (rand() - 0.5) * 0.25, 0, a + (rand() - 0.5) * 0.4]
     );
   }
 
-  // Round head perched forward and slightly raised
-  addMesh(bird, new THREE.SphereGeometry(0.125, 16, 14), headMat, [0, 0.36, 0.14], [0, 0, 0], [0.96, 0.94, 1.02]);
-
-  // Pointed yellow-orange beak
-  addMesh(bird, new THREE.ConeGeometry(0.042, 0.13, 10), beakMat, [0, 0.355, 0.29], [Math.PI / 2 + 0.06, 0, 0]);
-
-  // Glossy black eyes with tiny catchlights
-  for (const side of [-1, 1]) {
-    addMesh(bird, new THREE.SphereGeometry(0.024, 10, 8), eyeMat, [side * 0.088, 0.385, 0.215]);
-    addMesh(bird, new THREE.SphereGeometry(0.008, 6, 6), eyeHighlightMat, [side * 0.095, 0.395, 0.232]);
-  }
-
-  // Slight natural turn so the bird faces 3/4 toward the camera
-  bird.rotation.y = 0.28;
-  g.add(bird);
-
-  return normalizeBottomCenter(g, 0.96);
+  return normalizeBottomCenter(g, 0.94);
 }
 
 function buildNaturalCrystal() {
