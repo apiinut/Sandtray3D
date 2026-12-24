@@ -194,6 +194,9 @@ export function syncWaterWithTerrain(
   waterMap: Float32Array,
   trayShape: TrayShapeId
 ): boolean {
+  // Fast exit: avoid allocating BFS queue and scanning SDFs when the tray is dry
+  if (!hasAnyWater(waterMap)) return false;
+
   let changed = false;
   const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
   let head = 0;

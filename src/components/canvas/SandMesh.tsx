@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import {
@@ -9,10 +9,19 @@ import {
 } from '../../constants/sandtray';
 import { SAND_THEMES } from '../../data/catalog';
 import type { BrushSettings, InteractionMode, SandThemeId, TrayShapeId } from '../../types/sandtray';
-import { applyBrush, GRID_SIZE, sampleSandHeight } from '../../utils/heightmap';
+import {
+  applyBrush,
+  applyWallHeightCap,
+  GRID_SIZE,
+  sampleVisualSandHeight,
+} from '../../utils/heightmap';
 import { createSandTextures } from '../../utils/sandTexture';
 import { signedDistanceToTray } from '../../utils/trayShape';
 import { NO_WATER } from '../../utils/water';
+
+const CLICK_DRAG_THRESHOLD_PX = 5;
+const GRID_STEP_X = TRAY_WIDTH / SAND_SEGMENTS;
+const GRID_STEP_Z = TRAY_DEPTH / SAND_SEGMENTS;
 
 interface SandMeshProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
@@ -48,7 +57,20 @@ export function SandMesh({
   sandMeshRef,
 }: SandMeshProps) {
   const isSculptingRef = useRef(false);
-  const [hoverPoint, setHoverPoint] = useState<[number, number, number] | null>(null);
+  const hoverRingRef = useRef<THREE.Mesh | null>(null);
+  const selectDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const pendingSculptPointRef = useRef<{ x: number; z: number } | null>(null);
+  const sculptRafRef = useRef<number | null>(null);
+  const selfTerrainSyncPendingRef = useRef(false);
+  const prevSyncDepsRef = useRef({ waterVersion, sandTheme, trayShape, initialized: false });
+
+  // Keep latest brush / trayShape / callbacks accessible inside rAF without recreating listeners
+  const brushRef = useRef(brush);
+  brushRef.current = brush;
+  const trayShapeRef = useRef(trayShape);
+  trayShapeRef.current = trayShape;
+  const onTerrainChangedRef = useRef(onTerrainChanged);
+  onTerrainChangedRef.current = onTerrainChanged;
 
   const themeConfig = SAND_THEMES[sandTheme];
   const textures = useMemo(() => createSandTextures(sandTheme), [sandTheme]);
@@ -104,85 +126,203 @@ export function SandMesh({
     };
   }, [textures]);
 
-  const syncGeometryFromHeightmap = () => {
-    const pos = geometry.attributes.position as THREE.BufferAttribute;
-    const col = geometry.attributes.color as THREE.BufferAttribute;
-    const data = heightmapRef.current;
-    const waterMap = waterMapRef.current;
-    const count = GRID_SIZE * GRID_SIZE;
+  const syncGeometryRegion = useCallback(
+    (minX: number, maxX: number, minZ: number, maxZ: number, fullNormals: boolean) => {
+      const pos = geometry.attributes.position as THREE.BufferAttribute;
+      const col = geometry.attributes.color as THREE.BufferAttribute;
+      const data = heightmapRef.current;
+      const waterMap = waterMapRef.current;
 
-    for (let i = 0; i < count; i++) {
-      // Smoothly taper border vertices near wooden rim so switching shapes never pokes sand over walls
-      const rawH = data[i];
-      const sd = vertexSignedDists[i];
-      const wallTaper = Math.min(1, Math.max(0, -sd / 0.85));
-      const localMaxH = 0.72 + (SAND_MAX_HEIGHT - 0.72) * wallTaper;
-      const h = Math.min(rawH, localMaxH);
-      pos.setY(i, h);
+      for (let iz = minZ; iz <= maxZ; iz++) {
+        const rowOffset = iz * GRID_SIZE;
+        for (let ix = minX; ix <= maxX; ix++) {
+          const i = rowOffset + ix;
+          // Smoothly taper border vertices near wooden rim so switching shapes never pokes sand over walls
+          const h = applyWallHeightCap(data[i], vertexSignedDists[i]);
+          pos.setY(i, h);
 
-      // Check local water presence (cell itself or 2-cell shoreline border around filled basins)
-      let localWaterLevel = waterMap[i];
-      if (localWaterLevel >= NO_WATER - 1) {
-        const ix = i % GRID_SIZE;
-        const iz = (i - ix) / GRID_SIZE;
-        for (let oz = -2; oz <= 2 && localWaterLevel >= NO_WATER - 1; oz += 2) {
-          const nz = iz + oz;
-          if (nz < 0 || nz > SAND_SEGMENTS) continue;
-          for (let ox = -2; ox <= 2; ox += 2) {
-            const nx = ix + ox;
-            if (nx < 0 || nx > SAND_SEGMENTS) continue;
-            const wl = waterMap[nz * GRID_SIZE + nx];
-            if (wl < NO_WATER - 1) {
-              localWaterLevel = wl;
-              break;
+          // Check local water presence (cell itself or 2-cell shoreline border around filled basins)
+          let localWaterLevel = waterMap[i];
+          if (localWaterLevel >= NO_WATER - 1) {
+            for (let oz = -2; oz <= 2 && localWaterLevel >= NO_WATER - 1; oz += 2) {
+              const nz = iz + oz;
+              if (nz < 0 || nz > SAND_SEGMENTS) continue;
+              for (let ox = -2; ox <= 2; ox += 2) {
+                const nx = ix + ox;
+                if (nx < 0 || nx > SAND_SEGMENTS) continue;
+                const wl = waterMap[nz * GRID_SIZE + nx];
+                if (wl < NO_WATER - 1) {
+                  localWaterLevel = wl;
+                  break;
+                }
+              }
             }
           }
+
+          // Smooth wet-sand darkening ONLY around filled basins + subtle dry-ridge warmth on peaks
+          let r = 1.0;
+          let g = 1.0;
+          let b = 1.0;
+
+          if (localWaterLevel < NO_WATER - 1 && h < localWaterLevel + 0.14) {
+            const wetStart = localWaterLevel + 0.14;
+            const wetFull = localWaterLevel - 0.08;
+            const t = Math.max(0, Math.min(1, (wetStart - h) / (wetStart - wetFull)));
+            // Smoothstep wet transition
+            const wet = t * t * (3 - 2 * t);
+            if (sandTheme === 'snow') {
+              r = 1.0 - wet * 0.22;
+              g = 1.0 - wet * 0.16;
+              b = 1.0 - wet * 0.08;
+            } else {
+              r = 1.0 - wet * 0.24;
+              g = 1.0 - wet * 0.29;
+              b = 1.0 - wet * 0.35;
+            }
+          } else if (h > 0.05) {
+            const lift = Math.min(1, h / SAND_MAX_HEIGHT) * 0.07;
+            r = 1.0 + lift;
+            g = 1.0 + lift * 0.92;
+            b = 1.0 + lift * 0.78;
+          }
+
+          col.setXYZ(i, r, g, b);
         }
       }
 
-      // Smooth wet-sand darkening ONLY around filled basins + subtle dry-ridge warmth on peaks
-      let r = 1.0;
-      let g = 1.0;
-      let b = 1.0;
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
 
-      if (localWaterLevel < NO_WATER - 1 && h < localWaterLevel + 0.14) {
-        const wetStart = localWaterLevel + 0.14;
-        const wetFull = localWaterLevel - 0.08;
-        const t = Math.max(0, Math.min(1, (wetStart - h) / (wetStart - wetFull)));
-        // Smoothstep wet transition
-        const wet = t * t * (3 - 2 * t);
-        if (sandTheme === 'snow') {
-          r = 1.0 - wet * 0.22;
-          g = 1.0 - wet * 0.16;
-          b = 1.0 - wet * 0.08;
-        } else {
-          r = 1.0 - wet * 0.24;
-          g = 1.0 - wet * 0.29;
-          b = 1.0 - wet * 0.35;
+      if (fullNormals) {
+        geometry.computeVertexNormals();
+      } else {
+        // Fast analytical heightfield normals only for the dirty region (+1 border ring)
+        const norm = geometry.attributes.normal as THREE.BufferAttribute;
+        const nMinX = Math.max(0, minX - 1);
+        const nMaxX = Math.min(SAND_SEGMENTS, maxX + 1);
+        const nMinZ = Math.max(0, minZ - 1);
+        const nMaxZ = Math.min(SAND_SEGMENTS, maxZ + 1);
+
+        for (let iz = nMinZ; iz <= nMaxZ; iz++) {
+          const zU = Math.max(0, iz - 1);
+          const zD = Math.min(SAND_SEGMENTS, iz + 1);
+          const spanZ = (zD - zU) * GRID_STEP_Z;
+          const rowOffset = iz * GRID_SIZE;
+          const rowU = zU * GRID_SIZE;
+          const rowD = zD * GRID_SIZE;
+
+          for (let ix = nMinX; ix <= nMaxX; ix++) {
+            const xL = Math.max(0, ix - 1);
+            const xR = Math.min(SAND_SEGMENTS, ix + 1);
+            const spanX = (xR - xL) * GRID_STEP_X;
+
+            const dhx = (pos.getY(rowOffset + xR) - pos.getY(rowOffset + xL)) / spanX;
+            const dhz = (pos.getY(rowD + ix) - pos.getY(rowU + ix)) / spanZ;
+
+            const nx = -dhx;
+            const nz = -dhz;
+            const invLen = 1 / Math.hypot(nx, 1, nz);
+            norm.setXYZ(rowOffset + ix, nx * invLen, invLen, nz * invLen);
+          }
         }
-      } else if (h > 0.05) {
-        const lift = Math.min(1, h / SAND_MAX_HEIGHT) * 0.07;
-        r = 1.0 + lift;
-        g = 1.0 + lift * 0.92;
-        b = 1.0 + lift * 0.78;
+        norm.needsUpdate = true;
       }
-
-      col.setXYZ(i, r, g, b);
-    }
-
-    pos.needsUpdate = true;
-    col.needsUpdate = true;
-    geometry.computeVertexNormals();
-  };
+    },
+    [geometry, heightmapRef, waterMapRef, vertexSignedDists, sandTheme]
+  );
 
   useEffect(() => {
-    syncGeometryFromHeightmap();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terrainVersion, waterVersion, sandTheme, trayShape]);
+    const prev = prevSyncDepsRef.current;
+    const onlyTerrainChanged =
+      prev.initialized &&
+      prev.waterVersion === waterVersion &&
+      prev.sandTheme === sandTheme &&
+      prev.trayShape === trayShape;
+
+    prevSyncDepsRef.current = { waterVersion, sandTheme, trayShape, initialized: true };
+
+    // Skip redundant full-mesh rebuild when this terrainVersion bump came from our own local sculpt
+    if (onlyTerrainChanged && selfTerrainSyncPendingRef.current) {
+      selfTerrainSyncPendingRef.current = false;
+      return;
+    }
+    selfTerrainSyncPendingRef.current = false;
+    syncGeometryRegion(0, SAND_SEGMENTS, 0, SAND_SEGMENTS, true);
+  }, [terrainVersion, waterVersion, sandTheme, trayShape, syncGeometryRegion]);
+
+  // Hide brush indicator ring immediately when leaving sculpt mode
+  useEffect(() => {
+    if (mode !== 'sculpt' && hoverRingRef.current) {
+      hoverRingRef.current.visible = false;
+    }
+  }, [mode]);
+
+  const updateHoverRing = useCallback(
+    (worldX: number, worldZ: number) => {
+      const ring = hoverRingRef.current;
+      if (!ring) return;
+      const y = sampleVisualSandHeight(heightmapRef.current, worldX, worldZ, trayShapeRef.current);
+      ring.position.set(worldX, y + 0.03, worldZ);
+      ring.visible = true;
+    },
+    [heightmapRef]
+  );
+
+  const sculptAtWorldPoint = useCallback(
+    (worldX: number, worldZ: number) => {
+      const currentBrush = brushRef.current;
+      const dirty = applyBrush(
+        heightmapRef.current,
+        worldX,
+        worldZ,
+        currentBrush.tool,
+        currentBrush.size,
+        currentBrush.strength,
+        trayShapeRef.current
+      );
+      if (dirty) {
+        syncGeometryRegion(dirty.minX, dirty.maxX, dirty.minZ, dirty.maxZ, false);
+        selfTerrainSyncPendingRef.current = true;
+        onTerrainChangedRef.current();
+      }
+      updateHoverRing(worldX, worldZ);
+    },
+    [heightmapRef, syncGeometryRegion, updateHoverRing]
+  );
+
+  const cancelPendingSculpt = useCallback(() => {
+    if (sculptRafRef.current !== null) {
+      cancelAnimationFrame(sculptRafRef.current);
+      sculptRafRef.current = null;
+    }
+    pendingSculptPointRef.current = null;
+  }, []);
+
+  const scheduleSculptPoint = useCallback(
+    (worldX: number, worldZ: number) => {
+      pendingSculptPointRef.current = { x: worldX, z: worldZ };
+      if (sculptRafRef.current !== null) return;
+      sculptRafRef.current = requestAnimationFrame(() => {
+        sculptRafRef.current = null;
+        const pt = pendingSculptPointRef.current;
+        pendingSculptPointRef.current = null;
+        if (pt && isSculptingRef.current) {
+          sculptAtWorldPoint(pt.x, pt.z);
+        }
+      });
+    },
+    [sculptAtWorldPoint]
+  );
 
   useEffect(() => {
     const endSculpt = () => {
+      selectDownPosRef.current = null;
       if (isSculptingRef.current) {
+        const pending = pendingSculptPointRef.current;
+        cancelPendingSculpt();
+        if (pending) {
+          sculptAtWorldPoint(pending.x, pending.z);
+        }
         isSculptingRef.current = false;
         onSculptStateChange(false);
       }
@@ -190,26 +330,11 @@ export function SandMesh({
     window.addEventListener('pointerup', endSculpt);
     window.addEventListener('pointercancel', endSculpt);
     return () => {
+      cancelPendingSculpt();
       window.removeEventListener('pointerup', endSculpt);
       window.removeEventListener('pointercancel', endSculpt);
     };
-  }, [onSculptStateChange]);
-
-  const sculptAtPoint = (point: THREE.Vector3) => {
-    const changed = applyBrush(
-      heightmapRef.current,
-      point.x,
-      point.z,
-      brush.tool,
-      brush.size,
-      brush.strength,
-      trayShape
-    );
-    if (changed) {
-      syncGeometryFromHeightmap();
-      onTerrainChanged();
-    }
-  };
+  }, [onSculptStateChange, cancelPendingSculpt, sculptAtWorldPoint]);
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (e.button !== 0) return;
@@ -217,6 +342,7 @@ export function SandMesh({
     // On touch screens, if a second finger touches down (pinch-zoom / pan), yield to OrbitControls
     if (e.nativeEvent.pointerType === 'touch' && !e.nativeEvent.isPrimary) {
       if (isSculptingRef.current) {
+        cancelPendingSculpt();
         isSculptingRef.current = false;
         onSculptStateChange(false);
       }
@@ -232,39 +358,56 @@ export function SandMesh({
       onSculptStart();
       isSculptingRef.current = true;
       onSculptStateChange(true);
-      sculptAtPoint(e.point);
-      const y = sampleSandHeight(heightmapRef.current, e.point.x, e.point.z);
-      setHoverPoint([e.point.x, y + 0.03, e.point.z]);
+      sculptAtWorldPoint(e.point.x, e.point.z);
     } else {
-      onBackgroundClick();
+      // Record pointer-down position so dragging to orbit camera does not deselect the object
+      selectDownPosRef.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
     }
   };
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
     if (mode !== 'sculpt') {
-      if (hoverPoint) setHoverPoint(null);
+      if (hoverRingRef.current) hoverRingRef.current.visible = false;
       return;
     }
 
     e.stopPropagation();
-    const y = sampleSandHeight(heightmapRef.current, e.point.x, e.point.z);
-    setHoverPoint([e.point.x, y + 0.03, e.point.z]);
+    updateHoverRing(e.point.x, e.point.z);
 
     if (isSculptingRef.current) {
-      sculptAtPoint(e.point);
+      scheduleSculptPoint(e.point.x, e.point.z);
     }
   };
 
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
     if (isSculptingRef.current) {
       e.stopPropagation();
+      const pending = pendingSculptPointRef.current;
+      cancelPendingSculpt();
+      if (pending) {
+        sculptAtWorldPoint(pending.x, pending.z);
+      }
       isSculptingRef.current = false;
       onSculptStateChange(false);
+      return;
+    }
+
+    if (mode === 'select' && selectDownPosRef.current) {
+      const dist = Math.hypot(
+        e.nativeEvent.clientX - selectDownPosRef.current.x,
+        e.nativeEvent.clientY - selectDownPosRef.current.y
+      );
+      selectDownPosRef.current = null;
+      if (dist <= CLICK_DRAG_THRESHOLD_PX) {
+        onBackgroundClick();
+      }
     }
   };
 
   const handlePointerOut = () => {
-    setHoverPoint(null);
+    if (hoverRingRef.current) {
+      hoverRingRef.current.visible = false;
+    }
   };
 
   const brushRingColor =
@@ -305,21 +448,20 @@ export function SandMesh({
         />
       </mesh>
 
-      {mode === 'sculpt' && hoverPoint && (
-        <mesh
-          position={hoverPoint}
-          rotation={[-Math.PI / 2, 0, 0]}
-          raycast={() => null}
-        >
-          <ringGeometry args={[Math.max(0.08, hoverRingRadius - 0.06), hoverRingRadius, 48]} />
-          <meshBasicMaterial
-            color={brushRingColor}
-            transparent
-            opacity={0.75}
-            depthWrite={false}
-          />
-        </mesh>
-      )}
+      <mesh
+        ref={hoverRingRef}
+        visible={false}
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => null}
+      >
+        <ringGeometry args={[Math.max(0.08, hoverRingRadius - 0.06), hoverRingRadius, 48]} />
+        <meshBasicMaterial
+          color={brushRingColor}
+          transparent
+          opacity={0.75}
+          depthWrite={false}
+        />
+      </mesh>
     </group>
   );
 }

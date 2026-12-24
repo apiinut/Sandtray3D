@@ -1,32 +1,31 @@
+import { memo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { CatalogItem, InteractionMode, PlacedObject } from '../../types/sandtray';
-import { sampleSandHeight } from '../../utils/heightmap';
 import { GLTFModelWithFallback } from './GLTFModel';
 import { ProceduralModel } from './ProceduralModels';
 
 interface PlacedObjectItemProps {
   item: PlacedObject;
   catalogItem: CatalogItem | undefined;
-  heightmapRef: React.MutableRefObject<Float32Array>;
-  terrainVersion: number;
+  sandY: number;
   mode: InteractionMode;
   isSelected: boolean;
   onSelect: (id: string) => void;
   onStartDrag: (id: string, clientX: number, clientY: number) => void;
 }
 
-export function PlacedObjectItem({
+export const PlacedObjectItem = memo(function PlacedObjectItem({
   item,
   catalogItem,
-  heightmapRef,
-  terrainVersion: _terrainVersion,
+  sandY,
   mode,
   isSelected,
   onSelect,
   onStartDrag,
 }: PlacedObjectItemProps) {
-  const sandY = sampleSandHeight(heightmapRef.current, item.x, item.z);
   const finalY = sandY + item.heightOffset;
+  const sizeFactor = catalogItem?.sizeFactor ?? 1;
+  const ringFactor = Math.max(0.45, Math.min(1.4, sizeFactor));
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     if (mode !== 'select' || e.button !== 0) return;
@@ -47,7 +46,11 @@ export function PlacedObjectItem({
       onPointerDown={handlePointerDown}
     >
       {catalogItem?.modelUrl ? (
-        <GLTFModelWithFallback url={catalogItem.modelUrl} fallback={fallbackModel} />
+        <GLTFModelWithFallback
+          url={catalogItem.modelUrl}
+          sizeFactor={sizeFactor}
+          fallback={fallbackModel}
+        />
       ) : (
         fallbackModel
       )}
@@ -59,10 +62,10 @@ export function PlacedObjectItem({
           rotation={[-Math.PI / 2, 0, 0]}
           raycast={() => null}
         >
-          <ringGeometry args={[0.56, 0.68, 40]} />
+          <ringGeometry args={[0.56 * ringFactor, 0.68 * ringFactor, 40]} />
           <meshBasicMaterial color="#d97706" transparent opacity={0.9} depthWrite={false} />
         </mesh>
       )}
     </group>
   );
-}
+});

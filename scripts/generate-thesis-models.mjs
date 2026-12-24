@@ -383,42 +383,100 @@ function buildPinkFlowers() {
 
 function buildBirdNest() {
   const g = new THREE.Group();
-  const twig1 = mat('#7c5634', 0.93);
-  const twig2 = mat('#966c44', 0.91);
-  const innerMat = mat('#5c3e24', 0.95);
-  const eggMat = mat('#d4e8ec', 0.38, 0.05);
+  const twig1 = mat('#7a5332', 0.93);
+  const twig2 = mat('#986d45', 0.91);
+  const twig3 = mat('#5e3f25', 0.95);
+  const strawMat = mat('#b68f5c', 0.9);
+  const innerMat = mat('#4e341e', 0.96);
 
-  // Base woven bowl
-  const bowl = new THREE.CylinderGeometry(0.42, 0.28, 0.20, 18, 1, false);
-  addMesh(g, bowl, innerMat, [0, 0.10, 0]);
-  // Woven twig rings around the rim
+  // Hollow concave woven bowl via LatheGeometry
+  const bowlProfile = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.28, 0.0),
+    new THREE.Vector2(0.42, 0.07),
+    new THREE.Vector2(0.46, 0.19),
+    new THREE.Vector2(0.42, 0.25),
+    new THREE.Vector2(0.35, 0.23),
+    new THREE.Vector2(0.27, 0.13),
+    new THREE.Vector2(0.14, 0.08),
+    new THREE.Vector2(0.0, 0.075),
+  ];
+  const bowlGeo = new THREE.LatheGeometry(bowlProfile, 24);
+  addMesh(g, bowlGeo, innerMat, [0, 0, 0]);
+
+  // Multi-layered woven twigs wrapping the nest exterior and rim
   const rand = mulberry32(174);
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2 + rand() * 0.2;
-    const r = 0.34 + rand() * 0.09;
-    const y = 0.08 + rand() * 0.16;
-    const len = 0.22 + rand() * 0.16;
-    const twig = new THREE.CylinderGeometry(0.016, 0.022, len, 6);
+  const twigMats = [twig1, twig2, twig3, strawMat];
+  for (let i = 0; i < 44; i++) {
+    const a = (i / 44) * Math.PI * 2 + (rand() - 0.5) * 0.24;
+    const layer = i % 3;
+    const r = 0.35 + layer * 0.038 + rand() * 0.04;
+    const y = 0.05 + layer * 0.068 + rand() * 0.05;
+    const len = 0.22 + rand() * 0.18;
+    const rad = 0.013 + rand() * 0.008;
+    const twig = new THREE.CylinderGeometry(rad * 0.78, rad, len, 6);
     addMesh(
       g,
       twig,
-      i % 2 === 0 ? twig1 : twig2,
+      twigMats[i % twigMats.length],
       [Math.cos(a) * r, y, Math.sin(a) * r],
-      [Math.PI / 2 + (rand() - 0.5) * 0.35, 0, a + (rand() - 0.5) * 0.3]
+      [Math.PI / 2 + (rand() - 0.5) * 0.32, 0, a + (rand() - 0.5) * 0.35]
     );
   }
 
-  // 3 small pale blue-white eggs inside
-  const eggs = [
-    [-0.10, 0.20, 0.05, 0.2, 0.4, 0.3],
-    [0.10, 0.20, 0.04, -0.3, 0.2, -0.2],
-    [0.0, 0.21, -0.10, 0.25, -0.5, 0.1],
-  ];
-  eggs.forEach(([x, y, z, rx, ry, rz]) => {
-    addMesh(g, new THREE.SphereGeometry(0.085, 12, 10), eggMat, [x, y, z], [rx, ry, rz], [0.85, 1.18, 0.85]);
-  });
+  // Soft nestling bird sitting cozily inside the nest
+  const bird = new THREE.Group();
+  const bodyMat = mat('#8b6244', 0.78);
+  const wingMat = mat('#66452e', 0.82);
+  const breastMat = mat('#e3a268', 0.76);
+  const headMat = mat('#7c563a', 0.76);
+  const beakMat = mat('#e8a334', 0.45, 0.05);
+  const eyeMat = mat('#151515', 0.18, 0.15);
+  const eyeHighlightMat = mat('#ffffff', 0.15, 0.05);
 
-  return normalizeBottomCenter(g, 0.92);
+  // Plump oval body nestled in the bowl
+  addMesh(bird, new THREE.SphereGeometry(0.18, 16, 14), bodyMat, [0, 0.22, 0], [0.12, 0, 0], [0.95, 0.84, 1.25]);
+  // Warm robin-orange/cream breast puff
+  addMesh(bird, new THREE.SphereGeometry(0.14, 14, 12), breastMat, [0, 0.21, 0.10], [0, 0, 0], [0.88, 0.82, 0.82]);
+
+  // Folded wings tucked on both sides
+  addMesh(bird, new THREE.SphereGeometry(0.135, 14, 10), wingMat, [-0.145, 0.23, -0.02], [0.18, -0.18, 0.25], [0.42, 0.68, 1.25]);
+  addMesh(bird, new THREE.SphereGeometry(0.135, 14, 10), wingMat, [0.145, 0.23, -0.02], [0.18, 0.18, -0.25], [0.42, 0.68, 1.25]);
+
+  // Upturned fanned tail feathers peeking over the back rim of the nest
+  const tailOffsets = [
+    { x: 0, ry: 0, s: 1.0 },
+    { x: -0.045, ry: -0.22, s: 0.9 },
+    { x: 0.045, ry: 0.22, s: 0.9 },
+  ];
+  for (const t of tailOffsets) {
+    addMesh(
+      bird,
+      new THREE.BoxGeometry(0.055, 0.018, 0.24),
+      wingMat,
+      [t.x, 0.30, -0.24],
+      [0.48, t.ry, 0],
+      [t.s, 1, t.s]
+    );
+  }
+
+  // Round head perched forward and slightly raised
+  addMesh(bird, new THREE.SphereGeometry(0.125, 16, 14), headMat, [0, 0.36, 0.14], [0, 0, 0], [0.96, 0.94, 1.02]);
+
+  // Pointed yellow-orange beak
+  addMesh(bird, new THREE.ConeGeometry(0.042, 0.13, 10), beakMat, [0, 0.355, 0.29], [Math.PI / 2 + 0.06, 0, 0]);
+
+  // Glossy black eyes with tiny catchlights
+  for (const side of [-1, 1]) {
+    addMesh(bird, new THREE.SphereGeometry(0.024, 10, 8), eyeMat, [side * 0.088, 0.385, 0.215]);
+    addMesh(bird, new THREE.SphereGeometry(0.008, 6, 6), eyeHighlightMat, [side * 0.095, 0.395, 0.232]);
+  }
+
+  // Slight natural turn so the bird faces 3/4 toward the camera
+  bird.rotation.y = 0.28;
+  g.add(bird);
+
+  return normalizeBottomCenter(g, 0.96);
 }
 
 function buildNaturalCrystal() {
@@ -454,27 +512,179 @@ function buildNaturalCrystal() {
 
 function buildSeashell() {
   const g = new THREE.Group();
-  const shellOuter = mat('#f0d8c0', 0.48, 0.05);
-  const shellRidge = mat('#e3bfa0', 0.52, 0.05);
-  const shellInner = mat('#f8e8dc', 0.35, 0.08);
 
-  // Scallop fan ribs
-  for (let i = -4; i <= 4; i++) {
-    const a = i * 0.18;
-    const len = 0.56 - Math.abs(i) * 0.032;
-    const rib = new THREE.ConeGeometry(0.075, len, 8);
-    addMesh(
-      g,
-      rib,
-      i % 2 === 0 ? shellOuter : shellRidge,
-      [Math.sin(a) * (len * 0.45), 0.12 + Math.cos(a * 1.4) * 0.06, Math.cos(a) * (len * 0.45) - 0.18],
-      [-Math.PI / 2 - 0.22, 0, -a],
-      [1.0, 1.0, 0.48]
-    );
+  // Parametric solid scallop shell with curved dome, 11 radiating flutes, wavy scalloped rim,
+  // concentric growth bands, and vertex-colored peach/coral-to-ivory gradients.
+  const uSegs = 28;
+  const vSegs = 56;
+  const numRibs = 11;
+  const maxAngle = 0.43 * Math.PI; // ~155 deg fan
+
+  const positions = [];
+  const colors = [];
+  const indices = [];
+
+  const colUmbo = new THREE.Color('#cc6e4c');
+  const colRidge = new THREE.Color('#f7e8da');
+  const colGroove = new THREE.Color('#d28664');
+  const colEdge = new THREE.Color('#fbf2ea');
+  const colInner = new THREE.Color('#faeee4');
+  const tmpColor = new THREE.Color();
+
+  function evalShellPoint(u, v, isInner) {
+    const theta = v * maxAngle;
+    // Broad rounded fan outline + wavy scalloped margin
+    const baseR = 0.72 * (0.76 + 0.24 * Math.cos(v * Math.PI * 0.5));
+    const ribWave = Math.cos(numRibs * Math.PI * v); // +1 on rib crest, -1 in groove
+    const scallop = 1 + 0.052 * Math.pow(u, 1.35) * ribWave;
+    const r = (0.04 + 0.96 * u) * baseR * scallop;
+
+    const x = Math.sin(theta) * r;
+    const z = Math.cos(theta) * r;
+
+    // Smooth convex dome curving down toward the rim and sides
+    const dome = 0.23 * Math.sin(u * Math.PI * 0.86) * Math.cos(v * Math.PI * 0.46);
+    // Pronounced radiating flutes deepening toward the outer margin
+    const ribAmp = isInner ? 0.020 : 0.052;
+    const rib = ribAmp * Math.pow(u, 0.82) * (0.5 + 0.5 * ribWave);
+    // Subtle concentric growth ridges on outer face
+    const growth = isInner ? 0 : 0.006 * Math.sin(u * Math.PI * 16) * (0.3 + 0.7 * u);
+    // Solid shell thickness tapering slightly toward the rim
+    const thickness = isInner ? -(0.024 + 0.020 * (1 - u)) : 0;
+
+    const y = dome + rib + growth + thickness;
+    return { x, y, z, ribWave };
   }
-  // Hinge ears at base
-  addMesh(g, new THREE.BoxGeometry(0.26, 0.06, 0.10), shellInner, [0, 0.06, -0.22]);
-  return normalizeBottomCenter(g, 0.82);
+
+  const rowStride = vSegs + 1;
+  const surfaceVerts = (uSegs + 1) * rowStride;
+
+  // 1. Outer ribbed surface
+  for (let iu = 0; iu <= uSegs; iu++) {
+    const u = iu / uSegs;
+    for (let iv = 0; iv <= vSegs; iv++) {
+      const v = (iv / vSegs) * 2 - 1;
+      const { x, y, z, ribWave } = evalShellPoint(u, v, false);
+      positions.push(x, y, z);
+
+      // Blend warm coral umbo -> alternating cream ribs & coral-peach grooves -> ivory margin
+      const ribT = 0.5 + 0.5 * ribWave;
+      tmpColor.copy(colGroove).lerp(colRidge, ribT);
+      // Concentric coral growth band around u ~ 0.65
+      const band = Math.exp(-Math.pow((u - 0.64) / 0.11, 2)) * 0.42;
+      tmpColor.lerp(colUmbo, Math.max(0, 1 - u * 2.1) * 0.8 + band);
+      tmpColor.lerp(colEdge, Math.pow(u, 3.0) * 0.3);
+      colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+    }
+  }
+
+  // 2. Inner pearlescent concave surface
+  for (let iu = 0; iu <= uSegs; iu++) {
+    const u = iu / uSegs;
+    for (let iv = 0; iv <= vSegs; iv++) {
+      const v = (iv / vSegs) * 2 - 1;
+      const { x, y, z } = evalShellPoint(u, v, true);
+      positions.push(x, y, z);
+      tmpColor.copy(colInner).lerp(colGroove, (1 - u) * 0.18);
+      colors.push(tmpColor.r, tmpColor.g, tmpColor.b);
+    }
+  }
+
+  // Outer triangles (CCW looking from +Y)
+  for (let iu = 0; iu < uSegs; iu++) {
+    for (let iv = 0; iv < vSegs; iv++) {
+      const a = iu * rowStride + iv;
+      const b = a + 1;
+      const c = (iu + 1) * rowStride + iv;
+      const d = c + 1;
+      indices.push(a, c, b);
+      indices.push(b, c, d);
+    }
+  }
+
+  // Inner triangles (reversed winding)
+  for (let iu = 0; iu < uSegs; iu++) {
+    for (let iv = 0; iv < vSegs; iv++) {
+      const a = surfaceVerts + iu * rowStride + iv;
+      const b = a + 1;
+      const c = surfaceVerts + (iu + 1) * rowStride + iv;
+      const d = c + 1;
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+    }
+  }
+
+  // Stitch outer scalloped margin (u = 1)
+  for (let iv = 0; iv < vSegs; iv++) {
+    const o0 = uSegs * rowStride + iv;
+    const o1 = o0 + 1;
+    const i0 = surfaceVerts + o0;
+    const i1 = surfaceVerts + o1;
+    indices.push(o0, i0, o1);
+    indices.push(o1, i0, i1);
+  }
+
+  // Stitch left & right side edges (v = -1 and v = +1)
+  for (let iu = 0; iu < uSegs; iu++) {
+    const oL0 = iu * rowStride;
+    const oL1 = (iu + 1) * rowStride;
+    const iL0 = surfaceVerts + oL0;
+    const iL1 = surfaceVerts + oL1;
+    indices.push(oL0, iL0, oL1);
+    indices.push(oL1, iL0, iL1);
+
+    const oR0 = iu * rowStride + vSegs;
+    const oR1 = (iu + 1) * rowStride + vSegs;
+    const iR0 = surfaceVerts + oR0;
+    const iR1 = surfaceVerts + oR1;
+    indices.push(oR0, oR1, iR0);
+    indices.push(oR1, iR1, iR0);
+  }
+
+  const shellGeo = new THREE.BufferGeometry();
+  shellGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  shellGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  shellGeo.setIndex(indices);
+  shellGeo.computeVertexNormals();
+
+  const shellMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.34,
+    metalness: 0.06,
+  });
+
+  const shellGroup = new THREE.Group();
+  shellGroup.add(new THREE.Mesh(shellGeo, shellMat));
+
+  // Classic scallop hinge auricles ("wings/ears") on both sides of the umbo
+  const earMat = mat('#e3a786', 0.4, 0.06);
+  const earShape = new THREE.Shape();
+  earShape.moveTo(-0.24, -0.02);
+  earShape.lineTo(0.24, -0.02);
+  earShape.lineTo(0.19, 0.14);
+  earShape.lineTo(-0.19, 0.14);
+  earShape.closePath();
+  const earGeo = new THREE.ExtrudeGeometry(earShape, {
+    depth: 0.032,
+    bevelEnabled: true,
+    bevelThickness: 0.008,
+    bevelSize: 0.008,
+    bevelSegments: 2,
+  });
+  earGeo.rotateX(Math.PI / 2);
+  addMesh(shellGroup, earGeo, earMat, [0, 0.04, 0.01]);
+
+  // Rounded umbo (hinge beak)
+  addMesh(shellGroup, new THREE.SphereGeometry(0.068, 12, 10), mat('#cc6e4c', 0.38, 0.05), [0, 0.048, 0.038], [0, 0, 0], [1.18, 0.72, 1.0]);
+
+  // Prop the shell upright at ~45 deg with hinge resting at the bottom and ribbed fan facing forward-up
+  const pivot = new THREE.Group();
+  shellGroup.rotation.y = Math.PI;
+  pivot.add(shellGroup);
+  pivot.rotation.set(0.76, -0.18, 0);
+  g.add(pivot);
+
+  return normalizeBottomCenter(g, 0.85);
 }
 
 function buildRiverStones() {

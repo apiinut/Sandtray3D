@@ -6,6 +6,7 @@ import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.j
 
 interface GLTFModelInnerProps {
   url: string;
+  sizeFactor: number;
 }
 
 /**
@@ -13,7 +14,7 @@ interface GLTFModelInnerProps {
  * skeletons via SkeletonUtils.clone) so multiple instances can coexist and move
  * independently, enables shadows, and normalizes its pivot to bottom-center (0, 0, 0).
  */
-function GLTFModelInner({ url }: GLTFModelInnerProps) {
+function GLTFModelInner({ url, sizeFactor }: GLTFModelInnerProps) {
   const { scene } = useGLTF(url);
 
   const { normalizedScene, hitBox } = useMemo(() => {
@@ -45,15 +46,18 @@ function GLTFModelInner({ url }: GLTFModelInnerProps) {
       clone.position.y -= box.min.y;
       clone.position.z -= center.z;
 
-      // Normalize model dimensions to a consistent miniature size (~1.15 units max extent)
+      // Normalize model dimensions to a consistent miniature size (~1.15 units max extent),
+      // then apply the catalog's intrinsic size factor so relative proportions are kept
+      // (e.g. a walnut stays much smaller than a bed).
       const maxDim = Math.max(size.x, size.y, size.z);
-      const normScale = maxDim > 0 ? 1.15 / maxDim : 1;
+      const normScale = (maxDim > 0 ? 1.15 / maxDim : 1) * sizeFactor;
       wrapper.scale.setScalar(normScale);
       wrapper.add(clone);
 
-      const hitW = Math.max(size.x * normScale, 0.35);
-      const hitH = Math.max(size.y * normScale, 0.35);
-      const hitD = Math.max(size.z * normScale, 0.35);
+      // Keep a minimum hit-box so tiny items remain easy to pick
+      const hitW = Math.max(size.x * normScale, 0.3);
+      const hitH = Math.max(size.y * normScale, 0.3);
+      const hitD = Math.max(size.z * normScale, 0.3);
 
       return {
         normalizedScene: wrapper,
@@ -65,7 +69,7 @@ function GLTFModelInner({ url }: GLTFModelInnerProps) {
       normalizedScene: clone,
       hitBox: { size: [0.6, 0.6, 0.6] as [number, number, number], centerY: 0.3 },
     };
-  }, [scene]);
+  }, [scene, sizeFactor]);
 
   return (
     <group>
@@ -105,14 +109,19 @@ class ModelErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
 
 interface GLTFModelWithFallbackProps {
   url: string;
+  sizeFactor?: number;
   fallback: ReactNode;
 }
 
-export function GLTFModelWithFallback({ url, fallback }: GLTFModelWithFallbackProps) {
+export function GLTFModelWithFallback({
+  url,
+  sizeFactor = 1,
+  fallback,
+}: GLTFModelWithFallbackProps) {
   return (
     <ModelErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
-        <GLTFModelInner url={url} />
+        <GLTFModelInner url={url} sizeFactor={sizeFactor} />
       </Suspense>
     </ModelErrorBoundary>
   );
