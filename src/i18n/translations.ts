@@ -28,6 +28,16 @@ export interface Translations {
   restart: string;
   restartTooltip: string;
   confirmRestart: string;
+  confirmResetSandTitle: string;
+  confirmResetSandMessage: string;
+  confirmResetSandBtn: string;
+  confirmClearObjectsTitle: string;
+  confirmClearObjectsMessage: string;
+  confirmClearObjectsBtn: string;
+  confirmRestartTitle: string;
+  confirmRestartMessage: string;
+  confirmRestartBtn: string;
+  confirmSaveBeforeAction: string;
   toastRestarted: string;
   undo: string;
   redo: string;
@@ -269,6 +279,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     restart: 'Restart',
     restartTooltip: 'Restart from the beginning (reset tray, sand & objects)',
     confirmRestart: 'Start over from the beginning? All sand sculpting and placed objects will be reset.',
+    confirmResetSandTitle: 'Reset Sand to Flat?',
+    confirmResetSandMessage:
+      'All sculpted sand terrain and water will be erased. If you have not saved your scene yet, please save it first before resetting.',
+    confirmResetSandBtn: 'Reset Sand',
+    confirmClearObjectsTitle: 'Clear All Objects?',
+    confirmClearObjectsMessage:
+      'All placed miniatures will be removed from the tray. If you have not saved your scene yet, please save it first before clearing.',
+    confirmClearObjectsBtn: 'Clear Objects',
+    confirmRestartTitle: 'Restart from the Beginning?',
+    confirmRestartMessage:
+      'All sand, water, objects, and tray settings will be permanently lost and cannot be undone. Please save your scene first if you want to keep it!',
+    confirmRestartBtn: 'Restart Everything',
+    confirmSaveBeforeAction: 'Save Scene First (JSON)',
     toastRestarted: 'Started a fresh sandtray',
     undo: 'Undo (Ctrl+Z)',
     redo: 'Redo (Ctrl+Y)',
@@ -561,6 +584,19 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     restart: 'เริ่มใหม่',
     restartTooltip: 'เริ่มใหม่ตั้งแต่ต้น (รีเซ็ตถาด ทราย และวัตถุทั้งหมด)',
     confirmRestart: 'ต้องการเริ่มใหม่ตั้งแต่ต้นหรือไม่? ทรายและวัตถุทั้งหมดในฉากจะถูกรีเซ็ต',
+    confirmResetSandTitle: 'ยืนยันรีเซ็ตทรายทั้งหมด?',
+    confirmResetSandMessage:
+      'ทรายที่ปั้นไว้และน้ำทั้งหมดจะหายไป หากยังไม่ได้บันทึกฉากไว้ ข้อมูลที่ปั้นจะหายไปทันที กรุณาบันทึกก่อนหากต้องการเก็บไว้',
+    confirmResetSandBtn: 'ยืนยันรีเซ็ตทราย',
+    confirmClearObjectsTitle: 'ยืนยันล้างวัตถุทั้งหมด?',
+    confirmClearObjectsMessage:
+      'วัตถุทั้งหมดที่จัดวางไว้ในถาดจะถูกลบออกทั้งหมด หากยังไม่ได้บันทึกฉากไว้ กรุณาบันทึกก่อนดำเนินการ',
+    confirmClearObjectsBtn: 'ยืนยันล้างวัตถุ',
+    confirmRestartTitle: 'ยืนยันเริ่มใหม่ตั้งแต่ต้น?',
+    confirmRestartMessage:
+      'ทราย น้ำ วัตถุทั้งหมด และการตั้งค่าถาดจะหายไปทั้งหมดและไม่สามารถกดย้อนกลับ (Undo) ได้ หากลืมเซฟข้อมูลจะหายทันที!',
+    confirmRestartBtn: 'ยืนยันเริ่มใหม่ทั้งหมด',
+    confirmSaveBeforeAction: 'บันทึกฉากเก็บไว้ก่อน (Save JSON)',
     toastRestarted: 'เริ่มถาดทรายใหม่เรียบร้อยแล้ว',
     undo: 'ย้อนกลับ (Ctrl+Z)',
     redo: 'ทำซ้ำ (Ctrl+Y)',

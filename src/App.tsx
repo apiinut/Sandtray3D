@@ -68,6 +68,10 @@ import { EditCatalogItemModal } from './components/ui/EditCatalogItemModal';
 import { ManageCategoriesModal } from './components/ui/ManageCategoriesModal';
 import { LiveSessionModal } from './components/ui/LiveSessionModal';
 import { LiveSessionBanner } from './components/ui/LiveSessionBanner';
+import {
+  ConfirmActionModal,
+  type DestructiveActionType,
+} from './components/ui/ConfirmActionModal';
 import { useLiveSession, type LiveRole } from './hooks/useLiveSession';
 import { useViewportMode } from './hooks/useViewportMode';
 import { formatDuration, useVideoRecorder } from './hooks/useVideoRecorder';
@@ -382,6 +386,8 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [showManageCategoriesModal, setShowManageCategoriesModal] = useState(false);
   const [editingCatalogItem, setEditingCatalogItem] = useState<CatalogItem | null>(null);
+  const [pendingConfirmAction, setPendingConfirmAction] =
+    useState<DestructiveActionType | null>(null);
   const isAdminMode = Boolean(adminPassword);
 
   // Live Session (Real-Time WebSocket Host / Viewer) state
@@ -925,7 +931,7 @@ export default function App() {
     setBrush((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const handleResetSand = useCallback(() => {
+  const executeResetSand = useCallback(() => {
     pushHistory();
     resetHeightmap(heightmapRef.current);
     clearWaterMap(waterMapRef.current);
@@ -936,7 +942,7 @@ export default function App() {
     showToast(tRef.current.toastSandReset);
   }, [pushHistory, showToast]);
 
-  const handleClearObjects = useCallback(() => {
+  const executeClearObjects = useCallback(() => {
     if (stateRef.current.objects.length === 0) return;
     pushHistory();
     setObjects([]);
@@ -944,8 +950,7 @@ export default function App() {
     showToast(tRef.current.toastObjectsCleared);
   }, [pushHistory, showToast]);
 
-  const handleRestart = useCallback(() => {
-    if (!window.confirm(tRef.current.confirmRestart)) return;
+  const executeRestart = useCallback(() => {
     resetHeightmap(heightmapRef.current);
     clearWaterMap(waterMapRef.current);
     setTerrainVersion((v) => v + 1);
@@ -974,6 +979,27 @@ export default function App() {
     setFullSyncNonce((n) => n + 1);
     showToast(tRef.current.toastRestarted);
   }, [showToast, syncHistoryCounts]);
+
+  const handleResetSand = useCallback(() => {
+    setPendingConfirmAction('resetSand');
+  }, []);
+
+  const handleClearObjects = useCallback(() => {
+    if (stateRef.current.objects.length === 0) return;
+    setPendingConfirmAction('clearObjects');
+  }, []);
+
+  const handleRestart = useCallback(() => {
+    setPendingConfirmAction('restart');
+  }, []);
+
+  const handleConfirmDestructiveAction = useCallback(() => {
+    const action = pendingConfirmAction;
+    setPendingConfirmAction(null);
+    if (action === 'resetSand') executeResetSand();
+    else if (action === 'clearObjects') executeClearObjects();
+    else if (action === 'restart') executeRestart();
+  }, [pendingConfirmAction, executeResetSand, executeClearObjects, executeRestart]);
 
   const handleWaterClick = useCallback(
     (worldX: number, worldZ: number) => {
@@ -1901,6 +1927,15 @@ export default function App() {
           onCopyCode={handleCopyLiveCode}
           onCopyLink={handleCopyLiveLink}
           onClose={() => setLiveModalMode(null)}
+        />
+      )}
+
+      {pendingConfirmAction && (
+        <ConfirmActionModal
+          action={pendingConfirmAction}
+          onConfirm={handleConfirmDestructiveAction}
+          onSaveFirst={handleSaveScene}
+          onCancel={() => setPendingConfirmAction(null)}
         />
       )}
 
