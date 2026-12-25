@@ -1869,6 +1869,7 @@ export default function App() {
         dragPreview={isViewerMode ? remoteDragPreview : dragPreview}
         isViewerMode={isViewerMode}
         isCameraLocked={isCameraLocked}
+        isCompact={isCompact}
         remoteCursor={remoteCursor}
         remoteCamera={remoteCamera}
         followHostCamera={followHostCamera}

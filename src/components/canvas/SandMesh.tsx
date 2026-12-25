@@ -508,17 +508,18 @@ export function SandMesh({
     return new THREE.Vector2(s, s);
   }, [sandTheme]);
 
+  const enableSculptHover = !readOnly && mode === 'sculpt';
+
   return (
     <group>
       <mesh
         ref={sandMeshRef}
         geometry={geometry}
         receiveShadow
-        castShadow
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerOut={handlePointerOut}
+        onPointerDown={readOnly ? undefined : handlePointerDown}
+        onPointerMove={enableSculptHover ? handlePointerMove : undefined}
+        onPointerUp={readOnly ? undefined : handlePointerUp}
+        onPointerOut={enableSculptHover ? handlePointerOut : undefined}
       >
         <meshStandardMaterial
           map={textures.map}

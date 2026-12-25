@@ -12,6 +12,7 @@ const SHARED_HITBOX_MAT = new THREE.MeshBasicMaterial({
   depthWrite: false,
   colorWrite: false,
 });
+const NOOP_RAYCAST = () => {};
 
 interface GLTFModelInnerProps {
   url: string;
@@ -31,11 +32,13 @@ function GLTFModelInner({ url, sizeFactor, catalogId }: GLTFModelInnerProps) {
     const clone = cloneSkeleton(scene);
     clone.updateMatrixWorld(true);
 
-    // Enable shadow casting & receiving and prevent SkinnedMesh culling glitches
+    // Enable shadow casting & receiving, disable per-triangle raycast (handled by 12-tri hitbox),
+    // and prevent SkinnedMesh culling glitches
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        child.raycast = NOOP_RAYCAST;
         if ((child as THREE.SkinnedMesh).isSkinnedMesh) {
           child.frustumCulled = false;
         }

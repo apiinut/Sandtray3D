@@ -68,6 +68,7 @@ interface SandtraySceneProps {
   dragPreview: DragPreviewState | null;
   isViewerMode: boolean;
   isCameraLocked?: boolean;
+  isCompact?: boolean;
   remoteCursor: LiveCursorState | null;
   remoteCamera: LiveCameraState | null;
   followHostCamera: boolean;
@@ -120,6 +121,7 @@ interface InnerSceneProps {
   dragPreview: DragPreviewState | null;
   isViewerMode: boolean;
   isCameraLocked?: boolean;
+  isCompact?: boolean;
   remoteCursor: LiveCursorState | null;
   remoteCamera: LiveCameraState | null;
   followHostCamera: boolean;
@@ -170,6 +172,7 @@ function InnerScene({
   dragPreview,
   isViewerMode,
   isCameraLocked = false,
+  isCompact = false,
   remoteCursor,
   remoteCamera,
   followHostCamera,
@@ -597,8 +600,8 @@ function InnerScene({
         intensity={1.55}
         color="#fff4e0"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={isCompact ? 1024 : 2048}
+        shadow-mapSize-height={isCompact ? 1024 : 2048}
         shadow-camera-near={1}
         shadow-camera-far={46}
         shadow-camera-left={-17}
@@ -761,7 +764,8 @@ function InnerScene({
           RIGHT: THREE.MOUSE.PAN,
         }}
         enableDamping
-        dampingFactor={0.08}
+        dampingFactor={0.07}
+        rotateSpeed={0.85}
         minDistance={4}
         maxDistance={36}
         maxPolarAngle={Math.PI / 2 - 0.04}
@@ -830,8 +834,8 @@ export function SandtrayScene(props: SandtraySceneProps) {
     >
       <Canvas
         shadows
-        dpr={[1, 2]}
-        gl={{ antialias: true }}
+        dpr={props.isCompact ? [1, 1.5] : [1, 1.75]}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
         camera={{ position: [0, 10.5, 11.5], fov: 40, near: 0.1, far: 120 }}
         onPointerMissed={(e) => {
           if (props.isViewerMode || props.mode !== 'select') return;
@@ -866,6 +870,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           dragPreview={props.dragPreview}
           isViewerMode={props.isViewerMode}
           isCameraLocked={props.isCameraLocked}
+          isCompact={props.isCompact}
           remoteCursor={props.remoteCursor}
           remoteCamera={props.remoteCamera}
           followHostCamera={props.followHostCamera}

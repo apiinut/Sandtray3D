@@ -282,10 +282,10 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
         </mesh>
       )}
 
-      {/* Floating Contextual Menu directly above the selected 3D object */}
+      {/* Floating Contextual Menu above the selected 3D object */}
       {isSelected && (
         <Html
-          position={[offsetX, Math.max(0.6, height) + 0.48, offsetZ]}
+          position={[offsetX, Math.max(0.7, height) + 0.85, offsetZ]}
           center
           zIndexRange={[25, 0]}
           style={{ pointerEvents: 'auto' }}
@@ -294,7 +294,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex select-none items-center gap-1 whitespace-nowrap rounded-2xl border border-stone-200/90 bg-white/95 px-2.5 py-1.5 text-stone-800 shadow-lg ring-1 ring-black/5 backdrop-blur-md"
+            className="relative -translate-y-4 flex select-none items-center gap-1 whitespace-nowrap rounded-2xl border border-stone-200/90 bg-white/95 px-2.5 py-1.5 text-stone-800 shadow-lg ring-1 ring-black/5 backdrop-blur-md"
           >
             {/* Object Name (full name, no truncation) */}
             <span className="pr-1.5 text-xs font-semibold text-stone-800">
