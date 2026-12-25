@@ -28,3 +28,8 @@ input[type='range'] {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+.catalog-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 92px;
+}

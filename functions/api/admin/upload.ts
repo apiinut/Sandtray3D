@@ -89,7 +89,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const existing = await readCustomCatalog(env.SANDTRAY_ASSETS);
   const usedIds = new Set(existing.map((i) => i.id));
-  const baseSlug = toSlug(displayName || file.name);
+  const rawSlug = toSlug(displayName || file.name);
+  const baseSlug = rawSlug.startsWith('custom_') ? rawSlug : `custom_${rawSlug}`;
   let id = baseSlug;
   let counter = 2;
   while (usedIds.has(id)) {

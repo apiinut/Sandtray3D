@@ -1,0 +1,33 @@
+{
+  // Cloudflare Worker + Durable Object for real-time Sandtray 3D live sessions
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sandtray3d-live",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-03-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SANDTRAY_ROOMS",
+        "class_name": "SandtrayRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["SandtrayRoom"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  }
+}

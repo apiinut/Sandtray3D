@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
@@ -11,6 +11,7 @@ import {
   FolderOpen,
   Paintbrush,
   Palette,
+  Radio,
   Save,
   Shapes,
   Shield,
@@ -28,6 +29,7 @@ import {
   TRAY_SHAPE_LIST,
 } from '../../data/catalog';
 import { formatDuration } from '../../hooks/useVideoRecorder';
+import type { LiveRole } from '../../hooks/useLiveSession';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CameraPreset, SandThemeId, TrayShapeId } from '../../types/sandtray';
 import { TrayShapeIcon } from './TrayShapeIcon';
@@ -44,6 +46,9 @@ interface ScenePresetsBarProps {
   isRecording: boolean;
   recordingSeconds: number;
   isAdminMode: boolean;
+  liveRole: LiveRole;
+  liveRoomCode: string;
+  liveViewerCount: number;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onSelectCameraPreset: (preset: CameraPreset) => void;
@@ -59,11 +64,12 @@ interface ScenePresetsBarProps {
   onTakeSnapshot: () => void;
   onToggleRecordVideo: () => void;
   onToggleAdminMode: () => void;
+  onOpenLiveModal: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
 
-export function ScenePresetsBar({
+export const ScenePresetsBar = memo(function ScenePresetsBar({
   cameraPreset,
   sandTheme,
   trayShape,
@@ -75,6 +81,9 @@ export function ScenePresetsBar({
   isRecording,
   recordingSeconds,
   isAdminMode,
+  liveRole,
+  liveRoomCode,
+  liveViewerCount,
   isCompact,
   isLandscapeCompact,
   onSelectCameraPreset,
@@ -90,10 +99,12 @@ export function ScenePresetsBar({
   onTakeSnapshot,
   onToggleRecordVideo,
   onToggleAdminMode,
+  onOpenLiveModal,
   mobileOpen,
   onMobileClose,
 }: ScenePresetsBarProps) {
   const { t } = useLanguage();
+  const isViewerMode = liveRole === 'viewer';
   const [collapsed, setCollapsed] = useState(false);
   const [openTrayColor, setOpenTrayColor] = useState(false);
   const [openSandTheme, setOpenSandTheme] = useState(false);
@@ -113,6 +124,36 @@ export function ScenePresetsBar({
 
   const renderSections = (isBottomSheet: boolean) => (
     <div className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto p-3">
+      {/* Live Session Launcher (Host or Join) */}
+      {!isViewerMode && (
+        <button
+          type="button"
+          onClick={() => {
+            onOpenLiveModal();
+            if (isCompact) onMobileClose();
+          }}
+          className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-[0.98] ${
+            liveRole === 'host'
+              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+              : 'border border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100'
+          }`}
+        >
+          {liveRole === 'host' ? (
+            <>
+              <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+              <span>
+                {t.liveSessionHosting} · {liveRoomCode} ({liveViewerCount})
+              </span>
+            </>
+          ) : (
+            <>
+              <Radio className="h-3.5 w-3.5 text-emerald-700" />
+              <span>{t.liveSession}</span>
+            </>
+          )}
+        </button>
+      )}
+
       {/* Camera Presets */}
       <section>
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
@@ -142,7 +183,9 @@ export function ScenePresetsBar({
         </div>
       </section>
 
-      {/* Tray Color (collapsible dropdown, collapsed by default) */}
+      {/* Tray Color (collapsible dropdown, collapsed by default; hidden for View-Only observers) */}
+      {!isViewerMode && (
+      <>
       <section className="border-t border-stone-200/70 pt-2.5">
         <button
           type="button"
@@ -453,30 +496,43 @@ export function ScenePresetsBar({
       </section>
 
       {/* Persistence, Snapshot & Record Video */}
+      </>
+      )}
       <section className="border-t border-stone-200/70 pt-3">
         <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500">
           <Download className="h-3.5 w-3.5 text-amber-700" />
           <span>{t.exportAndSave}</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="grid grid-cols-2 gap-1.5">
+          {isViewerMode ? (
             <button
               type="button"
               onClick={onSaveScene}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
             >
               <Save className="h-3.5 w-3.5" />
               {t.save}
             </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
-            >
-              <FolderOpen className="h-3.5 w-3.5" />
-              {t.load}
-            </button>
-          </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={onSaveScene}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {t.save}
+              </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                {t.load}
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -515,26 +571,28 @@ export function ScenePresetsBar({
               </>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onToggleAdminMode();
-              if (isCompact) onMobileClose();
-            }}
-            title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
-            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
-              isAdminMode
-                ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
-            }`}
-          >
-            {isAdminMode ? (
-              <ShieldCheck className="h-3.5 w-3.5" />
-            ) : (
-              <Shield className="h-3.5 w-3.5 text-stone-500" />
-            )}
-            <span>{isAdminMode ? t.adminModeActive : t.adminMode}</span>
-          </button>
+          {!isViewerMode && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleAdminMode();
+                if (isCompact) onMobileClose();
+              }}
+              title={isAdminMode ? t.adminExitTooltip : t.adminModeTooltip}
+              className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-all ${
+                isAdminMode
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              {isAdminMode ? (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              ) : (
+                <Shield className="h-3.5 w-3.5 text-stone-500" />
+              )}
+              <span>{isAdminMode ? t.adminModeActive : t.adminMode}</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -641,4 +699,4 @@ export function ScenePresetsBar({
       </aside>
     </>
   );
-}
+});

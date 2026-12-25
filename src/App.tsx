@@ -27,9 +27,19 @@ import type {
 } from './types/sandtray';
 import {
   createInitialHeightmap,
+  type DirtyRegion,
   GRID_SIZE,
   resetHeightmap,
 } from './utils/heightmap';
+import {
+  applyTerrainPatchB64,
+  decodeHeightmapB64,
+  decodeSparseWater,
+  type LiveCameraState,
+  type LiveCursorState,
+  type LiveDragPreview,
+  type LiveFullStateMessage,
+} from './utils/liveCodec';
 import {
   computeWorldBoxes,
   findNonOverlappingPosition,
@@ -56,6 +66,9 @@ import { AdminAuthModal } from './components/ui/AdminAuthModal';
 import { ImportGlbModal } from './components/ui/ImportGlbModal';
 import { EditCatalogItemModal } from './components/ui/EditCatalogItemModal';
 import { ManageCategoriesModal } from './components/ui/ManageCategoriesModal';
+import { LiveSessionModal } from './components/ui/LiveSessionModal';
+import { LiveSessionBanner } from './components/ui/LiveSessionBanner';
+import { useLiveSession, type LiveRole } from './hooks/useLiveSession';
 import { useViewportMode } from './hooks/useViewportMode';
 import { formatDuration, useVideoRecorder } from './hooks/useVideoRecorder';
 
@@ -272,6 +285,15 @@ function createObjectId(): string {
   return `obj_${Date.now()}_${nextIdCounter++}`;
 }
 
+function getInitialJoinCode(): string {
+  try {
+    const code = new URLSearchParams(window.location.search).get('join')?.trim() ?? '';
+    return /^\d{6}$/.test(code) ? code : '';
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
   const { t } = useLanguage();
   const tRef = useRef(t);
@@ -282,6 +304,12 @@ export default function App() {
     initialSavedRef.current = loadAutoSavedSession();
   }
   const initialSaved = initialSavedRef.current;
+
+  const initialJoinCodeRef = useRef<string | undefined>(undefined);
+  if (initialJoinCodeRef.current === undefined) {
+    initialJoinCodeRef.current = getInitialJoinCode();
+  }
+  const initialJoinCode = initialJoinCodeRef.current;
 
   const heightmapRef = useRef<Float32Array>(
     initialSaved ? Float32Array.from(initialSaved.heightmap) : createInitialHeightmap()
@@ -325,7 +353,7 @@ export default function App() {
     initialSaved?.trayFloorColor ?? initialSaved?.trayInnerColor ?? DEFAULT_TRAY_INNER_COLOR
   );
   const [showSetupModal, setShowSetupModal] = useState<boolean>(
-    initialSaved ? !initialSaved.hasCompletedSetup : true
+    initialJoinCode ? false : initialSaved ? !initialSaved.hasCompletedSetup : true
   );
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'miniatures' | 'scene'>('none');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('perspective');
@@ -356,6 +384,22 @@ export default function App() {
   const [editingCatalogItem, setEditingCatalogItem] = useState<CatalogItem | null>(null);
   const isAdminMode = Boolean(adminPassword);
 
+  // Live Session (Real-Time WebSocket Host / Viewer) state
+  const [showLiveModal, setShowLiveModal] = useState(false);
+  const [followHostCamera, setFollowHostCamera] = useState(true);
+  const [isCameraLocked, setIsCameraLocked] = useState(false);
+  const [remoteCursor, setRemoteCursor] = useState<LiveCursorState | null>(null);
+  const [remoteCamera, setRemoteCamera] = useState<LiveCameraState | null>(null);
+  const [remoteDragPreview, setRemoteDragPreview] = useState<LiveDragPreview | null>(null);
+  const [fullSyncNonce, setFullSyncNonce] = useState(0);
+  const remotePatchQueueRef = useRef<DirtyRegion[]>([]);
+  const liveRoleRef = useRef<LiveRole>('none');
+  const leaveLiveRef = useRef<(() => void) | null>(null);
+  const preViewerBackupRef = useRef<{
+    snapshot: HistorySnapshot;
+    hadCompletedSetup: boolean;
+  } | null>(null);
+
   // Refs mirroring latest scene state so history snapshots are never stale
   const stateRef = useRef({
     objects,
@@ -381,7 +425,11 @@ export default function App() {
   const futureRef = useRef<HistorySnapshot[]>([]);
   const pendingDragSnapRef = useRef<HistorySnapshot | null>(null);
   const dragMovedRef = useRef(false);
+  const isSculptingActiveRef = useRef(false);
+  const selectedIdRef = useRef<string | null>(selectedId);
+  selectedIdRef.current = selectedId;
   const lastColorPushRef = useRef(0);
+  const [autosaveRetryNonce, setAutosaveRetryNonce] = useState(0);
   const [historyCounts, setHistoryCounts] = useState({ past: 0, future: 0 });
 
   const syncHistoryCounts = useCallback(() => {
@@ -437,12 +485,252 @@ export default function App() {
     setToast(message);
   }, []);
 
+  const restorePreViewerBackup = useCallback(() => {
+    setRemoteCursor(null);
+    setRemoteCamera(null);
+    setRemoteDragPreview(null);
+    remotePatchQueueRef.current.length = 0;
+    const backup = preViewerBackupRef.current;
+    preViewerBackupRef.current = null;
+    if (backup) {
+      applySnapshot(backup.snapshot);
+      setShowSetupModal(!backup.hadCompletedSetup);
+    }
+  }, [applySnapshot]);
+
+  const getHostScene = useCallback(() => {
+    const s = stateRef.current;
+    return {
+      heightmap: heightmapRef.current,
+      waterMap: waterMapRef.current,
+      objects: s.objects,
+      sandTheme: s.sandTheme,
+      trayShape: s.trayShape,
+      trayColor: s.trayColor,
+      trayInnerColor: s.trayInnerColor,
+      trayFloorColor: s.trayFloorColor,
+      camera: sceneBridgeRef.current?.getCameraState(),
+    };
+  }, []);
+
+  const live = useLiveSession(getHostScene, {
+    onFullState: (msg: LiveFullStateMessage) => {
+      remotePatchQueueRef.current.length = 0;
+      if (msg.sandTheme in SAND_THEMES) setSandTheme(msg.sandTheme);
+      if (TRAY_SHAPE_LIST.some((s) => s.id === msg.trayShape)) setTrayShape(msg.trayShape);
+      if (typeof msg.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(msg.trayColor)) {
+        setTrayColor(msg.trayColor);
+      }
+      if (
+        typeof msg.trayInnerColor === 'string' &&
+        /^#[0-9a-fA-F]{6}$/.test(msg.trayInnerColor)
+      ) {
+        setTrayInnerColor(msg.trayInnerColor);
+      }
+      if (
+        typeof msg.trayFloorColor === 'string' &&
+        /^#[0-9a-fA-F]{6}$/.test(msg.trayFloorColor)
+      ) {
+        setTrayFloorColor(msg.trayFloorColor);
+      }
+      if (decodeHeightmapB64(msg.heightmapB64, heightmapRef.current)) {
+        setTerrainVersion((v) => v + 1);
+      }
+      decodeSparseWater(waterMapRef.current, Array.isArray(msg.wetCells) ? msg.wetCells : []);
+      setWaterVersion((v) => v + 1);
+      setHasWater(hasAnyWater(waterMapRef.current));
+      const { objects: sanitized } = sanitizePlacedObjects(msg.objects);
+      setObjects(sanitized);
+      setRemoteDragPreview(null);
+      if (msg.camera) {
+        setRemoteCamera(msg.camera);
+      }
+    },
+    onTerrainPatch: (minX, maxX, minZ, maxZ, heightsB64) => {
+      if (applyTerrainPatchB64(heightmapRef.current, minX, maxX, minZ, maxZ, heightsB64)) {
+        remotePatchQueueRef.current.push({ minX, maxX, minZ, maxZ });
+        if (
+          syncWaterWithTerrain(
+            heightmapRef.current,
+            waterMapRef.current,
+            stateRef.current.trayShape
+          )
+        ) {
+          setWaterVersion((v) => v + 1);
+          setHasWater(hasAnyWater(waterMapRef.current));
+        }
+        setTerrainVersion((v) => v + 1);
+      }
+    },
+    onObjects: (incomingObjects, incomingPreview) => {
+      const { objects: sanitized } = sanitizePlacedObjects(incomingObjects);
+      setObjects(sanitized);
+      setRemoteDragPreview(incomingPreview ?? null);
+    },
+    onWater: (wetCells) => {
+      decodeSparseWater(waterMapRef.current, Array.isArray(wetCells) ? wetCells : []);
+      setWaterVersion((v) => v + 1);
+      setHasWater(hasAnyWater(waterMapRef.current));
+    },
+    onStyle: (style) => {
+      if (style.sandTheme in SAND_THEMES) setSandTheme(style.sandTheme);
+      if (TRAY_SHAPE_LIST.some((s) => s.id === style.trayShape)) setTrayShape(style.trayShape);
+      if (typeof style.trayColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(style.trayColor)) {
+        setTrayColor(style.trayColor);
+      }
+      if (
+        typeof style.trayInnerColor === 'string' &&
+        /^#[0-9a-fA-F]{6}$/.test(style.trayInnerColor)
+      ) {
+        setTrayInnerColor(style.trayInnerColor);
+      }
+      if (
+        typeof style.trayFloorColor === 'string' &&
+        /^#[0-9a-fA-F]{6}$/.test(style.trayFloorColor)
+      ) {
+        setTrayFloorColor(style.trayFloorColor);
+      }
+    },
+    onCamera: (cam) => {
+      setRemoteCamera(cam);
+    },
+    onCursor: (cursor) => {
+      setRemoteCursor(cursor);
+    },
+    onRoomClosed: () => {
+      liveRoleRef.current = 'none';
+      leaveLiveRef.current?.();
+      restorePreViewerBackup();
+      showToast(tRef.current.toastHostClosedRoom);
+    },
+    onRoomNotFound: () => {
+      liveRoleRef.current = 'none';
+      leaveLiveRef.current?.();
+      restorePreViewerBackup();
+      showToast(tRef.current.toastRoomNotFound);
+    },
+    onNotConfigured: () => {
+      liveRoleRef.current = 'none';
+      leaveLiveRef.current?.();
+      restorePreViewerBackup();
+      showToast(tRef.current.toastLiveNotConfigured);
+    },
+  });
+
+  liveRoleRef.current = live.role;
+  leaveLiveRef.current = live.leaveSession;
+  const isViewerMode = live.role === 'viewer';
+
+  const handleStartLiveHosting = useCallback(() => {
+    const code = live.startHosting();
+    liveRoleRef.current = 'host';
+    showToast(tRef.current.toastLiveStarted(code));
+  }, [live, showToast]);
+
+  const handleJoinLiveRoom = useCallback(
+    (rawCode: string, hadCompletedSetupOverride?: boolean) => {
+      const cleaned = rawCode.replace(/\D/g, '').slice(0, 6);
+      if (!/^\d{6}$/.test(cleaned)) {
+        showToast(tRef.current.toastInvalidRoomCode);
+        return;
+      }
+      if (liveRoleRef.current !== 'viewer' && !preViewerBackupRef.current) {
+        preViewerBackupRef.current = {
+          snapshot: captureCurrentSnapshot(),
+          hadCompletedSetup:
+            hadCompletedSetupOverride ?? !stateRef.current.showSetupModal,
+        };
+      }
+      setShowSetupModal(false);
+      setShowLiveModal(false);
+      setSelectedId(null);
+      setIsFreeRotateOpen(false);
+      setDragPreview(null);
+      setFollowHostCamera(true);
+      liveRoleRef.current = 'viewer';
+      if (live.joinRoom(cleaned)) {
+        showToast(tRef.current.toastJoinedLive(cleaned));
+      }
+    },
+    [captureCurrentSnapshot, live, showToast]
+  );
+
+  const handleLeaveOrStopLive = useCallback(() => {
+    const wasViewer = liveRoleRef.current === 'viewer';
+    liveRoleRef.current = 'none';
+    live.leaveSession();
+    setShowLiveModal(false);
+    if (wasViewer) {
+      restorePreViewerBackup();
+      showToast(tRef.current.toastLeftLive);
+    } else {
+      showToast(tRef.current.toastLiveEnded);
+    }
+  }, [live, restorePreViewerBackup, showToast]);
+
+  const handleCopyLiveCode = useCallback(() => {
+    if (!live.roomCode) return;
+    navigator.clipboard?.writeText(live.roomCode).catch(() => {});
+    showToast(tRef.current.toastCodeCopied);
+  }, [live.roomCode, showToast]);
+
+  const handleCopyLiveLink = useCallback(() => {
+    if (!live.roomCode) return;
+    const shareUrl = `${window.location.origin}/?join=${live.roomCode}`;
+    navigator.clipboard?.writeText(shareUrl).catch(() => {});
+    showToast(tRef.current.toastLinkCopied);
+  }, [live.roomCode, showToast]);
+
+  // Auto-join when user opens a shared URL like `/?join=482910`
+  const didAutoJoinRef = useRef(false);
+  useEffect(() => {
+    if (didAutoJoinRef.current || !initialJoinCode) return;
+    didAutoJoinRef.current = true;
+    handleJoinLiveRoom(initialJoinCode, Boolean(initialSaved?.hasCompletedSetup));
+  }, [handleJoinLiveRoom, initialJoinCode, initialSaved]);
+
+  // Stream Host scene changes in real time
+  useEffect(() => {
+    if (live.role !== 'host') return;
+    live.broadcastObjects(objects, dragPreview);
+  }, [live.role, objects, dragPreview, live.broadcastObjects]);
+
+  useEffect(() => {
+    if (live.role !== 'host') return;
+    live.broadcastStyle({
+      sandTheme,
+      trayShape,
+      trayColor,
+      trayInnerColor,
+      trayFloorColor,
+    });
+  }, [
+    live.role,
+    sandTheme,
+    trayShape,
+    trayColor,
+    trayInnerColor,
+    trayFloorColor,
+    live.broadcastStyle,
+  ]);
+
+  useEffect(() => {
+    if (live.role !== 'host') return;
+    live.broadcastWater();
+  }, [live.role, waterVersion, live.broadcastWater]);
+
+  useEffect(() => {
+    if (fullSyncNonce === 0 || live.role !== 'host') return;
+    live.sendFullStateNow();
+  }, [fullSyncNonce, live.role, live.sendFullStateNow]);
+
   const handleUndo = useCallback(() => {
     if (pastRef.current.length === 0) return;
     const previous = pastRef.current.pop()!;
     futureRef.current.push(captureCurrentSnapshot());
     applySnapshot(previous);
     syncHistoryCounts();
+    setFullSyncNonce((n) => n + 1);
   }, [applySnapshot, captureCurrentSnapshot, syncHistoryCounts]);
 
   const handleRedo = useCallback(() => {
@@ -451,6 +739,7 @@ export default function App() {
     pastRef.current.push(captureCurrentSnapshot());
     applySnapshot(next);
     syncHistoryCounts();
+    setFullSyncNonce((n) => n + 1);
   }, [applySnapshot, captureCurrentSnapshot, syncHistoryCounts]);
 
   useEffect(() => {
@@ -460,7 +749,11 @@ export default function App() {
   }, [toast]);
 
   // Auto-save scene state to localStorage so browser refresh preserves all work
+  // (Strictly skipped while viewing someone else's live session!)
   const persistAutoSave = useCallback(() => {
+    if (liveRoleRef.current === 'viewer' || preViewerBackupRef.current !== null) {
+      return;
+    }
     try {
       const s = stateRef.current;
       const waterPresent = hasAnyWater(waterMapRef.current);
@@ -486,8 +779,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(persistAutoSave, 400);
-    return () => window.clearTimeout(timer);
+    type IdleWindow = Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const w = window as IdleWindow;
+    let idleId: number | null = null;
+    const timer = window.setTimeout(() => {
+      if (isSculptingActiveRef.current || pendingDragSnapRef.current !== null) {
+        return;
+      }
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(
+          () => {
+            idleId = null;
+            if (!isSculptingActiveRef.current && pendingDragSnapRef.current === null) {
+              persistAutoSave();
+            }
+          },
+          { timeout: 2000 }
+        );
+      } else {
+        persistAutoSave();
+      }
+    }, 1200);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== null && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+    };
   }, [
     terrainVersion,
     waterVersion,
@@ -498,6 +819,7 @@ export default function App() {
     trayInnerColor,
     trayFloorColor,
     showSetupModal,
+    autosaveRetryNonce,
     persistAutoSave,
   ]);
 
@@ -610,6 +932,7 @@ export default function App() {
     setTerrainVersion((v) => v + 1);
     setWaterVersion((v) => v + 1);
     setHasWater(false);
+    setFullSyncNonce((n) => n + 1);
     showToast(tRef.current.toastSandReset);
   }, [pushHistory, showToast]);
 
@@ -648,6 +971,7 @@ export default function App() {
       // ignore storage errors
     }
     setShowSetupModal(true);
+    setFullSyncNonce((n) => n + 1);
     showToast(tRef.current.toastRestarted);
   }, [showToast, syncHistoryCounts]);
 
@@ -880,7 +1204,8 @@ export default function App() {
   );
 
   const handleObjectDragEnd = useCallback(() => {
-    if (pendingDragSnapRef.current && dragMovedRef.current) {
+    const moved = Boolean(pendingDragSnapRef.current && dragMovedRef.current);
+    if (moved && pendingDragSnapRef.current) {
       pastRef.current.push(pendingDragSnapRef.current);
       if (pastRef.current.length > MAX_HISTORY) {
         pastRef.current.shift();
@@ -890,7 +1215,17 @@ export default function App() {
     }
     pendingDragSnapRef.current = null;
     dragMovedRef.current = false;
+    if (moved) {
+      setAutosaveRetryNonce((n) => n + 1);
+    }
   }, [syncHistoryCounts]);
+
+  const handleSculptActiveChange = useCallback((active: boolean) => {
+    isSculptingActiveRef.current = active;
+    if (!active) {
+      setAutosaveRetryNonce((n) => n + 1);
+    }
+  }, []);
 
   const handleMoveObject = useCallback((id: string, x: number, z: number) => {
     dragMovedRef.current = true;
@@ -1063,13 +1398,34 @@ export default function App() {
   }, []);
 
   const handleSelectObject = useCallback((id: string | null) => {
-    setSelectedId(id);
-    if (!id) {
+    if (id !== selectedIdRef.current) {
       setIsFreeRotateOpen(false);
     }
+    setSelectedId(id);
   }, []);
 
+  const handleClearSelection = useCallback(() => {
+    handleSelectObject(null);
+  }, [handleSelectObject]);
+
+  const handleOpenImportModal = useCallback(() => setShowImportModal(true), []);
+  const handleOpenManageCategories = useCallback(() => setShowManageCategoriesModal(true), []);
+  const handleEditItem = useCallback((item: CatalogItem) => setEditingCatalogItem(item), []);
+  const handleCloseMobileDrawer = useCallback(() => setMobileDrawer('none'), []);
+  const handleOpenLiveModal = useCallback(() => setShowLiveModal(true), []);
+  const handleDisableFollowCamera = useCallback(() => setFollowHostCamera(false), []);
+  const handleToggleCameraLock = useCallback(() => {
+    setIsCameraLocked((prev) => {
+      const next = !prev;
+      showToast(next ? tRef.current.toastCameraLocked : tRef.current.toastCameraUnlocked);
+      return next;
+    });
+  }, [showToast]);
+
   const handleSelectCameraPreset = useCallback((preset: CameraPreset) => {
+    if (liveRoleRef.current === 'viewer') {
+      setFollowHostCamera(false);
+    }
     setCameraPreset(preset);
     setCameraRequestNonce((n) => n + 1);
   }, []);
@@ -1171,6 +1527,7 @@ export default function App() {
           setObjects(sanitized);
 
           setSelectedId(null);
+          setFullSyncNonce((n) => n + 1);
           showToast(
             unknownCount > 0
               ? tRef.current.toastSceneLoadedWithUnknown(unknownCount)
@@ -1282,7 +1639,7 @@ export default function App() {
   // Keyboard shortcuts: Undo/Redo + Delete / Backspace / Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (stateRef.current.showSetupModal) return;
+      if (stateRef.current.showSetupModal || liveRoleRef.current === 'viewer') return;
       if (
         document.activeElement?.tagName === 'INPUT' ||
         document.activeElement?.tagName === 'TEXTAREA'
@@ -1330,6 +1687,8 @@ export default function App() {
         canUndo={historyCounts.past > 0}
         canRedo={historyCounts.future > 0}
         hasObjects={objects.length > 0}
+        isViewerMode={isViewerMode}
+        isCameraLocked={isCameraLocked}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onModeChange={handleModeChange}
@@ -1339,28 +1698,45 @@ export default function App() {
         onRestart={handleRestart}
         onUndo={handleUndo}
         onRedo={handleRedo}
+        onToggleCameraLock={handleToggleCameraLock}
       />
 
-      <ObjectSidebar
-        catalog={catalog}
-        allCategories={allCategories}
-        categoryRenames={catalogOverrides.categoryRenames}
-        onQuickPlace={handleQuickPlace}
-        onDragCatalogStart={handleDragCatalogStart}
-        onDragCatalogMove={handleDragCatalogMove}
-        onDragCatalogRotate={handleDragCatalogRotate}
-        onDragCatalogDrop={handleDragCatalogDrop}
-        onDragCatalogEnd={handleDragCatalogEnd}
-        isAdminMode={isAdminMode}
-        onOpenImportModal={() => setShowImportModal(true)}
-        onOpenManageCategories={() => setShowManageCategoriesModal(true)}
-        onEditItem={(item) => setEditingCatalogItem(item)}
-        onDeleteCustomItem={handleDeleteCustomItem}
+      <LiveSessionBanner
+        role={live.role}
+        roomCode={live.roomCode}
+        status={live.status}
+        viewerCount={live.viewerCount}
+        hostOnline={live.hostOnline}
+        followHostCamera={followHostCamera}
         isCompact={isCompact}
-        isLandscapeCompact={isLandscapeCompact}
-        mobileOpen={mobileDrawer === 'miniatures'}
-        onMobileClose={() => setMobileDrawer('none')}
+        onToggleFollowCamera={() => setFollowHostCamera((v) => !v)}
+        onCopyLink={handleCopyLiveLink}
+        onOpenModal={() => setShowLiveModal(true)}
+        onLeaveOrStop={handleLeaveOrStopLive}
       />
+
+      {!isViewerMode && (
+        <ObjectSidebar
+          catalog={catalog}
+          allCategories={allCategories}
+          categoryRenames={catalogOverrides.categoryRenames}
+          onQuickPlace={handleQuickPlace}
+          onDragCatalogStart={handleDragCatalogStart}
+          onDragCatalogMove={handleDragCatalogMove}
+          onDragCatalogRotate={handleDragCatalogRotate}
+          onDragCatalogDrop={handleDragCatalogDrop}
+          onDragCatalogEnd={handleDragCatalogEnd}
+          isAdminMode={isAdminMode}
+          onOpenImportModal={handleOpenImportModal}
+          onOpenManageCategories={handleOpenManageCategories}
+          onEditItem={handleEditItem}
+          onDeleteCustomItem={handleDeleteCustomItem}
+          isCompact={isCompact}
+          isLandscapeCompact={isLandscapeCompact}
+          mobileOpen={mobileDrawer === 'miniatures'}
+          onMobileClose={handleCloseMobileDrawer}
+        />
+      )}
 
       <ScenePresetsBar
         cameraPreset={cameraPreset}
@@ -1374,6 +1750,9 @@ export default function App() {
         isRecording={isRecording}
         recordingSeconds={recordingSeconds}
         isAdminMode={isAdminMode}
+        liveRole={live.role}
+        liveRoomCode={live.roomCode}
+        liveViewerCount={live.viewerCount}
         isCompact={isCompact}
         isLandscapeCompact={isLandscapeCompact}
         onSelectCameraPreset={handleSelectCameraPreset}
@@ -1389,24 +1768,27 @@ export default function App() {
         onTakeSnapshot={handleTakeSnapshot}
         onToggleRecordVideo={toggleRecording}
         onToggleAdminMode={handleToggleAdminMode}
+        onOpenLiveModal={handleOpenLiveModal}
         mobileOpen={mobileDrawer === 'scene'}
-        onMobileClose={() => setMobileDrawer('none')}
+        onMobileClose={handleCloseMobileDrawer}
       />
 
       {/* Compact Bottom Dock for Mobile Portrait & Landscape */}
       {isCompact && !selectedObject && mobileDrawer === 'none' && !showSetupModal && (
         <div className="pointer-events-none fixed bottom-2.5 left-0 right-0 z-20 flex items-center justify-center gap-2 px-3">
-          <button
-            type="button"
-            onClick={() => setMobileDrawer('miniatures')}
-            className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
-          >
-            <Package className="h-4 w-4 text-amber-700" />
-            <span>{t.miniatures}</span>
-            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
-              {catalog.length}
-            </span>
-          </button>
+          {!isViewerMode && (
+            <button
+              type="button"
+              onClick={() => setMobileDrawer('miniatures')}
+              className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
+            >
+              <Package className="h-4 w-4 text-amber-700" />
+              <span>{t.miniatures}</span>
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                {catalog.length}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setMobileDrawer('scene')}
@@ -1442,6 +1824,7 @@ export default function App() {
         waterMapRef={waterMapRef}
         terrainVersion={terrainVersion}
         waterVersion={waterVersion}
+        hasWater={hasWater}
         sandTheme={sandTheme}
         trayShape={trayShape}
         trayColor={trayColor}
@@ -1456,10 +1839,21 @@ export default function App() {
         selectedId={selectedId}
         isFineTuneOpen={isFineTuneOpen}
         isFreeRotateOpen={isFreeRotateOpen}
-        dragPreview={dragPreview}
+        dragPreview={isViewerMode ? remoteDragPreview : dragPreview}
+        isViewerMode={isViewerMode}
+        isCameraLocked={isCameraLocked}
+        remoteCursor={remoteCursor}
+        remoteCamera={remoteCamera}
+        followHostCamera={followHostCamera}
+        remotePatchQueueRef={remotePatchQueueRef}
         t={t}
         onTerrainChanged={handleTerrainChanged}
+        onTerrainDirty={live.role === 'host' ? live.broadcastTerrainPatch : undefined}
+        onSculptCursorChange={live.role === 'host' ? live.broadcastCursor : undefined}
+        onHostCameraChange={live.role === 'host' ? live.broadcastCamera : undefined}
+        onDisableFollowCamera={handleDisableFollowCamera}
         onSculptStart={pushHistory}
+        onSculptActiveChange={handleSculptActiveChange}
         onWaterClick={handleWaterClick}
         onBrushChange={handleBrushChange}
         onSelectObject={handleSelectObject}
@@ -1477,21 +1871,38 @@ export default function App() {
         sceneBridgeRef={sceneBridgeRef}
       />
 
-      <ObjectControlsBar
-        selected={selectedObject}
-        catalog={catalog}
-        isFineTuneOpen={isFineTuneOpen}
-        isCompact={isCompact}
-        isLandscapeCompact={isLandscapeCompact}
-        onToggleFineTune={handleToggleFineTune}
-        onBeginEdit={pushHistory}
-        onUpdate={handleUpdateObject}
-        onDuplicate={handleDuplicateObject}
-        onDelete={handleDeleteObject}
-        onClose={() => setSelectedId(null)}
-      />
+      {!isViewerMode && (
+        <ObjectControlsBar
+          selected={selectedObject}
+          catalog={catalog}
+          isFineTuneOpen={isFineTuneOpen}
+          isCompact={isCompact}
+          isLandscapeCompact={isLandscapeCompact}
+          onToggleFineTune={handleToggleFineTune}
+          onBeginEdit={pushHistory}
+          onUpdate={handleUpdateObject}
+          onDuplicate={handleDuplicateObject}
+          onDelete={handleDeleteObject}
+          onClose={handleClearSelection}
+        />
+      )}
 
-      {showSetupModal && (
+      {showLiveModal && (
+        <LiveSessionModal
+          role={live.role}
+          roomCode={live.roomCode}
+          status={live.status}
+          viewerCount={live.viewerCount}
+          onStartHosting={handleStartLiveHosting}
+          onStopHosting={handleLeaveOrStopLive}
+          onJoinRoom={(code) => handleJoinLiveRoom(code)}
+          onCopyCode={handleCopyLiveCode}
+          onCopyLink={handleCopyLiveLink}
+          onClose={() => setShowLiveModal(false)}
+        />
+      )}
+
+      {showSetupModal && !isViewerMode && (
         <SetupModal
           trayShape={trayShape}
           trayColor={trayColor}

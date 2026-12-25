@@ -5,6 +5,14 @@ import { useGLTF } from '@react-three/drei';
 import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { registerModelBounds } from '../../utils/objectPhysics';
 
+const SHARED_HITBOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+const SHARED_HITBOX_MAT = new THREE.MeshBasicMaterial({
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  colorWrite: false,
+});
+
 interface GLTFModelInnerProps {
   url: string;
   sizeFactor: number;
@@ -89,10 +97,12 @@ function GLTFModelInner({ url, sizeFactor, catalogId }: GLTFModelInnerProps) {
     <group>
       <primitive object={normalizedScene} />
       {/* Invisible hit-box for reliable picking/dragging on SkinnedMesh and thin models */}
-      <mesh position={[0, hitBox.centerY, 0]}>
-        <boxGeometry args={hitBox.size} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-      </mesh>
+      <mesh
+        position={[0, hitBox.centerY, 0]}
+        scale={hitBox.size}
+        geometry={SHARED_HITBOX_GEO}
+        material={SHARED_HITBOX_MAT}
+      />
     </group>
   );
 }
@@ -135,7 +145,7 @@ export function GLTFModelWithFallback({
   fallback,
 }: GLTFModelWithFallbackProps) {
   return (
-    <ModelErrorBoundary fallback={fallback}>
+    <ModelErrorBoundary key={url} fallback={fallback}>
       <Suspense fallback={fallback}>
         <GLTFModelInner url={url} sizeFactor={sizeFactor} catalogId={catalogId} />
       </Suspense>

@@ -1,21 +1,20 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { SAND_SEGMENTS, TRAY_DEPTH, TRAY_WIDTH } from '../../constants/sandtray';
-import type { TrayShapeId } from '../../types/sandtray';
 import { GRID_SIZE } from '../../utils/heightmap';
 import { NO_WATER } from '../../utils/water';
 
 interface WaterPlaneProps {
   waterMapRef: React.MutableRefObject<Float32Array>;
   waterVersion: number;
-  trayShape: TrayShapeId;
+  hasWater: boolean;
 }
 
 /**
  * Renders localized reflective water surfaces ONLY in grid basins that have been filled
  * with water. Shoreline triangles tuck smoothly under the sloping dry sand banks.
  */
-export function WaterPlane({ waterMapRef, waterVersion, trayShape }: WaterPlaneProps) {
+export function WaterPlane({ waterMapRef, waterVersion, hasWater }: WaterPlaneProps) {
   const geometry = useMemo(() => {
     const geo = new THREE.PlaneGeometry(TRAY_WIDTH, TRAY_DEPTH, SAND_SEGMENTS, SAND_SEGMENTS);
     geo.rotateX(-Math.PI / 2);
@@ -30,6 +29,10 @@ export function WaterPlane({ waterMapRef, waterVersion, trayShape }: WaterPlaneP
   }, [geometry]);
 
   useEffect(() => {
+    if (!hasWater) {
+      geometry.setIndex([]);
+      return;
+    }
     const waterMap = waterMapRef.current;
     const pos = geometry.attributes.position as THREE.BufferAttribute;
     const count = GRID_SIZE * GRID_SIZE;
@@ -113,17 +116,16 @@ export function WaterPlane({ waterMapRef, waterVersion, trayShape }: WaterPlaneP
 
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-  }, [geometry, waterMapRef, waterVersion, trayShape]);
+  }, [geometry, waterMapRef, waterVersion, hasWater]);
 
   return (
-    <mesh geometry={geometry} receiveShadow raycast={() => null}>
+    <mesh visible={hasWater} geometry={geometry} receiveShadow raycast={() => null}>
       <meshPhysicalMaterial
         color="#2f93c9"
         roughness={0.1}
         metalness={0.12}
-        transmission={0.18}
         transparent
-        opacity={0.86}
+        opacity={0.85}
         reflectivity={0.92}
         clearcoat={1.0}
         clearcoatRoughness={0.08}

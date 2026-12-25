@@ -12,9 +12,11 @@ import type { BrushSettings, InteractionMode, SandThemeId, TrayShapeId } from '.
 import {
   applyBrush,
   applyWallHeightCap,
+  type DirtyRegion,
   GRID_SIZE,
   sampleVisualSandHeight,
 } from '../../utils/heightmap';
+import type { LiveCursorState } from '../../utils/liveCodec';
 import { createSandTextures } from '../../utils/sandTexture';
 import { signedDistanceToTray } from '../../utils/trayShape';
 import { NO_WATER } from '../../utils/water';
@@ -32,7 +34,12 @@ interface SandMeshProps {
   trayShape: TrayShapeId;
   mode: InteractionMode;
   brush: BrushSettings;
+  readOnly?: boolean;
+  remoteCursor?: LiveCursorState | null;
+  remotePatchQueueRef?: React.MutableRefObject<DirtyRegion[]>;
   onTerrainChanged: () => void;
+  onTerrainDirty?: (dirty: DirtyRegion) => void;
+  onSculptCursorChange?: (cursor: LiveCursorState) => void;
   onSculptStart: () => void;
   onWaterClick: (worldX: number, worldZ: number) => void;
   onSculptStateChange: (sculpting: boolean) => void;
@@ -49,7 +56,12 @@ export function SandMesh({
   trayShape,
   mode,
   brush,
+  readOnly = false,
+  remoteCursor = null,
+  remotePatchQueueRef,
   onTerrainChanged,
+  onTerrainDirty,
+  onSculptCursorChange,
   onSculptStart,
   onWaterClick,
   onSculptStateChange,
@@ -71,6 +83,10 @@ export function SandMesh({
   trayShapeRef.current = trayShape;
   const onTerrainChangedRef = useRef(onTerrainChanged);
   onTerrainChangedRef.current = onTerrainChanged;
+  const onTerrainDirtyRef = useRef(onTerrainDirty);
+  onTerrainDirtyRef.current = onTerrainDirty;
+  const onSculptCursorChangeRef = useRef(onSculptCursorChange);
+  onSculptCursorChangeRef.current = onSculptCursorChange;
 
   const themeConfig = SAND_THEMES[sandTheme];
   const textures = useMemo(() => createSandTextures(sandTheme), [sandTheme]);
@@ -247,15 +263,57 @@ export function SandMesh({
       return;
     }
     selfTerrainSyncPendingRef.current = false;
-    syncGeometryRegion(0, SAND_SEGMENTS, 0, SAND_SEGMENTS, true);
-  }, [terrainVersion, waterVersion, sandTheme, trayShape, syncGeometryRegion]);
 
-  // Hide brush indicator ring immediately when leaving sculpt mode
+    // Fast partial geometry update when Viewer receives streamed terrain patches
+    if (
+      onlyTerrainChanged &&
+      remotePatchQueueRef?.current &&
+      remotePatchQueueRef.current.length > 0
+    ) {
+      const patches = remotePatchQueueRef.current.splice(0, remotePatchQueueRef.current.length);
+      let uMinX = SAND_SEGMENTS;
+      let uMaxX = 0;
+      let uMinZ = SAND_SEGMENTS;
+      let uMaxZ = 0;
+      for (const p of patches) {
+        if (p.minX < uMinX) uMinX = p.minX;
+        if (p.maxX > uMaxX) uMaxX = p.maxX;
+        if (p.minZ < uMinZ) uMinZ = p.minZ;
+        if (p.maxZ > uMaxZ) uMaxZ = p.maxZ;
+      }
+      if (uMinX <= uMaxX && uMinZ <= uMaxZ) {
+        syncGeometryRegion(
+          Math.max(0, uMinX),
+          Math.min(SAND_SEGMENTS, uMaxX),
+          Math.max(0, uMinZ),
+          Math.min(SAND_SEGMENTS, uMaxZ),
+          false
+        );
+        return;
+      }
+    }
+
+    if (remotePatchQueueRef?.current) {
+      remotePatchQueueRef.current.length = 0;
+    }
+    syncGeometryRegion(0, SAND_SEGMENTS, 0, SAND_SEGMENTS, true);
+  }, [terrainVersion, waterVersion, sandTheme, trayShape, syncGeometryRegion, remotePatchQueueRef]);
+
+  // Hide brush indicator ring immediately when leaving sculpt mode or entering readOnly viewer mode
   useEffect(() => {
-    if (mode !== 'sculpt' && hoverRingRef.current) {
+    if ((mode !== 'sculpt' || readOnly) && hoverRingRef.current) {
       hoverRingRef.current.visible = false;
     }
-  }, [mode]);
+    if (!readOnly && mode !== 'sculpt') {
+      onSculptCursorChangeRef.current?.({
+        visible: false,
+        x: 0,
+        z: 0,
+        size: brushRef.current.size,
+        tool: brushRef.current.tool,
+      });
+    }
+  }, [mode, readOnly]);
 
   const updateHoverRing = useCallback(
     (worldX: number, worldZ: number) => {
@@ -284,8 +342,16 @@ export function SandMesh({
         syncGeometryRegion(dirty.minX, dirty.maxX, dirty.minZ, dirty.maxZ, false);
         selfTerrainSyncPendingRef.current = true;
         onTerrainChangedRef.current();
+        onTerrainDirtyRef.current?.(dirty);
       }
       updateHoverRing(worldX, worldZ);
+      onSculptCursorChangeRef.current?.({
+        visible: true,
+        x: worldX,
+        z: worldZ,
+        size: currentBrush.size,
+        tool: currentBrush.tool,
+      });
     },
     [heightmapRef, syncGeometryRegion, updateHoverRing]
   );
@@ -337,7 +403,7 @@ export function SandMesh({
   }, [onSculptStateChange, cancelPendingSculpt, sculptAtWorldPoint]);
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (e.button !== 0) return;
+    if (readOnly || e.button !== 0) return;
 
     // On touch screens, if a second finger touches down (pinch-zoom / pan), yield to OrbitControls
     if (e.nativeEvent.pointerType === 'touch' && !e.nativeEvent.isPrimary) {
@@ -366,13 +432,20 @@ export function SandMesh({
   };
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
-    if (mode !== 'sculpt') {
+    if (readOnly || mode !== 'sculpt') {
       if (hoverRingRef.current) hoverRingRef.current.visible = false;
       return;
     }
 
     e.stopPropagation();
     updateHoverRing(e.point.x, e.point.z);
+    onSculptCursorChangeRef.current?.({
+      visible: true,
+      x: e.point.x,
+      z: e.point.z,
+      size: brushRef.current.size,
+      tool: brushRef.current.tool,
+    });
 
     if (isSculptingRef.current) {
       scheduleSculptPoint(e.point.x, e.point.z);
@@ -380,6 +453,7 @@ export function SandMesh({
   };
 
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+    if (readOnly) return;
     if (isSculptingRef.current) {
       e.stopPropagation();
       const pending = pendingSculptPointRef.current;
@@ -407,6 +481,15 @@ export function SandMesh({
   const handlePointerOut = () => {
     if (hoverRingRef.current) {
       hoverRingRef.current.visible = false;
+    }
+    if (!readOnly && mode === 'sculpt') {
+      onSculptCursorChangeRef.current?.({
+        visible: false,
+        x: 0,
+        z: 0,
+        size: brushRef.current.size,
+        tool: brushRef.current.tool,
+      });
     }
   };
 
@@ -462,6 +545,46 @@ export function SandMesh({
           depthWrite={false}
         />
       </mesh>
+
+      {/* Remote Host Sculpt Cursor Ring (shown only to View-Only live observers) */}
+      {readOnly && remoteCursor?.visible && (
+        <mesh
+          position={[
+            remoteCursor.x,
+            sampleVisualSandHeight(
+              heightmapRef.current,
+              remoteCursor.x,
+              remoteCursor.z,
+              trayShape
+            ) + 0.035,
+            remoteCursor.z,
+          ]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          raycast={() => null}
+        >
+          <ringGeometry
+            args={[
+              Math.max(0.08, (remoteCursor.tool === 'water' ? 0.42 : remoteCursor.size) - 0.07),
+              remoteCursor.tool === 'water' ? 0.42 : remoteCursor.size,
+              48,
+            ]}
+          />
+          <meshBasicMaterial
+            color={
+              remoteCursor.tool === 'raise'
+                ? '#d97706'
+                : remoteCursor.tool === 'dig'
+                  ? '#0284c7'
+                  : remoteCursor.tool === 'water'
+                    ? '#0ea5e9'
+                    : '#059669'
+            }
+            transparent
+            opacity={0.85}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
     </group>
   );
 }

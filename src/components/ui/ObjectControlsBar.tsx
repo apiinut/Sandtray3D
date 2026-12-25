@@ -1,3 +1,4 @@
+import { memo, useEffect, useRef } from 'react';
 import { Copy, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CatalogItem, PlacedObject } from '../../types/sandtray';
@@ -16,7 +17,7 @@ interface ObjectControlsBarProps {
   onClose: () => void;
 }
 
-export function ObjectControlsBar({
+export const ObjectControlsBar = memo(function ObjectControlsBar({
   selected,
   catalog,
   isFineTuneOpen,
@@ -30,8 +31,25 @@ export function ObjectControlsBar({
   onClose,
 }: ObjectControlsBarProps) {
   const { t } = useLanguage();
+  const activeSliderRef = useRef<'scale' | 'heightOffset' | null>(null);
+
+  useEffect(() => {
+    activeSliderRef.current = null;
+  }, [selected?.id]);
 
   if (!selected) return null;
+
+  const handleSliderChange = (field: 'scale' | 'heightOffset', value: number) => {
+    if (activeSliderRef.current !== field) {
+      activeSliderRef.current = field;
+      onBeginEdit();
+    }
+    onUpdate(selected.id, { [field]: value });
+  };
+
+  const handleSliderEnd = () => {
+    activeSliderRef.current = null;
+  };
 
   const meta = catalog.find((c) => c.id === selected.catalogId);
   const displayName = meta?.name ?? selected.catalogId;
@@ -186,10 +204,11 @@ export function ObjectControlsBar({
                 max={2.4}
                 step={0.05}
                 value={selected.scale}
-                onPointerDown={onBeginEdit}
-                onChange={(e) =>
-                  onUpdate(selected.id, { scale: parseFloat(e.target.value) })
-                }
+                onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
+                onPointerUp={handleSliderEnd}
+                onPointerCancel={handleSliderEnd}
+                onKeyUp={handleSliderEnd}
+                onBlur={handleSliderEnd}
                 className="w-full cursor-pointer"
               />
             </label>
@@ -207,10 +226,11 @@ export function ObjectControlsBar({
                 max={6.0}
                 step={0.05}
                 value={selected.heightOffset}
-                onPointerDown={onBeginEdit}
-                onChange={(e) =>
-                  onUpdate(selected.id, { heightOffset: parseFloat(e.target.value) })
-                }
+                onChange={(e) => handleSliderChange('heightOffset', parseFloat(e.target.value))}
+                onPointerUp={handleSliderEnd}
+                onPointerCancel={handleSliderEnd}
+                onKeyUp={handleSliderEnd}
+                onBlur={handleSliderEnd}
                 className="w-full cursor-pointer"
               />
             </label>
@@ -241,10 +261,11 @@ export function ObjectControlsBar({
               max={2.4}
               step={0.05}
               value={selected.scale}
-              onPointerDown={onBeginEdit}
-              onChange={(e) =>
-                onUpdate(selected.id, { scale: parseFloat(e.target.value) })
-              }
+              onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
+              onPointerUp={handleSliderEnd}
+              onPointerCancel={handleSliderEnd}
+              onKeyUp={handleSliderEnd}
+              onBlur={handleSliderEnd}
               className="w-16 cursor-pointer"
             />
           </label>
@@ -257,10 +278,11 @@ export function ObjectControlsBar({
               max={6.0}
               step={0.05}
               value={selected.heightOffset}
-              onPointerDown={onBeginEdit}
-              onChange={(e) =>
-                onUpdate(selected.id, { heightOffset: parseFloat(e.target.value) })
-              }
+              onChange={(e) => handleSliderChange('heightOffset', parseFloat(e.target.value))}
+              onPointerUp={handleSliderEnd}
+              onPointerCancel={handleSliderEnd}
+              onKeyUp={handleSliderEnd}
+              onBlur={handleSliderEnd}
               className="w-16 cursor-pointer"
             />
           </label>
@@ -329,10 +351,11 @@ export function ObjectControlsBar({
             max={2.4}
             step={0.05}
             value={selected.scale}
-            onPointerDown={onBeginEdit}
-            onChange={(e) =>
-              onUpdate(selected.id, { scale: parseFloat(e.target.value) })
-            }
+            onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
+            onPointerUp={handleSliderEnd}
+            onPointerCancel={handleSliderEnd}
+            onKeyUp={handleSliderEnd}
+            onBlur={handleSliderEnd}
             className="w-20 cursor-pointer"
           />
           <span className="w-9 text-right font-mono text-[11px] text-stone-600">
@@ -348,10 +371,11 @@ export function ObjectControlsBar({
             max={6.0}
             step={0.05}
             value={selected.heightOffset}
-            onPointerDown={onBeginEdit}
-            onChange={(e) =>
-              onUpdate(selected.id, { heightOffset: parseFloat(e.target.value) })
-            }
+            onChange={(e) => handleSliderChange('heightOffset', parseFloat(e.target.value))}
+            onPointerUp={handleSliderEnd}
+            onPointerCancel={handleSliderEnd}
+            onKeyUp={handleSliderEnd}
+            onBlur={handleSliderEnd}
             className="w-20 cursor-pointer"
           />
           <span className="w-10 text-right font-mono text-[11px] text-stone-600">
@@ -405,4 +429,4 @@ export function ObjectControlsBar({
       </div>
     </div>
   );
-}
+});

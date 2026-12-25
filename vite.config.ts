@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -40,6 +42,280 @@ function toSlug(name: string): string {
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
   return base || `model_${Date.now()}`;
+}
+
+// ==================== LOCAL DEV RFC-6455 WEBSOCKET LIVE ROOM HUB ====================
+interface LocalWsClient {
+  socket: Duplex;
+  role: 'host' | 'viewer';
+  send: (text: string) => void;
+  close: () => void;
+}
+
+interface LocalLiveRoom {
+  hostToken: string;
+  snapshot: string | null;
+  clients: Set<LocalWsClient>;
+}
+
+function encodeWsTextFrame(text: string): Buffer {
+  const payload = Buffer.from(text, 'utf-8');
+  const len = payload.length;
+  let header: Buffer;
+  if (len < 126) {
+    header = Buffer.from([0x81, len]);
+  } else if (len <= 65535) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
+
+function attachLocalLiveWsHub(
+  httpServer: import('node:http').Server | import('node:https').Server,
+  rooms: Map<string, LocalLiveRoom>
+) {
+  const broadcastRoomStatus = (room: LocalLiveRoom) => {
+    let hostOnline = false;
+    let viewerCount = 0;
+    for (const c of room.clients) {
+      if (c.role === 'host') hostOnline = true;
+      else viewerCount++;
+    }
+    const msg = JSON.stringify({ type: 'room_status', hostOnline, viewerCount });
+    for (const c of room.clients) c.send(msg);
+  };
+
+  httpServer.on('upgrade', (req, socket, head) => {
+    const reqUrl = new URL(req.url || '/', 'http://localhost');
+    if (reqUrl.pathname !== '/api/live/ws') return;
+
+    const roomCode = (reqUrl.searchParams.get('room') ?? '').trim();
+    const role: 'host' | 'viewer' =
+      reqUrl.searchParams.get('role') === 'host' ? 'host' : 'viewer';
+    const token = reqUrl.searchParams.get('token') ?? '';
+    const wsKey = req.headers['sec-websocket-key'];
+
+    if (!/^\d{6}$/.test(roomCode) || typeof wsKey !== 'string') {
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    let room = rooms.get(roomCode);
+    if (role === 'host') {
+      if (token.length < 16) {
+        socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+      if (!room) {
+        room = { hostToken: token, snapshot: null, clients: new Set() };
+        rooms.set(roomCode, room);
+      } else if (room.hostToken !== token) {
+        const hasActiveHost = Array.from(room.clients).some((c) => c.role === 'host');
+        if (hasActiveHost) {
+          socket.write('HTTP/1.1 409 Conflict\r\n\r\n');
+          socket.destroy();
+          return;
+        }
+        room.hostToken = token;
+        room.snapshot = null;
+      }
+      for (const c of Array.from(room.clients)) {
+        if (c.role === 'host') c.close();
+      }
+    } else if (!room) {
+      socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    const accept = crypto
+      .createHash('sha1')
+      .update(wsKey + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
+      .digest('base64');
+
+    socket.write(
+      'HTTP/1.1 101 Switching Protocols\r\n' +
+        'Upgrade: websocket\r\n' +
+        'Connection: Upgrade\r\n' +
+        `Sec-WebSocket-Accept: ${accept}\r\n\r\n`
+    );
+
+    const activeRoom = room;
+    let closed = false;
+    const client: LocalWsClient = {
+      socket,
+      role,
+      send(text: string) {
+        if (closed || socket.destroyed) return;
+        try {
+          socket.write(encodeWsTextFrame(text));
+        } catch {
+          // ignore
+        }
+      },
+      close() {
+        if (closed) return;
+        closed = true;
+        activeRoom.clients.delete(client);
+        try {
+          socket.write(Buffer.from([0x88, 0x00]));
+          socket.end();
+        } catch {
+          socket.destroy();
+        }
+      },
+    };
+
+    activeRoom.clients.add(client);
+
+    if (role === 'viewer') {
+      if (activeRoom.snapshot) {
+        client.send(activeRoom.snapshot);
+      } else {
+        for (const c of activeRoom.clients) {
+          if (c.role === 'host') c.send(JSON.stringify({ type: 'request_full_state' }));
+        }
+      }
+    }
+    broadcastRoomStatus(activeRoom);
+
+    let recvBuf = head && head.length > 0 ? Buffer.from(head) : Buffer.alloc(0);
+    let fragments: Buffer[] = [];
+
+    const handleMessage = (text: string) => {
+      let parsed: { type?: string } | null = null;
+      try {
+        parsed = JSON.parse(text) as { type?: string };
+      } catch {
+        return;
+      }
+      if (!parsed || typeof parsed.type !== 'string') return;
+
+      if (parsed.type === 'ping') {
+        client.send(JSON.stringify({ type: 'pong' }));
+        return;
+      }
+      if (role === 'viewer') {
+        if (parsed.type === 'request_full_state') {
+          if (activeRoom.snapshot) client.send(activeRoom.snapshot);
+          else {
+            for (const c of activeRoom.clients) {
+              if (c.role === 'host') c.send(JSON.stringify({ type: 'request_full_state' }));
+            }
+          }
+        }
+        return;
+      }
+      if (parsed.type === 'full_state') {
+        activeRoom.snapshot = text;
+        for (const c of activeRoom.clients) {
+          if (c.role === 'viewer') c.send(text);
+        }
+        return;
+      }
+      if (parsed.type === 'close_room') {
+        for (const c of Array.from(activeRoom.clients)) {
+          if (c.role === 'viewer') {
+            c.send(JSON.stringify({ type: 'room_closed' }));
+            c.close();
+          }
+        }
+        rooms.delete(roomCode);
+        client.close();
+        return;
+      }
+      for (const c of activeRoom.clients) {
+        if (c.role === 'viewer') c.send(text);
+      }
+    };
+
+    const processFrames = () => {
+      while (recvBuf.length >= 2) {
+        const b0 = recvBuf[0];
+        const b1 = recvBuf[1];
+        const fin = (b0 & 0x80) !== 0;
+        const opcode = b0 & 0x0f;
+        const masked = (b1 & 0x80) !== 0;
+        let payloadLen = b1 & 0x7f;
+        let offset = 2;
+
+        if (payloadLen === 126) {
+          if (recvBuf.length < 4) return;
+          payloadLen = recvBuf.readUInt16BE(2);
+          offset = 4;
+        } else if (payloadLen === 127) {
+          if (recvBuf.length < 10) return;
+          payloadLen = Number(recvBuf.readBigUInt64BE(2));
+          offset = 10;
+        }
+
+        const maskLen = masked ? 4 : 0;
+        if (recvBuf.length < offset + maskLen + payloadLen) return;
+
+        const payload = Buffer.from(
+          recvBuf.subarray(offset + maskLen, offset + maskLen + payloadLen)
+        );
+        if (masked) {
+          const mask = recvBuf.subarray(offset, offset + 4);
+          for (let i = 0; i < payload.length; i++) {
+            payload[i] ^= mask[i & 3];
+          }
+        }
+        recvBuf = recvBuf.subarray(offset + maskLen + payloadLen);
+
+        if (opcode === 0x8) {
+          client.close();
+          broadcastRoomStatus(activeRoom);
+          return;
+        }
+        if (opcode === 0x9) {
+          // Ping -> Pong
+          try {
+            socket.write(Buffer.concat([Buffer.from([0x8a, payload.length]), payload]));
+          } catch {
+            // ignore
+          }
+          continue;
+        }
+        if (opcode === 0x1 || opcode === 0x0) {
+          fragments.push(payload);
+          if (fin) {
+            const fullText = Buffer.concat(fragments).toString('utf-8');
+            fragments = [];
+            handleMessage(fullText);
+          }
+        }
+      }
+    };
+
+    socket.on('data', (chunk: Buffer) => {
+      recvBuf = Buffer.concat([recvBuf, chunk]);
+      processFrames();
+    });
+
+    const onDisconnect = () => {
+      if (!closed) {
+        closed = true;
+        activeRoom.clients.delete(client);
+        broadcastRoomStatus(activeRoom);
+      }
+    };
+    socket.on('close', onDisconnect);
+    socket.on('end', onDisconnect);
+    socket.on('error', onDisconnect);
+
+    if (recvBuf.length > 0) processFrames();
+  });
 }
 
 /**
@@ -87,8 +363,33 @@ function localAdminApiPlugin(): Plugin {
         return provided === localPassword;
       };
 
+      const localRooms = new Map<string, LocalLiveRoom>();
+      if (server.httpServer) {
+        attachLocalLiveWsHub(server.httpServer, localRooms);
+      }
+
       server.middlewares.use(async (req, res, next) => {
-        const urlPath = (req.url || '').split('?')[0];
+        const rawUrl = req.url || '';
+        const urlPath = rawUrl.split('?')[0];
+
+        // GET /api/live/info?room=123456
+        if (urlPath === '/api/live/info' && req.method === 'GET') {
+          const parsedUrl = new URL(rawUrl, 'http://localhost');
+          const roomCode = (parsedUrl.searchParams.get('room') ?? '').trim();
+          const room = localRooms.get(roomCode);
+          if (!room) {
+            sendJson(res, 200, { exists: false, hostOnline: false, viewerCount: 0 });
+            return;
+          }
+          let hostOnline = false;
+          let viewerCount = 0;
+          for (const c of room.clients) {
+            if (c.role === 'host') hostOnline = true;
+            else viewerCount++;
+          }
+          sendJson(res, 200, { exists: true, hostOnline, viewerCount });
+          return;
+        }
 
         // GET /api/catalog (local dev returns overrides from public/assets/catalog-overrides.json)
         if (urlPath === '/api/catalog' && req.method === 'GET') {
@@ -246,7 +547,8 @@ function localAdminApiPlugin(): Plugin {
               ? (JSON.parse(fs.readFileSync(catalogPath, 'utf-8')) as Record<string, unknown>[])
               : [];
             const usedIds = new Set(catalog.map((c) => String(c.id)));
-            const baseSlug = toSlug(displayName || file.name);
+            const rawSlug = toSlug(displayName || file.name);
+            const baseSlug = rawSlug.startsWith('custom_') ? rawSlug : `custom_${rawSlug}`;
             let id = baseSlug;
             let counter = 2;
             while (usedIds.has(id)) {

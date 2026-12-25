@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Anchor,
   Box,
@@ -91,7 +91,7 @@ const SUBCATEGORY_ORDER = [
   'Food & Drinks',
 ];
 
-export function ObjectSidebar({
+export const ObjectSidebar = memo(function ObjectSidebar({
   catalog,
   allCategories,
   categoryRenames,
@@ -142,6 +142,17 @@ export function ObjectSidebar({
   };
 
   useEffect(() => {
+    let dragMoveRaf: number | null = null;
+    let pendingDragMove: { x: number; y: number } | null = null;
+
+    const cancelPendingDragMove = () => {
+      if (dragMoveRaf !== null) {
+        cancelAnimationFrame(dragMoveRaf);
+        dragMoveRaf = null;
+      }
+      pendingDragMove = null;
+    };
+
     const handlePointerMove = (e: PointerEvent) => {
       const state = pointerDragRef.current;
       if (!state) return;
@@ -165,13 +176,24 @@ export function ObjectSidebar({
         e.clientY <= rect.bottom;
 
       if (!insideSidebar) {
-        callbacksRef.current.onDragCatalogMove(e.clientX, e.clientY);
+        pendingDragMove = { x: e.clientX, y: e.clientY };
+        if (dragMoveRaf === null) {
+          dragMoveRaf = requestAnimationFrame(() => {
+            dragMoveRaf = null;
+            const pt = pendingDragMove;
+            pendingDragMove = null;
+            if (pt && pointerDragRef.current?.isDragging) {
+              callbacksRef.current.onDragCatalogMove(pt.x, pt.y);
+            }
+          });
+        }
       }
     };
 
     const finishDrag = (e: PointerEvent | null) => {
       const state = pointerDragRef.current;
       if (!state) return;
+      cancelPendingDragMove();
       pointerDragRef.current = null;
 
       if (state.isDragging) {
@@ -216,6 +238,7 @@ export function ObjectSidebar({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerCancel);
     return () => {
+      cancelPendingDragMove();
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('wheel', handleWheelWhileDragging);
       window.removeEventListener('pointerup', handlePointerUp);
@@ -443,7 +466,7 @@ export function ObjectSidebar({
                   onQuickPlace(item.id);
                   if (isDrawer) onMobileClose();
                 }}
-                className="group relative flex select-none flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
+                className="catalog-card group relative flex select-none flex-col items-center justify-center gap-1 rounded-xl border border-stone-200/80 bg-stone-50/80 px-1.5 py-2 text-center transition-all hover:border-amber-400 hover:bg-amber-50/70 hover:shadow-sm active:scale-95 cursor-grab active:cursor-grabbing"
               >
                 {isAdminMode && (
                   <span
@@ -604,4 +627,4 @@ export function ObjectSidebar({
       </div>
     </aside>
   );
-}
+});

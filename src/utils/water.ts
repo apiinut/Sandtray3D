@@ -11,6 +11,10 @@ import { signedDistanceToTray } from './trayShape';
 /** Sentinel value meaning a grid cell is dry (no water). */
 export const NO_WATER = 99;
 
+// Reusable BFS scratch buffers to avoid allocating 16,641-element typed arrays on every sculpt/click
+const BFS_QUEUE = new Int32Array(GRID_SIZE * GRID_SIZE);
+const BFS_VISITED = new Uint8Array(GRID_SIZE * GRID_SIZE);
+
 export function createEmptyWaterMap(): Float32Array {
   const arr = new Float32Array(GRID_SIZE * GRID_SIZE);
   arr.fill(NO_WATER);
@@ -80,14 +84,13 @@ export function toggleWaterAtPoint(
   }
 
   if (wetSeedIdx !== -1) {
-    const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
     let head = 0;
     let tail = 0;
     waterMap[wetSeedIdx] = NO_WATER;
-    queue[tail++] = wetSeedIdx;
+    BFS_QUEUE[tail++] = wetSeedIdx;
 
     while (head < tail) {
-      const cur = queue[head++];
+      const cur = BFS_QUEUE[head++];
       const curX = cur % GRID_SIZE;
       const curZ = (cur - curX) / GRID_SIZE;
 
@@ -95,28 +98,28 @@ export function toggleWaterAtPoint(
         const n = cur - 1;
         if (waterMap[n] < NO_WATER - 1) {
           waterMap[n] = NO_WATER;
-          queue[tail++] = n;
+          BFS_QUEUE[tail++] = n;
         }
       }
       if (curX < SAND_SEGMENTS) {
         const n = cur + 1;
         if (waterMap[n] < NO_WATER - 1) {
           waterMap[n] = NO_WATER;
-          queue[tail++] = n;
+          BFS_QUEUE[tail++] = n;
         }
       }
       if (curZ > 0) {
         const n = cur - GRID_SIZE;
         if (waterMap[n] < NO_WATER - 1) {
           waterMap[n] = NO_WATER;
-          queue[tail++] = n;
+          BFS_QUEUE[tail++] = n;
         }
       }
       if (curZ < SAND_SEGMENTS) {
         const n = cur + GRID_SIZE;
         if (waterMap[n] < NO_WATER - 1) {
           waterMap[n] = NO_WATER;
-          queue[tail++] = n;
+          BFS_QUEUE[tail++] = n;
         }
       }
     }
@@ -150,29 +153,28 @@ export function toggleWaterAtPoint(
   // Deep hole -> classic WATER_LEVEL (-0.15); shallower hole -> neatly below flat ground (-0.04)
   const fillLevel = minH <= -0.22 ? WATER_LEVEL : Math.min(-0.04, minH + 0.09);
 
-  const visited = new Uint8Array(GRID_SIZE * GRID_SIZE);
-  const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
+  BFS_VISITED.fill(0);
   let head = 0;
   let tail = 0;
 
-  visited[bestIdx] = 1;
+  BFS_VISITED[bestIdx] = 1;
   waterMap[bestIdx] = fillLevel;
-  queue[tail++] = bestIdx;
+  BFS_QUEUE[tail++] = bestIdx;
 
   while (head < tail) {
-    const cur = queue[head++];
+    const cur = BFS_QUEUE[head++];
     const curX = cur % GRID_SIZE;
     const curZ = (cur - curX) / GRID_SIZE;
 
     const tryVisit = (nx: number, nz: number) => {
       const n = nz * GRID_SIZE + nx;
-      if (visited[n]) return;
+      if (BFS_VISITED[n]) return;
       if (heightmap[n] >= fillLevel) return;
       const pos = gridToWorld(nx, nz);
       if (signedDistanceToTray(pos.x, pos.z, trayShape) > 0.14) return;
-      visited[n] = 1;
+      BFS_VISITED[n] = 1;
       waterMap[n] = fillLevel;
-      queue[tail++] = n;
+      BFS_QUEUE[tail++] = n;
     };
 
     if (curX > 0) tryVisit(curX - 1, curZ);
@@ -198,7 +200,6 @@ export function syncWaterWithTerrain(
   if (!hasAnyWater(waterMap)) return false;
 
   let changed = false;
-  const queue = new Int32Array(GRID_SIZE * GRID_SIZE);
   let head = 0;
   let tail = 0;
 
@@ -214,14 +215,14 @@ export function syncWaterWithTerrain(
         waterMap[idx] = NO_WATER;
         changed = true;
       } else {
-        queue[tail++] = idx;
+        BFS_QUEUE[tail++] = idx;
       }
     }
   }
 
   // Spread existing lakes into newly dug directly-connected cells
   while (head < tail) {
-    const cur = queue[head++];
+    const cur = BFS_QUEUE[head++];
     const wl = waterMap[cur];
     const curX = cur % GRID_SIZE;
     const curZ = (cur - curX) / GRID_SIZE;
@@ -234,7 +235,7 @@ export function syncWaterWithTerrain(
       if (signedDistanceToTray(pos.x, pos.z, trayShape) > 0.14) return;
       waterMap[n] = wl;
       changed = true;
-      queue[tail++] = n;
+      BFS_QUEUE[tail++] = n;
     };
 
     if (curX > 0) spread(curX - 1, curZ);

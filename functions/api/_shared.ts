@@ -1,5 +1,6 @@
 export interface Env {
   SANDTRAY_ASSETS?: R2Bucket;
+  SANDTRAY_ROOMS?: DurableObjectNamespace;
   ADMIN_PASSWORD?: string;
 }
 

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Droplets,
   Hand,
   Languages,
+  Lock,
   Mountain,
   Redo2,
   RefreshCw,
@@ -12,6 +13,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Undo2,
+  Unlock,
   Waves,
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -23,6 +25,8 @@ interface TopBarProps {
   canUndo: boolean;
   canRedo: boolean;
   hasObjects: boolean;
+  isViewerMode?: boolean;
+  isCameraLocked?: boolean;
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onModeChange: (mode: InteractionMode) => void;
@@ -32,6 +36,7 @@ interface TopBarProps {
   onRestart: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onToggleCameraLock?: () => void;
 }
 
 const SCULPT_TOOL_ICONS: { id: SculptTool; icon: typeof ArrowUpFromLine }[] = [
@@ -41,12 +46,14 @@ const SCULPT_TOOL_ICONS: { id: SculptTool; icon: typeof ArrowUpFromLine }[] = [
   { id: 'water', icon: Droplets },
 ];
 
-export function TopBar({
+export const TopBar = memo(function TopBar({
   mode,
   brush,
   canUndo,
   canRedo,
   hasObjects,
+  isViewerMode = false,
+  isCameraLocked = false,
   isCompact,
   isLandscapeCompact,
   onModeChange,
@@ -56,9 +63,66 @@ export function TopBar({
   onRestart,
   onUndo,
   onRedo,
+  onToggleCameraLock,
 }: TopBarProps) {
   const { lang, t, toggleLang } = useLanguage();
   const [showCompactBrushSliders, setShowCompactBrushSliders] = useState(false);
+
+  // ==================== VIEWER (READ-ONLY) HEADER ====================
+  if (isViewerMode) {
+    return (
+      <header
+        className={`pointer-events-none fixed z-30 flex items-center ${
+          isCompact || isLandscapeCompact ? 'top-2 left-2 right-2 justify-between' : 'top-3 left-3'
+        }`}
+      >
+        <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+          <div className="flex items-center gap-2 pr-2 border-r border-stone-200">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+              <Mountain className="h-4 w-4" />
+            </div>
+            <div className="flex flex-col leading-none">
+              <span className="text-xs sm:text-sm font-semibold tracking-tight text-stone-800">
+                {t.appTitle}
+              </span>
+              <span className="mt-0.5 text-[9px] sm:text-[10px] font-medium text-stone-400">
+                {t.byAuthor}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleLang}
+            title="Switch Language / สลับภาษา"
+            className="flex h-7 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-100 active:scale-95"
+          >
+            <Languages className="h-3.5 w-3.5 text-amber-700" />
+            <span>{lang === 'th' ? 'ไทย' : 'EN'}</span>
+          </button>
+          {onToggleCameraLock && (
+            <button
+              type="button"
+              onClick={onToggleCameraLock}
+              title={isCameraLocked ? t.unlockCamera : t.lockCamera}
+              aria-label={isCameraLocked ? t.unlockCamera : t.lockCamera}
+              aria-pressed={isCameraLocked}
+              className={`flex h-7 w-7 items-center justify-center rounded-xl border transition-all active:scale-95 ${
+                isCameraLocked
+                  ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                  : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              {isCameraLocked ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
+                <Unlock className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+      </header>
+    );
+  }
 
   const getToolLabel = (id: SculptTool) => {
     switch (id) {
@@ -162,6 +226,26 @@ export function TopBar({
                 <Languages className="h-3 w-3 text-amber-700" />
                 <span>{lang === 'th' ? 'TH' : 'EN'}</span>
               </button>
+              {onToggleCameraLock && (
+                <button
+                  type="button"
+                  onClick={onToggleCameraLock}
+                  title={isCameraLocked ? t.unlockCamera : t.lockCamera}
+                  aria-label={isCameraLocked ? t.unlockCamera : t.lockCamera}
+                  aria-pressed={isCameraLocked}
+                  className={`flex h-7 w-7 items-center justify-center rounded-xl border transition-all active:scale-95 ${
+                    isCameraLocked
+                      ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                      : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100'
+                  }`}
+                >
+                  {isCameraLocked ? (
+                    <Lock className="h-3.5 w-3.5" />
+                  ) : (
+                    <Unlock className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              )}
             </div>
           </div>
 
@@ -384,6 +468,26 @@ export function TopBar({
             >
               {lang === 'th' ? 'TH' : 'EN'}
             </button>
+            {onToggleCameraLock && (
+              <button
+                type="button"
+                onClick={onToggleCameraLock}
+                title={isCameraLocked ? t.unlockCamera : t.lockCamera}
+                aria-label={isCameraLocked ? t.unlockCamera : t.lockCamera}
+                aria-pressed={isCameraLocked}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-all active:scale-95 ${
+                  isCameraLocked
+                    ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                    : 'border-stone-200 bg-stone-50 text-stone-600'
+                }`}
+              >
+                {isCameraLocked ? (
+                  <Lock className="h-3 w-3" />
+                ) : (
+                  <Unlock className="h-3 w-3" />
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={onResetSand}
@@ -591,6 +695,26 @@ export function TopBar({
             <Languages className="h-3.5 w-3.5 text-amber-700" />
             <span>{lang === 'th' ? 'ไทย' : 'EN'}</span>
           </button>
+          {onToggleCameraLock && (
+            <button
+              type="button"
+              onClick={onToggleCameraLock}
+              title={isCameraLocked ? t.unlockCamera : t.lockCamera}
+              aria-label={isCameraLocked ? t.unlockCamera : t.lockCamera}
+              aria-pressed={isCameraLocked}
+              className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-all active:scale-95 ${
+                isCameraLocked
+                  ? 'border-amber-500 bg-amber-500 text-white shadow-sm hover:bg-amber-600'
+                  : 'border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-950'
+              }`}
+            >
+              {isCameraLocked ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
+                <Unlock className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -744,4 +868,4 @@ export function TopBar({
       )}
     </header>
   );
-}
+});

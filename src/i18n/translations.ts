@@ -31,6 +31,10 @@ export interface Translations {
   toastRestarted: string;
   undo: string;
   redo: string;
+  lockCamera: string;
+  unlockCamera: string;
+  toastCameraLocked: string;
+  toastCameraUnlocked: string;
   selectHint: string;
 
   // Mobile Dock
@@ -195,6 +199,45 @@ export interface Translations {
   toastCategoryCreated: (name: string) => string;
   toastCategoryRenamed: (name: string) => string;
   toastCategoryDeleted: (name: string) => string;
+
+  // Live Session (Online Real-Time Viewing)
+  liveSession: string;
+  liveSessionHosting: string;
+  liveSessionViewing: string;
+  liveModalTitle: string;
+  liveModalSubtitle: string;
+  hostTabTitle: string;
+  hostTabDesc: string;
+  startLiveSession: string;
+  joinTabTitle: string;
+  joinTabDesc: string;
+  roomCodeLabel: string;
+  enterRoomCodePlaceholder: string;
+  joinRoomBtn: string;
+  shareLinkLabel: string;
+  copyCode: string;
+  copyShareLink: string;
+  copied: string;
+  stopHosting: string;
+  leaveSession: string;
+  liveBadge: string;
+  viewOnlyBadge: string;
+  viewersCount: (n: number) => string;
+  followHostCamera: string;
+  followingHostCamera: string;
+  hostOffline: string;
+  connectingLive: string;
+  reconnectingLive: string;
+  toastLiveStarted: (code: string) => string;
+  toastJoinedLive: (code: string) => string;
+  toastLiveEnded: string;
+  toastLeftLive: string;
+  toastHostClosedRoom: string;
+  toastRoomNotFound: string;
+  toastInvalidRoomCode: string;
+  toastLiveNotConfigured: string;
+  toastLinkCopied: string;
+  toastCodeCopied: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -227,6 +270,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastRestarted: 'Started a fresh sandtray',
     undo: 'Undo (Ctrl+Z)',
     redo: 'Redo (Ctrl+Y)',
+    lockCamera: 'Lock tray rotation',
+    unlockCamera: 'Unlock tray rotation',
+    toastCameraLocked: 'Tray rotation locked',
+    toastCameraUnlocked: 'Tray rotation unlocked',
     selectHint: 'Click to select · Drag to move · Middle-drag to orbit',
 
     miniatures: 'Miniatures',
@@ -442,6 +489,46 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastCategoryCreated: (name) => `Created category "${name}"`,
     toastCategoryRenamed: (name) => `Renamed category to "${name}"`,
     toastCategoryDeleted: (name) => `Deleted category "${name}"`,
+
+    liveSession: 'Share Live',
+    liveSessionHosting: 'Live Hosting',
+    liveSessionViewing: 'Live Viewing',
+    liveModalTitle: 'Live Sandtray Session',
+    liveModalSubtitle: 'Share your sandtray in real time or join a room to observe',
+    hostTabTitle: 'Host a Live Room',
+    hostTabDesc:
+      'Generate a 6-digit room code and shareable link so a therapist or observer can watch your sandtray live (View-Only).',
+    startLiveSession: 'Start Live Session',
+    joinTabTitle: 'Join a Live Room',
+    joinTabDesc: 'Enter a 6-digit room code to watch another sandtray session in real time.',
+    roomCodeLabel: '6-Digit Room Code',
+    enterRoomCodePlaceholder: 'e.g. 482910',
+    joinRoomBtn: 'Join Room',
+    shareLinkLabel: 'Shareable Viewer Link',
+    copyCode: 'Copy Code',
+    copyShareLink: 'Copy Share Link',
+    copied: 'Copied!',
+    stopHosting: 'End Live Session',
+    leaveSession: 'Leave Room',
+    liveBadge: 'LIVE',
+    viewOnlyBadge: 'View-Only',
+    viewersCount: (n) => (n === 1 ? '1 viewer' : `${n} viewers`),
+    followHostCamera: 'Follow Host Camera',
+    followingHostCamera: 'Following Host',
+    hostOffline: 'Host offline',
+    connectingLive: 'Connecting...',
+    reconnectingLive: 'Reconnecting...',
+    toastLiveStarted: (code) => `Live room ${code} is open`,
+    toastJoinedLive: (code) => `Joined live room ${code} (View-Only)`,
+    toastLiveEnded: 'Live session ended',
+    toastLeftLive: 'Left live room — restored your sandtray',
+    toastHostClosedRoom: 'The host ended the live session',
+    toastRoomNotFound: 'Live room not found or already closed',
+    toastInvalidRoomCode: 'Please enter a 6-digit room code',
+    toastLiveNotConfigured:
+      'Live server is not configured yet (bind SANDTRAY_ROOMS Durable Object)',
+    toastLinkCopied: 'Share link copied to clipboard',
+    toastCodeCopied: 'Room code copied',
   },
 
   th: {
@@ -473,6 +560,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastRestarted: 'เริ่มถาดทรายใหม่เรียบร้อยแล้ว',
     undo: 'ย้อนกลับ (Ctrl+Z)',
     redo: 'ทำซ้ำ (Ctrl+Y)',
+    lockCamera: 'ล็อคการหมุนถาด',
+    unlockCamera: 'ปลดล็อคการหมุนถาด',
+    toastCameraLocked: 'ล็อคการหมุนถาดแล้ว',
+    toastCameraUnlocked: 'ปลดล็อคการหมุนถาดแล้ว',
     selectHint: 'คลิกเพื่อเลือก · ลากเพื่อย้าย · ลากปุ่มกลางเพื่อหมุนมุมกล้อง',
 
     miniatures: 'คลังวัตถุ',
@@ -688,5 +779,45 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastCategoryCreated: (name) => `สร้างหมวดหมู่ "${name}" แล้ว`,
     toastCategoryRenamed: (name) => `เปลี่ยนชื่อหมวดหมู่เป็น "${name}" แล้ว`,
     toastCategoryDeleted: (name) => `ลบหมวดหมู่ "${name}" แล้ว`,
+
+    liveSession: 'เปิดห้องดูสด',
+    liveSessionHosting: 'กำลังเปิดดูสด',
+    liveSessionViewing: 'กำลังรับชมสด',
+    liveModalTitle: 'ห้องดูสดถาดทราย (Live Session)',
+    liveModalSubtitle: 'แชร์ถาดทรายให้ผู้ชมดูแบบเรียลไทม์ หรือกรอกรหัสเพื่อเข้าชม',
+    hostTabTitle: 'เปิดห้องดูสด (สำหรับเจ้าของถาด)',
+    hostTabDesc:
+      'สร้างรหัสห้อง 6 หลักและลิงก์แชร์ เพื่อให้ผู้ชมหรือนักบำบัดเข้ามาดูการปั้นทรายและวางโมเดลแบบสด ๆ (ดูอย่างเดียว)',
+    startLiveSession: 'เปิดห้องดูสด (Share Live)',
+    joinTabTitle: 'เข้าร่วมดูสด (สำหรับผู้ชม / นักบำบัด)',
+    joinTabDesc: 'กรอกรหัสห้อง 6 หลักเพื่อเข้าชมถาดทรายของเจ้าของห้องแบบเรียลไทม์',
+    roomCodeLabel: 'รหัสห้อง 6 หลัก',
+    enterRoomCodePlaceholder: 'เช่น 482910',
+    joinRoomBtn: 'เข้าร่วมดูสด',
+    shareLinkLabel: 'ลิงก์สำหรับส่งให้ผู้ชม',
+    copyCode: 'คัดลอกรหัส',
+    copyShareLink: 'คัดลอกลิงก์แชร์',
+    copied: 'คัดลอกแล้ว!',
+    stopHosting: 'ปิดห้องดูสด',
+    leaveSession: 'ออกจากห้อง',
+    liveBadge: 'สด',
+    viewOnlyBadge: 'โหมดดูสด (View-Only)',
+    viewersCount: (n) => `ผู้ชม ${n} คน`,
+    followHostCamera: 'ตามมุมกล้องผู้เล่น',
+    followingHostCamera: 'กำลังตามมุมกล้องผู้เล่น',
+    hostOffline: 'เจ้าของห้องออฟไลน์ชั่วคราว',
+    connectingLive: 'กำลังเชื่อมต่อ...',
+    reconnectingLive: 'กำลังเชื่อมต่อใหม่...',
+    toastLiveStarted: (code) => `เปิดห้องดูสดรหัส ${code} แล้ว`,
+    toastJoinedLive: (code) => `เข้าร่วมห้องดูสด ${code} แล้ว (ดูอย่างเดียว)`,
+    toastLiveEnded: 'ปิดห้องดูสดเรียบร้อยแล้ว',
+    toastLeftLive: 'ออกจากห้องดูสดแล้ว — คืนค่าถาดทรายของคุณเรียบร้อย',
+    toastHostClosedRoom: 'เจ้าของห้องปิดการดูสดแล้ว',
+    toastRoomNotFound: 'ไม่พบห้องดูสดรหัสนี้ หรือห้องถูกปิดไปแล้ว',
+    toastInvalidRoomCode: 'กรุณากรอกรหัสห้องเป็นตัวเลข 6 หลัก',
+    toastLiveNotConfigured:
+      'ยังไม่ได้เชื่อมต่อ Live Server (กรุณาผูก SANDTRAY_ROOMS Durable Object)',
+    toastLinkCopied: 'คัดลอกลิงก์แชร์ห้องดูสดแล้ว',
+    toastCodeCopied: 'คัดลอกรหัสห้องแล้ว',
   },
 };

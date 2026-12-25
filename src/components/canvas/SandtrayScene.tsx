@@ -15,6 +15,8 @@ import type {
   SandThemeId,
   TrayShapeId,
 } from '../../types/sandtray';
+import type { DirtyRegion } from '../../utils/heightmap';
+import type { LiveCameraState, LiveCursorState } from '../../utils/liveCodec';
 import {
   computeWorldBoxes,
   resolveObjectPlacement,
@@ -40,6 +42,7 @@ export interface SceneBridge {
   projectClientToSand: (clientX: number, clientY: number) => { x: number; z: number } | null;
   captureSnapshot: () => string | null;
   getCanvas: () => HTMLCanvasElement | null;
+  getCameraState: () => LiveCameraState | undefined;
 }
 
 interface SandtraySceneProps {
@@ -47,6 +50,7 @@ interface SandtraySceneProps {
   waterMapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
   waterVersion: number;
+  hasWater: boolean;
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
@@ -62,9 +66,20 @@ interface SandtraySceneProps {
   isFineTuneOpen: boolean;
   isFreeRotateOpen: boolean;
   dragPreview: DragPreviewState | null;
+  isViewerMode: boolean;
+  isCameraLocked?: boolean;
+  remoteCursor: LiveCursorState | null;
+  remoteCamera: LiveCameraState | null;
+  followHostCamera: boolean;
+  remotePatchQueueRef: React.MutableRefObject<DirtyRegion[]>;
   t: Translations;
   onTerrainChanged: () => void;
+  onTerrainDirty?: (dirty: DirtyRegion) => void;
+  onSculptCursorChange?: (cursor: LiveCursorState) => void;
+  onHostCameraChange?: (cam: LiveCameraState) => void;
+  onDisableFollowCamera: () => void;
   onSculptStart: () => void;
+  onSculptActiveChange?: (active: boolean) => void;
   onWaterClick: (worldX: number, worldZ: number) => void;
   onBrushChange: (patch: Partial<BrushSettings>) => void;
   onSelectObject: (id: string | null) => void;
@@ -87,6 +102,7 @@ interface InnerSceneProps {
   waterMapRef: React.MutableRefObject<Float32Array>;
   terrainVersion: number;
   waterVersion: number;
+  hasWater: boolean;
   sandTheme: SandThemeId;
   trayShape: TrayShapeId;
   trayColor: string;
@@ -102,9 +118,20 @@ interface InnerSceneProps {
   isFineTuneOpen: boolean;
   isFreeRotateOpen: boolean;
   dragPreview: DragPreviewState | null;
+  isViewerMode: boolean;
+  isCameraLocked?: boolean;
+  remoteCursor: LiveCursorState | null;
+  remoteCamera: LiveCameraState | null;
+  followHostCamera: boolean;
+  remotePatchQueueRef: React.MutableRefObject<DirtyRegion[]>;
   t: Translations;
   onTerrainChanged: () => void;
+  onTerrainDirty?: (dirty: DirtyRegion) => void;
+  onSculptCursorChange?: (cursor: LiveCursorState) => void;
+  onHostCameraChange?: (cam: LiveCameraState) => void;
+  onDisableFollowCamera: () => void;
   onSculptStart: () => void;
+  onSculptActiveChange?: (active: boolean) => void;
   onWaterClick: (worldX: number, worldZ: number) => void;
   onSelectObject: (id: string | null) => void;
   onObjectDragStart: (id: string) => void;
@@ -125,6 +152,7 @@ function InnerScene({
   waterMapRef,
   terrainVersion,
   waterVersion,
+  hasWater,
   sandTheme,
   trayShape,
   trayColor,
@@ -140,9 +168,20 @@ function InnerScene({
   isFineTuneOpen,
   isFreeRotateOpen,
   dragPreview,
+  isViewerMode,
+  isCameraLocked = false,
+  remoteCursor,
+  remoteCamera,
+  followHostCamera,
+  remotePatchQueueRef,
   t,
   onTerrainChanged,
+  onTerrainDirty,
+  onSculptCursorChange,
+  onHostCameraChange,
+  onDisableFollowCamera,
   onSculptStart,
+  onSculptActiveChange,
   onWaterClick,
   onSelectObject,
   onObjectDragStart,
@@ -241,20 +280,53 @@ function InnerScene({
     };
   }, [cameraPreset, cameraRequestNonce, getResponsiveCameraPos]);
 
-  useFrame((_, delta) => {
-    if (!transitionRef.current.active || !controlsRef.current) return;
-    const step = 1 - Math.exp(-6.5 * Math.min(delta, 0.1));
-    camera.position.lerp(transitionRef.current.pos, step);
-    controlsRef.current.target.lerp(transitionRef.current.target, step);
-    controlsRef.current.update();
+  const getCameraState = useCallback((): LiveCameraState | undefined => {
+    if (!controlsRef.current) return undefined;
+    const p = camera.position;
+    const tg = controlsRef.current.target;
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    return {
+      pos: [r(p.x), r(p.y), r(p.z)],
+      target: [r(tg.x), r(tg.y), r(tg.z)],
+    };
+  }, [camera]);
 
-    const posDist = camera.position.distanceTo(transitionRef.current.pos);
-    const tgtDist = controlsRef.current.target.distanceTo(transitionRef.current.target);
-    if (posDist < 0.02 && tgtDist < 0.02) {
-      camera.position.copy(transitionRef.current.pos);
-      controlsRef.current.target.copy(transitionRef.current.target);
+  const emitHostCamera = useCallback(() => {
+    if (isViewerMode || !onHostCameraChange) return;
+    const state = getCameraState();
+    if (state) onHostCameraChange(state);
+  }, [getCameraState, isViewerMode, onHostCameraChange]);
+
+  useFrame((_, delta) => {
+    if (transitionRef.current.active && controlsRef.current) {
+      const step = 1 - Math.exp(-6.5 * Math.min(delta, 0.1));
+      camera.position.lerp(transitionRef.current.pos, step);
+      controlsRef.current.target.lerp(transitionRef.current.target, step);
       controlsRef.current.update();
-      transitionRef.current.active = false;
+
+      const posDist = camera.position.distanceTo(transitionRef.current.pos);
+      const tgtDist = controlsRef.current.target.distanceTo(transitionRef.current.target);
+      if (posDist < 0.02 && tgtDist < 0.02) {
+        camera.position.copy(transitionRef.current.pos);
+        controlsRef.current.target.copy(transitionRef.current.target);
+        controlsRef.current.update();
+        transitionRef.current.active = false;
+      }
+      emitHostCamera();
+      return;
+    }
+
+    // Smoothly track Host camera when Viewer toggles "Follow Host Camera"
+    if (isViewerMode && followHostCamera && remoteCamera && controlsRef.current) {
+      const desiredPos = getResponsiveCameraPos(remoteCamera.pos, remoteCamera.target);
+      const step = 1 - Math.exp(-10 * Math.min(delta, 0.1));
+      camera.position.lerp(desiredPos, step);
+      controlsRef.current.target.set(
+        THREE.MathUtils.lerp(controlsRef.current.target.x, remoteCamera.target[0], step),
+        THREE.MathUtils.lerp(controlsRef.current.target.y, remoteCamera.target[1], step),
+        THREE.MathUtils.lerp(controlsRef.current.target.z, remoteCamera.target[2], step)
+      );
+      controlsRef.current.update();
     }
   });
 
@@ -360,20 +432,22 @@ function InnerScene({
   }, [gl]);
 
   useEffect(() => {
-    sceneBridgeRef.current = { projectClientToSand, captureSnapshot, getCanvas };
+    sceneBridgeRef.current = { projectClientToSand, captureSnapshot, getCanvas, getCameraState };
     return () => {
       sceneBridgeRef.current = null;
     };
-  }, [sceneBridgeRef, projectClientToSand, captureSnapshot, getCanvas]);
+  }, [sceneBridgeRef, projectClientToSand, captureSnapshot, getCanvas, getCameraState]);
 
   useEffect(() => {
     if (!draggingId) return;
 
     const prevCursor = document.body.style.cursor;
     document.body.style.cursor = 'grabbing';
+    let moveRafId: number | null = null;
+    let pendingPointer: { x: number; y: number } | null = null;
 
-    const handlePointerMove = (e: PointerEvent) => {
-      const pt = projectClientToSand(e.clientX, e.clientY);
+    const applyDragAt = (clientX: number, clientY: number) => {
+      const pt = projectClientToSand(clientX, clientY);
       if (!pt) return;
       const currentObjects = objectsRef.current;
       const moving = currentObjects.find((o) => o.id === draggingId);
@@ -396,6 +470,17 @@ function InnerScene({
       onMoveObject(draggingId, resolved.x, resolved.z);
     };
 
+    const handlePointerMove = (e: PointerEvent) => {
+      pendingPointer = { x: e.clientX, y: e.clientY };
+      if (moveRafId !== null) return;
+      moveRafId = requestAnimationFrame(() => {
+        moveRafId = null;
+        const pt = pendingPointer;
+        pendingPointer = null;
+        if (pt) applyDragAt(pt.x, pt.y);
+      });
+    };
+
     const handleWheelWhileHolding = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 0.01) return;
       e.preventDefault();
@@ -406,6 +491,15 @@ function InnerScene({
     };
 
     const handlePointerUp = () => {
+      if (moveRafId !== null) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = null;
+      }
+      if (pendingPointer) {
+        const pt = pendingPointer;
+        pendingPointer = null;
+        applyDragAt(pt.x, pt.y);
+      }
       setDraggingId(null);
       onObjectDragEnd();
     };
@@ -415,6 +509,11 @@ function InnerScene({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
+      if (moveRafId !== null) {
+        cancelAnimationFrame(moveRafId);
+        moveRafId = null;
+      }
+      pendingPointer = null;
       document.body.style.cursor = prevCursor;
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('wheel', handleWheelWhileHolding);
@@ -425,7 +524,7 @@ function InnerScene({
 
   const handleStartDrag = useCallback(
     (id: string, clientX: number, clientY: number) => {
-      const obj = objects.find((o) => o.id === id);
+      const obj = objectsRef.current.find((o) => o.id === id);
       const startPt = projectClientToSand(clientX, clientY);
       if (obj && startPt) {
         dragOffsetRef.current = { x: obj.x - startPt.x, z: obj.z - startPt.z };
@@ -435,14 +534,23 @@ function InnerScene({
       onObjectDragStart(id);
       setDraggingId(id);
     },
-    [objects, onObjectDragStart, projectClientToSand]
+    [onObjectDragStart, projectClientToSand]
+  );
+
+  const handleSculptStateChange = useCallback(
+    (sculpting: boolean) => {
+      setIsSculpting(sculpting);
+      onSculptActiveChange?.(sculpting);
+    },
+    [onSculptActiveChange]
   );
 
   const handleBackgroundClick = useCallback(() => {
     onSelectObject(null);
   }, [onSelectObject]);
 
-  const orbitEnabled = !isSculpting && !draggingId && !isGizmoDragging && !dragPreview;
+  const orbitEnabled =
+    isViewerMode || (!isSculpting && !draggingId && !isGizmoDragging && !dragPreview);
 
   return (
     <>
@@ -492,18 +600,20 @@ function InnerScene({
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={1}
-        shadow-camera-far={40}
-        shadow-camera-left={-11}
-        shadow-camera-right={11}
-        shadow-camera-top={11}
-        shadow-camera-bottom={-11}
+        shadow-camera-far={46}
+        shadow-camera-left={-17}
+        shadow-camera-right={17}
+        shadow-camera-top={17}
+        shadow-camera-bottom={-17}
         shadow-bias={-0.0004}
         shadow-radius={3}
       />
       <directionalLight position={[-8, 7, -6]} intensity={0.35} color="#dce7f5" />
 
-      {/* Subtle ambient grounding shadow under the wooden tray */}
+      {/* Subtle ambient grounding shadow under the wooden tray (baked once per tray shape) */}
       <ContactShadows
+        key={trayShape}
+        frames={1}
         position={[0, TRAY_FLOOR_Y - 0.165, 0]}
         opacity={0.34}
         scale={24}
@@ -523,7 +633,7 @@ function InnerScene({
       <WaterPlane
         waterMapRef={waterMapRef}
         waterVersion={waterVersion}
-        trayShape={trayShape}
+        hasWater={hasWater}
       />
       <SandMesh
         heightmapRef={heightmapRef}
@@ -534,10 +644,15 @@ function InnerScene({
         trayShape={trayShape}
         mode={mode}
         brush={brush}
+        readOnly={isViewerMode}
+        remoteCursor={remoteCursor}
+        remotePatchQueueRef={remotePatchQueueRef}
         onTerrainChanged={onTerrainChanged}
+        onTerrainDirty={onTerrainDirty}
+        onSculptCursorChange={onSculptCursorChange}
         onSculptStart={onSculptStart}
         onWaterClick={onWaterClick}
-        onSculptStateChange={setIsSculpting}
+        onSculptStateChange={handleSculptStateChange}
         onBackgroundClick={handleBackgroundClick}
         sandMeshRef={sandMeshRef}
       />
@@ -558,10 +673,10 @@ function InnerScene({
             halfZ={box?.extents.halfZ ?? 0.35}
             offsetX={box?.extents.offsetX ?? 0}
             offsetZ={box?.extents.offsetZ ?? 0}
-            mode={mode}
-            isSelected={obj.id === selectedId}
-            isFineTuneOpen={isFineTuneOpen}
-            isFreeRotateOpen={isFreeRotateOpen}
+            mode={isViewerMode ? 'sculpt' : mode}
+            isSelected={!isViewerMode && obj.id === selectedId}
+            isFineTuneOpen={!isViewerMode && isFineTuneOpen}
+            isFreeRotateOpen={!isViewerMode && isFreeRotateOpen}
             t={t}
             onSelect={onSelectObject}
             onStartDrag={handleStartDrag}
@@ -638,7 +753,8 @@ function InnerScene({
         ref={controlsRef}
         makeDefault
         enabled={orbitEnabled}
-        enableZoom={mode !== 'sculpt' || brush.tool === 'water'}
+        enableRotate={!isCameraLocked}
+        enableZoom={isViewerMode || mode !== 'sculpt' || brush.tool === 'water'}
         mouseButtons={{
           LEFT: THREE.MOUSE.ROTATE,
           MIDDLE: THREE.MOUSE.ROTATE,
@@ -651,9 +767,13 @@ function InnerScene({
         maxPolarAngle={Math.PI / 2 - 0.04}
         target={[0, 0, 0]}
         onStart={() => {
-          // Immediately yield preset animation if user manually orbits
+          // Immediately yield preset animation or Host Camera Follow if user manually orbits
           transitionRef.current.active = false;
+          if (isViewerMode && followHostCamera) {
+            onDisableFollowCamera();
+          }
         }}
+        onChange={emitHostCamera}
       />
     </>
   );
@@ -670,7 +790,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
   // In Sculpt mode (Raise / Dig / Smooth), mouse wheel adjusts brush size instead of zooming camera
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || props.mode !== 'sculpt' || props.brush.tool === 'water') return;
+    if (!el || props.isViewerMode || props.mode !== 'sculpt' || props.brush.tool === 'water') return;
 
     const handleWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return;
@@ -685,17 +805,19 @@ export function SandtrayScene(props: SandtraySceneProps) {
 
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [props.mode, props.brush.tool]);
+  }, [props.isViewerMode, props.mode, props.brush.tool]);
 
   return (
     <div
       ref={containerRef}
       className={`relative w-full h-full touch-none ${
-        props.dragPreview
-          ? 'cursor-grabbing'
-          : props.mode === 'sculpt'
-            ? 'cursor-crosshair'
-            : 'cursor-grab active:cursor-grabbing'
+        props.isViewerMode
+          ? 'cursor-grab active:cursor-grabbing'
+          : props.dragPreview
+            ? 'cursor-grabbing'
+            : props.mode === 'sculpt'
+              ? 'cursor-crosshair'
+              : 'cursor-grab active:cursor-grabbing'
       }`}
       onPointerDown={(e) => {
         if (e.button === 0) {
@@ -712,7 +834,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
         gl={{ antialias: true }}
         camera={{ position: [0, 10.5, 11.5], fov: 40, near: 0.1, far: 120 }}
         onPointerMissed={(e) => {
-          if (props.mode !== 'select') return;
+          if (props.isViewerMode || props.mode !== 'select') return;
           const down = pointerDownPosRef.current;
           pointerDownPosRef.current = null;
           if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
@@ -726,6 +848,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           waterMapRef={props.waterMapRef}
           terrainVersion={props.terrainVersion}
           waterVersion={props.waterVersion}
+          hasWater={props.hasWater}
           sandTheme={props.sandTheme}
           trayShape={props.trayShape}
           trayColor={props.trayColor}
@@ -741,9 +864,20 @@ export function SandtrayScene(props: SandtraySceneProps) {
           isFineTuneOpen={props.isFineTuneOpen}
           isFreeRotateOpen={props.isFreeRotateOpen}
           dragPreview={props.dragPreview}
+          isViewerMode={props.isViewerMode}
+          isCameraLocked={props.isCameraLocked}
+          remoteCursor={props.remoteCursor}
+          remoteCamera={props.remoteCamera}
+          followHostCamera={props.followHostCamera}
+          remotePatchQueueRef={props.remotePatchQueueRef}
           t={props.t}
           onTerrainChanged={props.onTerrainChanged}
+          onTerrainDirty={props.onTerrainDirty}
+          onSculptCursorChange={props.onSculptCursorChange}
+          onHostCameraChange={props.onHostCameraChange}
+          onDisableFollowCamera={props.onDisableFollowCamera}
           onSculptStart={props.onSculptStart}
+          onSculptActiveChange={props.onSculptActiveChange}
           onWaterClick={props.onWaterClick}
           onSelectObject={props.onSelectObject}
           onObjectDragStart={props.onObjectDragStart}

@@ -53,18 +53,19 @@ export function WoodenTray({
     const innerShape = createTray2DShape(trayShape, 0.01);
     const floorGeo = new THREE.ShapeGeometry(innerShape, curveSegments);
 
-    // Inner Pantone 298 C blue lining walls for Standard tray (visible inside above & below sand)
-    const innerLiningShape = createTray2DShape(trayShape, 0.005);
-    innerLiningShape.holes.push(createTray2DHolePath(trayShape, -0.035));
+    // Inner colored lining walls recessed flush inside the wooden wall thickness (0.0 .. 0.04)
+    // so objects placed flush against the inner tray wall never clip into the lining
+    const innerLiningShape = createTray2DShape(trayShape, 0.04);
+    innerLiningShape.holes.push(createTray2DHolePath(trayShape, 0));
     const innerWallGeo = new THREE.ExtrudeGeometry(innerLiningShape, {
       depth: wallHeight - 0.01,
       bevelEnabled: false,
       curveSegments,
     });
 
-    // Main hollow wooden walls
+    // Main hollow wooden walls (backing the inner lining cleanly without z-fighting)
     const wallShape = createTray2DShape(trayShape, TRAY_WALL_THICKNESS);
-    wallShape.holes.push(createTray2DHolePath(trayShape, 0));
+    wallShape.holes.push(createTray2DHolePath(trayShape, 0.035));
     const wallGeo = new THREE.ExtrudeGeometry(wallShape, {
       depth: wallHeight,
       bevelEnabled: false,
@@ -73,7 +74,7 @@ export function WoodenTray({
 
     // Top beveled wooden rim accent
     const rimShape = createTray2DShape(trayShape, TRAY_WALL_THICKNESS + 0.04);
-    rimShape.holes.push(createTray2DHolePath(trayShape, -0.02));
+    rimShape.holes.push(createTray2DHolePath(trayShape, -0.005));
     const rimGeo = new THREE.ExtrudeGeometry(rimShape, {
       depth: 0.055,
       bevelEnabled: true,

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 
 function TreeModel() {
@@ -327,6 +327,8 @@ function StarModel() {
     return geo;
   }, []);
 
+  useEffect(() => () => starGeo.dispose(), [starGeo]);
+
   return (
     <group>
       <mesh geometry={starGeo} position={[0, 0.42, 0]} castShadow receiveShadow>
@@ -361,6 +363,8 @@ function HeartModel() {
     geo.center();
     return geo;
   }, []);
+
+  useEffect(() => () => heartGeo.dispose(), [heartGeo]);
 
   return (
     <group>

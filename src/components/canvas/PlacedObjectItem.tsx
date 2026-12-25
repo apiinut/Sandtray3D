@@ -123,6 +123,23 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     const qYaw = new THREE.Quaternion();
     const qPitch = new THREE.Quaternion();
     const eulerOut = new THREE.Euler(0, 0, 0, 'XYZ');
+    let rotateRafId: number | null = null;
+    let pendingEuler: { x: number; y: number; z: number } | null = null;
+
+    const flushEuler = () => {
+      if (rotateRafId !== null) {
+        cancelAnimationFrame(rotateRafId);
+        rotateRafId = null;
+      }
+      if (!pendingEuler) return;
+      const next = pendingEuler;
+      pendingEuler = null;
+      onUpdateObject(item.id, {
+        rotationX: next.x,
+        rotationY: next.y,
+        rotationZ: next.z,
+      });
+    };
 
     const handlePointerMove = (e: PointerEvent) => {
       const drag = freeRotateDragRef.current;
@@ -154,15 +171,18 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
         pivotGroupRef.current.quaternion.copy(drag.quat);
       }
       eulerOut.setFromQuaternion(drag.quat, 'XYZ');
-      onUpdateObject(item.id, {
-        rotationX: eulerOut.x,
-        rotationY: eulerOut.y,
-        rotationZ: eulerOut.z,
-      });
+      pendingEuler = { x: eulerOut.x, y: eulerOut.y, z: eulerOut.z };
+      if (rotateRafId === null) {
+        rotateRafId = requestAnimationFrame(() => {
+          rotateRafId = null;
+          flushEuler();
+        });
+      }
     };
 
     const handlePointerUp = () => {
       if (!freeRotateDragRef.current) return;
+      flushEuler();
       freeRotateDragRef.current = null;
       document.body.style.cursor = '';
       onGizmoDraggingChange(false);
@@ -172,6 +192,11 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     return () => {
+      if (rotateRafId !== null) {
+        cancelAnimationFrame(rotateRafId);
+        rotateRafId = null;
+      }
+      pendingEuler = null;
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
