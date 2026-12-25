@@ -370,15 +370,15 @@ export const TopBar = memo(function TopBar({
     );
   }
 
-  // ==================== PHONE PORTRAIT: UNIFIED TOP ROW ====================
+  // ==================== PHONE PORTRAIT: CLEAN 2-ROW HEADER ====================
   if (isCompact) {
     return (
       <header className="pointer-events-none fixed top-2 left-2 right-2 z-30 flex flex-col gap-1.5">
-        {/* Row 1: Brand + Sculpt/Move + Undo/Redo + Lang + Reset all in one row */}
+        {/* Row 1: Brand (always visible) + Undo/Redo + Lang + Lock + Reset/Clear/Restart */}
         <div className="pointer-events-auto flex w-full items-center justify-between gap-1 rounded-2xl border border-stone-300/80 bg-white/95 px-2 py-1.5 shadow-md backdrop-blur-md">
-          {/* Brand */}
+          {/* Brand (app name + by Muzzy always shown) */}
           <div className="flex shrink-0 items-center gap-1.5">
-            <div className="hidden min-[410px]:flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
+            <div className="hidden min-[360px]:flex h-6 w-6 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
               <Mountain className="h-3.5 w-3.5" />
             </div>
             <div className="flex flex-col leading-none">
@@ -391,75 +391,41 @@ export const TopBar = memo(function TopBar({
             </div>
           </div>
 
-          <div className="h-4 w-px shrink-0 bg-stone-200" />
-
-          {/* Sculpt / Move Toggle */}
-          <div className="flex shrink-0 items-center rounded-xl bg-stone-100 p-0.5">
-            <button
-              type="button"
-              onClick={() => onModeChange('sculpt')}
-              className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition-all ${
-                mode === 'sculpt'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600'
-              }`}
-            >
-              {t.sculpt}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onModeChange('select');
-                setShowCompactBrushSliders(false);
-              }}
-              className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition-all ${
-                mode === 'select'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600'
-              }`}
-            >
-              {t.move}
-            </button>
-          </div>
-
-          <div className="h-4 w-px shrink-0 bg-stone-200" />
-
-          {/* Undo / Redo */}
-          <div className="flex shrink-0 items-center gap-0.5">
-            <button
-              type="button"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title={t.undo}
-              aria-label={t.undo}
-              className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
-                canUndo
-                  ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
-                  : 'cursor-not-allowed text-stone-300'
-              }`}
-            >
-              <Undo2 className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title={t.redo}
-              aria-label={t.redo}
-              className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
-                canRedo
-                  ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
-                  : 'cursor-not-allowed text-stone-300'
-              }`}
-            >
-              <Redo2 className="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div className="h-4 w-px shrink-0 bg-stone-200" />
-
-          {/* Language + Reset Sand + Clear Objects + Restart */}
+          {/* Right utility icons: Undo / Redo + Lang + Lock + Reset / Clear / Restart */}
           <div className="flex shrink-0 items-center gap-1">
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={onUndo}
+                disabled={!canUndo}
+                title={t.undo}
+                aria-label={t.undo}
+                className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
+                  canUndo
+                    ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
+                    : 'cursor-not-allowed text-stone-300'
+                }`}
+              >
+                <Undo2 className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onRedo}
+                disabled={!canRedo}
+                title={t.redo}
+                aria-label={t.redo}
+                className={`flex h-7 w-6 items-center justify-center rounded-lg transition-all ${
+                  canRedo
+                    ? 'text-stone-700 hover:bg-stone-100 active:scale-95'
+                    : 'cursor-not-allowed text-stone-300'
+                }`}
+              >
+                <Redo2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="h-4 w-px shrink-0 bg-stone-200" />
+
             <button
               type="button"
               onClick={toggleLang}
@@ -523,85 +489,117 @@ export const TopBar = memo(function TopBar({
           </div>
         </div>
 
-        {/* Row 2 (Sculpt mode only): Compact Raise / Dig / Smooth / Water + Brush settings */}
-        {mode === 'sculpt' && (
-          <div className="flex w-full flex-col items-center gap-1.5">
-            <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-sm backdrop-blur-md">
-              {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
-                const label = getToolLabel(id);
-                const active = brush.tool === id;
-                const activeCls =
-                  id === 'water'
-                    ? 'bg-sky-500 text-white shadow-sm'
-                    : 'bg-amber-100 text-amber-900 shadow-sm';
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onBrushChange({ tool: id })}
-                    title={id === 'water' ? t.waterTooltip : label}
-                    className={`flex items-center gap-1 rounded-xl px-2 py-1 text-[11px] font-medium transition-all ${
-                      active ? activeCls : 'text-stone-600'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+        {/* Row 2: Mode Toggle (Sculpt / Move) + Sculpt Tools when in Sculpt mode */}
+        <div className="flex w-full flex-col items-center gap-1.5">
+          <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl border border-stone-300/80 bg-white/95 p-1 shadow-sm backdrop-blur-md">
+            {/* Sculpt / Move Toggle */}
+            <div className="flex shrink-0 items-center rounded-xl bg-stone-100 p-0.5">
               <button
                 type="button"
-                onClick={() => setShowCompactBrushSliders((v) => !v)}
-                title={t.brushSettings}
-                aria-label={t.brushSettings}
-                className={`flex h-7 w-7 items-center justify-center rounded-xl transition-all ${
-                  showCompactBrushSliders
-                    ? 'bg-stone-800 text-white'
-                    : 'bg-stone-100 text-stone-600'
+                onClick={() => onModeChange('sculpt')}
+                className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition-all ${
+                  mode === 'sculpt'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-stone-600'
                 }`}
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {t.sculpt}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onModeChange('select');
+                  setShowCompactBrushSliders(false);
+                }}
+                className={`rounded-lg px-2 py-1 text-[10px] font-semibold transition-all ${
+                  mode === 'select'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'text-stone-600'
+                }`}
+              >
+                {t.move}
               </button>
             </div>
 
-            {showCompactBrushSliders && (
-              <div className="pointer-events-auto grid w-full grid-cols-2 gap-3 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md">
-                <label className="flex flex-col gap-1 text-[11px] text-stone-600">
-                  <span className="flex justify-between font-medium">
-                    <span>{t.brushSize}</span>
-                    <span className="font-mono text-stone-500">{brush.size.toFixed(1)}</span>
-                  </span>
-                  <input
-                    type="range"
-                    min={0.45}
-                    max={2.8}
-                    step={0.05}
-                    value={brush.size}
-                    onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-                    className="w-full cursor-pointer"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[11px] text-stone-600">
-                  <span className="flex justify-between font-medium">
-                    <span>{t.strength}</span>
-                    <span className="font-mono text-stone-500">
-                      {Math.round(brush.strength * 100)}%
-                    </span>
-                  </span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1.0}
-                    step={0.05}
-                    value={brush.strength}
-                    onChange={(e) => onBrushChange({ strength: parseFloat(e.target.value) })}
-                    className="w-full cursor-pointer"
-                  />
-                </label>
-              </div>
+            {mode === 'sculpt' && (
+              <>
+                <div className="h-4 w-px shrink-0 bg-stone-200" />
+                {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
+                  const label = getToolLabel(id);
+                  const active = brush.tool === id;
+                  const activeCls =
+                    id === 'water'
+                      ? 'bg-sky-500 text-white shadow-sm'
+                      : 'bg-amber-100 text-amber-900 shadow-sm';
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onBrushChange({ tool: id })}
+                      title={id === 'water' ? t.waterTooltip : label}
+                      className={`flex shrink-0 items-center gap-1 rounded-xl px-1.5 py-1 text-[10px] font-medium transition-all ${
+                        active ? activeCls : 'text-stone-600'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setShowCompactBrushSliders((v) => !v)}
+                  title={t.brushSettings}
+                  aria-label={t.brushSettings}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-all ${
+                    showCompactBrushSliders
+                      ? 'bg-stone-800 text-white'
+                      : 'bg-stone-100 text-stone-600'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </button>
+              </>
             )}
           </div>
-        )}
+
+          {mode === 'sculpt' && showCompactBrushSliders && (
+            <div className="pointer-events-auto grid w-full grid-cols-2 gap-3 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md">
+              <label className="flex flex-col gap-1 text-[11px] text-stone-600">
+                <span className="flex justify-between font-medium">
+                  <span>{t.brushSize}</span>
+                  <span className="font-mono text-stone-500">{brush.size.toFixed(1)}</span>
+                </span>
+                <input
+                  type="range"
+                  min={0.45}
+                  max={2.8}
+                  step={0.05}
+                  value={brush.size}
+                  onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
+                  className="w-full cursor-pointer"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] text-stone-600">
+                <span className="flex justify-between font-medium">
+                  <span>{t.strength}</span>
+                  <span className="font-mono text-stone-500">
+                    {Math.round(brush.strength * 100)}%
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={0.1}
+                  max={1.0}
+                  step={0.05}
+                  value={brush.strength}
+                  onChange={(e) => onBrushChange({ strength: parseFloat(e.target.value) })}
+                  className="w-full cursor-pointer"
+                />
+              </label>
+            </div>
+          )}
+        </div>
       </header>
     );
   }
