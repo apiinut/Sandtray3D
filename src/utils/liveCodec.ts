@@ -172,9 +172,22 @@ export function applyTerrainPatchB64(
   b64: string
 ): boolean {
   try {
+    if (
+      !Number.isInteger(minX) ||
+      !Number.isInteger(maxX) ||
+      !Number.isInteger(minZ) ||
+      !Number.isInteger(maxZ) ||
+      minX < 0 ||
+      minZ < 0 ||
+      maxX >= GRID_SIZE ||
+      maxZ >= GRID_SIZE ||
+      minX > maxX ||
+      minZ > maxZ
+    ) {
+      return false;
+    }
     const w = maxX - minX + 1;
     const h = maxZ - minZ + 1;
-    if (w <= 0 || h <= 0) return false;
     const bytes = base64ToUint8(b64);
     if (bytes.byteLength !== w * h * 2) return false;
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

@@ -84,6 +84,8 @@ export interface Translations {
   rotateRight: string;
   freeRotate: string;
   fineTune: string;
+  floatObject: string;
+  dropObject: string;
   posture: string;
   customPosture: string;
   postures: Record<string, string>;
@@ -352,6 +354,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     rotateRight: 'Rotate right 45° (R)',
     freeRotate: 'Free 3D Rotate (drag sphere)',
     fineTune: 'Size, Height & 360° Rotate',
+    floatObject: 'Float',
+    dropObject: 'Drop to Ground',
     posture: 'Posture (T)',
     customPosture: 'Custom',
     postures: {
@@ -657,6 +661,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     rotateRight: 'หมุนขวา 45° (R)',
     freeRotate: 'หมุนอิสระ 3 มิติ (ลากวงแหวนรอบวัตถุ)',
     fineTune: 'ปรับขนาด ความสูง และหมุน 360°',
+    floatObject: 'ลอย',
+    dropObject: 'ตกลงพื้น',
     posture: 'ท่าทาง (T)',
     customPosture: 'ปรับเอง',
     postures: {

@@ -262,10 +262,10 @@ function xzOverlaps(
 }
 
 /**
- * Compute world-space bounding boxes and stacking support heights for all placed objects.
- * Objects earlier in the array act as lower support surfaces when another object overlaps
- * horizontally above them; when an object rests on another object, it cannot sink below
- * the supporting object's top surface.
+ * Compute world-space bounding boxes and resting heights for all placed objects.
+ * Objects rest naturally on the underlying surface (sand, wooden rim, or tabletop)
+ * and can freely overlap/intersect with each other instead of being pushed onto
+ * invisible AABB roofs. Use `heightOffset` (and `isFloating`) to lift/float objects.
  */
 export function computeWorldBoxes(
   objects: PlacedObject[],
@@ -274,7 +274,6 @@ export function computeWorldBoxes(
   catalogMap: Map<string, CatalogItem>
 ): Map<string, ObjectWorldBox> {
   const result = new Map<string, ObjectWorldBox>();
-  const placedBoxes: ObjectWorldBox[] = [];
 
   for (const obj of objects) {
     const extents = getObjectExtents(obj, catalogMap);
@@ -287,22 +286,11 @@ export function computeWorldBoxes(
 
     const sandY = sampleSurfaceHeight(heightmap, obj.x, obj.z, trayShape);
     const isInsideSand = signedDistanceToTray(obj.x, obj.z, trayShape) <= 0.01;
-    let supportY = sandY;
-    let isStacked = false;
+    const supportY = sandY;
 
-    for (const other of placedBoxes) {
-      if (xzOverlaps(minX, maxX, minZ, maxZ, other.minX, other.maxX, other.minZ, other.maxZ)) {
-        if (other.topY > supportY) {
-          supportY = other.topY;
-          isStacked = true;
-        }
-      }
-    }
-
-    // When stacked on another object or resting on the solid rim/tabletop, prevent sinking inside.
-    // When directly on sand, negative heightOffset still lets the user bury objects in sand.
-    const effectiveOffset =
-      isStacked || !isInsideSand ? Math.max(0, obj.heightOffset) : obj.heightOffset;
+    // Outside the sand (on solid wooden rim/tabletop), prevent sinking below the solid surface.
+    // Inside the sand, negative heightOffset lets the user bury/nestle objects in sand or overlap tightly.
+    const effectiveOffset = !isInsideSand ? Math.max(0, obj.heightOffset) : obj.heightOffset;
     const bottomY = supportY + effectiveOffset;
     const topY = bottomY + extents.height;
 
@@ -316,10 +304,9 @@ export function computeWorldBoxes(
       topY,
       sandY,
       supportY,
-      isStacked,
+      isStacked: false,
       extents,
     };
-    placedBoxes.push(box);
     result.set(obj.id, box);
   }
 
@@ -327,108 +314,28 @@ export function computeWorldBoxes(
 }
 
 export interface ResolvePlacementOptions {
-  /** Allow stacking on top when the object's center moves directly over another object. */
+  /** Kept for API compatibility; objects are allowed to overlap freely. */
   allowStacking: boolean;
-  /** Previous bottom Y of the moving object (helps keep continuous stacking smooth). */
+  /** Previous bottom Y of the moving object. */
   prevBottomY?: number;
 }
 
 /**
- * Resolve horizontal collisions for a moving/edited object against all other objects and the tray walls.
- * - If `allowStacking` is true and the moving object's center is over another object's footprint
- *   (or it is already elevated above that object), it is allowed to stack on top (no horizontal push-out).
- * - Otherwise, horizontal overlap is resolved by pushing out along the minimum penetration axis
- *   so objects touch cleanly without intersecting.
+ * Clamp a moving/edited object within the tabletop play area while allowing
+ * natural overlapping/intersecting with other objects (e.g. rocks piled together).
  */
 export function resolveObjectPlacement(
   moving: PlacedObject,
   targetX: number,
   targetZ: number,
-  allObjects: PlacedObject[],
-  heightmap: Float32Array,
-  trayShape: TrayShapeId,
+  _allObjects: PlacedObject[],
+  _heightmap: Float32Array,
+  _trayShape: TrayShapeId,
   catalogMap: Map<string, CatalogItem>,
-  options: ResolvePlacementOptions
+  _options: ResolvePlacementOptions
 ): { x: number; z: number } {
   const extents = getObjectExtents(moving, catalogMap);
-  const others = allObjects.filter((o) => o.id !== moving.id);
-  const otherBoxesMap = computeWorldBoxes(others, heightmap, trayShape, catalogMap);
-  const otherBoxes = Array.from(otherBoxesMap.values());
-
-  let pos = clampObjectToPlayArea(targetX, targetZ, extents);
-
-  if (otherBoxes.length === 0) {
-    return pos;
-  }
-
-  const GAP = 0.006;
-
-  for (let iter = 0; iter < 6; iter++) {
-    let pushed = false;
-    const cx = pos.x + extents.offsetX;
-    const cz = pos.z + extents.offsetZ;
-    const minX = cx - extents.halfX;
-    const maxX = cx + extents.halfX;
-    const minZ = cz - extents.halfZ;
-    const maxZ = cz + extents.halfZ;
-
-    for (const other of otherBoxes) {
-      if (!xzOverlaps(minX, maxX, minZ, maxZ, other.minX, other.maxX, other.minZ, other.maxZ)) {
-        continue;
-      }
-
-      // Check if we should stack on top of `other` instead of pushing out horizontally
-      if (options.allowStacking) {
-        const centerInsideOther =
-          cx >= other.minX && cx <= other.maxX && cz >= other.minZ && cz <= other.maxZ;
-        const otherCenterX = (other.minX + other.maxX) / 2;
-        const otherCenterZ = (other.minZ + other.maxZ) / 2;
-        const otherInsideMoving =
-          otherCenterX >= minX &&
-          otherCenterX <= maxX &&
-          otherCenterZ >= minZ &&
-          otherCenterZ <= maxZ;
-
-        const sandY = sampleSurfaceHeight(heightmap, pos.x, pos.z, trayShape);
-        const alreadyAbove =
-          (options.prevBottomY !== undefined && options.prevBottomY >= other.topY - 0.12) ||
-          sandY + moving.heightOffset >= other.topY - 0.05;
-
-        if (centerInsideOther || otherInsideMoving || alreadyAbove) {
-          // Valid stacking on top of `other` — no horizontal push-out needed
-          continue;
-        }
-      }
-
-      // Compute Minimum Translation Vector (MTV) in XZ to separate cleanly without overlapping
-      const otherCx = (other.minX + other.maxX) / 2;
-      const otherCz = (other.minZ + other.maxZ) / 2;
-      const otherHalfX = (other.maxX - other.minX) / 2;
-      const otherHalfZ = (other.maxZ - other.minZ) / 2;
-
-      const dx = cx - otherCx;
-      const dz = cz - otherCz;
-      const overlapX = extents.halfX + otherHalfX - Math.abs(dx);
-      const overlapZ = extents.halfZ + otherHalfZ - Math.abs(dz);
-
-      if (overlapX > 0 && overlapZ > 0) {
-        if (overlapX < overlapZ) {
-          const sign = dx >= 0 ? 1 : -1;
-          pos.x += sign * (overlapX + GAP);
-        } else {
-          const sign = dz >= 0 ? 1 : -1;
-          pos.z += sign * (overlapZ + GAP);
-        }
-        pos = clampObjectToPlayArea(pos.x, pos.z, extents);
-        pushed = true;
-        break;
-      }
-    }
-
-    if (!pushed) break;
-  }
-
-  return pos;
+  return clampObjectToPlayArea(targetX, targetZ, extents);
 }
 
 /**

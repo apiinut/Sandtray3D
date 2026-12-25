@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { Copy, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowDownToLine, Cloud, Copy, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CatalogItem, PlacedObject } from '../../types/sandtray';
 
@@ -10,6 +10,7 @@ interface ObjectControlsBarProps {
   isCompact: boolean;
   isLandscapeCompact: boolean;
   onToggleFineTune: () => void;
+  onToggleFloat: (id: string) => void;
   onBeginEdit: () => void;
   onUpdate: (id: string, patch: Partial<PlacedObject>) => void;
   onDuplicate: (id: string) => void;
@@ -24,6 +25,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
   isCompact,
   isLandscapeCompact,
   onToggleFineTune,
+  onToggleFloat,
   onBeginEdit,
   onUpdate,
   onDuplicate,
@@ -39,12 +41,18 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
 
   if (!selected) return null;
 
+  const isFloating = Boolean(selected.isFloating) || selected.heightOffset > 0.05;
+
   const handleSliderChange = (field: 'scale' | 'heightOffset', value: number) => {
     if (activeSliderRef.current !== field) {
       activeSliderRef.current = field;
       onBeginEdit();
     }
-    onUpdate(selected.id, { [field]: value });
+    if (field === 'heightOffset') {
+      onUpdate(selected.id, { heightOffset: value, isFloating: value > 0.05 });
+    } else {
+      onUpdate(selected.id, { scale: value });
+    }
   };
 
   const handleSliderEnd = () => {
@@ -113,6 +121,23 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
           <div className="flex items-center gap-1 border-l border-stone-200 pl-2">
             <button
               type="button"
+              onClick={() => onToggleFloat(selected.id)}
+              title={isFloating ? t.dropObject : t.floatObject}
+              className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
+                isFloating
+                  ? 'border-sky-500 bg-sky-500 text-white hover:bg-sky-600'
+                  : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+              }`}
+            >
+              {isFloating ? (
+                <ArrowDownToLine className="h-3 w-3" />
+              ) : (
+                <Cloud className="h-3 w-3" />
+              )}
+              <span>{isFloating ? t.dropObject : t.floatObject}</span>
+            </button>
+            <button
+              type="button"
               onClick={onToggleFineTune}
               title={t.fineTune}
               className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 transition-colors hover:bg-stone-100"
@@ -150,6 +175,23 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
               <span className="truncate text-xs font-semibold text-stone-800">{displayName}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onToggleFloat(selected.id)}
+                title={isFloating ? t.dropObject : t.floatObject}
+                className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
+                  isFloating
+                    ? 'border-sky-500 bg-sky-500 text-white'
+                    : 'border-stone-200 bg-stone-50 text-stone-700'
+                }`}
+              >
+                {isFloating ? (
+                  <ArrowDownToLine className="h-3.5 w-3.5" />
+                ) : (
+                  <Cloud className="h-3.5 w-3.5" />
+                )}
+                <span>{isFloating ? t.dropObject : t.floatObject}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleResetRotation}
@@ -290,6 +332,22 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
           <div className="flex shrink-0 items-center gap-1 border-l border-stone-200 pl-2">
             <button
               type="button"
+              onClick={() => onToggleFloat(selected.id)}
+              title={isFloating ? t.dropObject : t.floatObject}
+              className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+                isFloating
+                  ? 'border-sky-500 bg-sky-500 text-white'
+                  : 'border-stone-200 bg-stone-50 text-stone-700'
+              }`}
+            >
+              {isFloating ? (
+                <ArrowDownToLine className="h-3.5 w-3.5" />
+              ) : (
+                <Cloud className="h-3.5 w-3.5" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={handleResetRotation}
               disabled={!hasAnyRotation}
               title={t.resetRotation}
@@ -385,6 +443,23 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
         </label>
 
         <div className="flex items-center gap-1.5 border-l border-stone-200 pl-3">
+          <button
+            type="button"
+            onClick={() => onToggleFloat(selected.id)}
+            title={isFloating ? t.dropObject : t.floatObject}
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              isFloating
+                ? 'border-sky-500 bg-sky-500 text-white hover:bg-sky-600'
+                : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+            }`}
+          >
+            {isFloating ? (
+              <ArrowDownToLine className="h-3.5 w-3.5" />
+            ) : (
+              <Cloud className="h-3.5 w-3.5" />
+            )}
+            <span>{isFloating ? t.dropObject : t.floatObject}</span>
+          </button>
           <button
             type="button"
             onClick={handleResetRotation}

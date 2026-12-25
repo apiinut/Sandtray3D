@@ -218,6 +218,8 @@ function sanitizePlacedObjects(
         ? Math.max(-0.8, Math.min(6.0, o.heightOffset))
         : 0;
 
+    const isFloating = typeof o.isFloating === 'boolean' ? o.isFloating : heightOffset > 0.05;
+
     objects.push({
       id,
       catalogId,
@@ -228,6 +230,7 @@ function sanitizePlacedObjects(
       rotationZ,
       scale,
       heightOffset,
+      ...(isFloating ? { isFloating: true } : {}),
     });
   }
 
@@ -1328,6 +1331,27 @@ export default function App() {
     [pushHistory, trayShape]
   );
 
+  const handleToggleFloat = useCallback(
+    (id: string) => {
+      const target = stateRef.current.objects.find((o) => o.id === id);
+      if (!target) return;
+      pushHistory();
+      const currentlyFloating = Boolean(target.isFloating) || target.heightOffset > 0.05;
+      setObjects((prev) =>
+        prev.map((obj) =>
+          obj.id === id
+            ? {
+                ...obj,
+                isFloating: !currentlyFloating,
+                heightOffset: currentlyFloating ? 0 : 1.5,
+              }
+            : obj
+        )
+      );
+    },
+    [pushHistory]
+  );
+
   const handleDeleteObject = useCallback(
     (id: string) => {
       pushHistory();
@@ -1894,6 +1918,7 @@ export default function App() {
         onSelectPosture={handleSelectPosture}
         onToggleFineTune={handleToggleFineTune}
         onToggleFreeRotate={handleToggleFreeRotate}
+        onToggleFloat={handleToggleFloat}
         onDeleteObject={handleDeleteObject}
         onDropCatalogItem={placeObjectAt}
         sceneBridgeRef={sceneBridgeRef}
@@ -1907,6 +1932,7 @@ export default function App() {
           isCompact={isCompact}
           isLandscapeCompact={isLandscapeCompact}
           onToggleFineTune={handleToggleFineTune}
+          onToggleFloat={handleToggleFloat}
           onBeginEdit={pushHistory}
           onUpdate={handleUpdateObject}
           onDuplicate={handleDuplicateObject}

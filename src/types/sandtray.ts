@@ -72,7 +72,9 @@ export interface PlacedObject {
   rotationY: number;    // radians
   rotationZ?: number;   // radians (default 0)
   scale: number;        // uniform scale multiplier
-  heightOffset: number; // Y offset relative to support surface (sand or object below)
+  heightOffset: number; // Y offset relative to support surface (sand / rim / tabletop)
+  /** When true, the object floats in mid-air; when false/omitted, it drops/rests on the surface. */
+  isFloating?: boolean;
 }
 
 export interface SavedSandtrayScene {

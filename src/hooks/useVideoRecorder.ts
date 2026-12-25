@@ -65,13 +65,20 @@ export function useVideoRecorder(
 
   useEffect(() => {
     return () => {
-      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-        try {
-          recorderRef.current.stop();
-        } catch {
-          // ignore
+      const rec = recorderRef.current;
+      if (rec) {
+        rec.ondataavailable = null;
+        rec.onstop = null;
+        rec.onerror = null;
+        if (rec.state !== 'inactive') {
+          try {
+            rec.stop();
+          } catch {
+            // ignore
+          }
         }
       }
+      chunksRef.current = [];
       cleanupStream();
     };
   }, [cleanupStream]);

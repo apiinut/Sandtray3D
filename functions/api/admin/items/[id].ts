@@ -1,8 +1,10 @@
 import {
   extractAdminPassword,
   jsonResponse,
+  readCatalogOverrides,
   readCustomCatalog,
   verifyPassword,
+  writeCatalogOverrides,
   writeCustomCatalog,
   type Env,
 } from '../../_shared';
@@ -35,11 +37,20 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env, params
   const [removed] = existing.splice(idx, 1);
   await writeCustomCatalog(env.SANDTRAY_ASSETS, existing);
 
-  // Best-effort cleanup of R2 blobs
+  // Best-effort cleanup of R2 blobs and any stale item override
+  const cleanupOverride = async () => {
+    const overrides = await readCatalogOverrides(env.SANDTRAY_ASSETS!);
+    if (id in overrides.itemOverrides) {
+      delete overrides.itemOverrides[id];
+      await writeCatalogOverrides(env.SANDTRAY_ASSETS!, overrides);
+    }
+  };
+
   await Promise.allSettled([
     env.SANDTRAY_ASSETS.delete(`models/${id}.glb`),
     env.SANDTRAY_ASSETS.delete(`thumbnails/${id}.png`),
     env.SANDTRAY_ASSETS.delete(`thumbnails/${id}.webp`),
+    cleanupOverride(),
   ]);
 
   return jsonResponse({ ok: true, removed });

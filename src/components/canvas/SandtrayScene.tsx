@@ -93,6 +93,7 @@ interface SandtraySceneProps {
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
   onToggleFreeRotate: () => void;
+  onToggleFloat: (id: string) => void;
   onDeleteObject: (id: string) => void;
   onDropCatalogItem: (catalogId: string, x: number, z: number) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
@@ -145,6 +146,7 @@ interface InnerSceneProps {
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
   onToggleFreeRotate: () => void;
+  onToggleFloat: (id: string) => void;
   onDeleteObject: (id: string) => void;
   sceneBridgeRef: React.MutableRefObject<SceneBridge | null>;
 }
@@ -196,6 +198,7 @@ function InnerScene({
   onSelectPosture,
   onToggleFineTune,
   onToggleFreeRotate,
+  onToggleFloat,
   onDeleteObject,
   sceneBridgeRef,
 }: InnerSceneProps) {
@@ -689,6 +692,7 @@ function InnerScene({
             onSelectPosture={onSelectPosture}
             onToggleFineTune={onToggleFineTune}
             onToggleFreeRotate={onToggleFreeRotate}
+            onToggleFloat={onToggleFloat}
             onGizmoDraggingChange={setIsGizmoDragging}
             onDelete={onDeleteObject}
           />
@@ -894,6 +898,7 @@ export function SandtrayScene(props: SandtraySceneProps) {
           onSelectPosture={props.onSelectPosture}
           onToggleFineTune={props.onToggleFineTune}
           onToggleFreeRotate={props.onToggleFreeRotate}
+          onToggleFloat={props.onToggleFloat}
           onDeleteObject={props.onDeleteObject}
           sceneBridgeRef={props.sceneBridgeRef}
         />

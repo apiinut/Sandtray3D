@@ -111,10 +111,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const thumb = form.get('thumbnail');
   if (thumb instanceof File && thumb.size > 0 && thumb.size <= MAX_THUMB_BYTES) {
     const ext = thumb.type === 'image/webp' ? 'webp' : 'png';
+    const safeContentType = ext === 'webp' ? 'image/webp' : 'image/png';
     const thumbKey = `thumbnails/${id}.${ext}`;
     await env.SANDTRAY_ASSETS.put(thumbKey, await thumb.arrayBuffer(), {
       httpMetadata: {
-        contentType: thumb.type || 'image/png',
+        contentType: safeContentType,
         cacheControl: 'public, max-age=31536000, immutable',
       },
     });

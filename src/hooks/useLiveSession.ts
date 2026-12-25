@@ -71,9 +71,11 @@ export function useLiveSession(
   const roleRef = useRef<LiveRole>('none');
   const roomCodeRef = useRef<string>('');
   const hostTokenRef = useRef<string>('');
+  const connectSeqRef = useRef<number>(0);
   const reconnectTimerRef = useRef<number | null>(null);
   const pingTimerRef = useRef<number | null>(null);
   const snapshotFlushTimerRef = useRef<number | null>(null);
+  const initialStateTimerRef = useRef<number | null>(null);
   const intentionalCloseRef = useRef<boolean>(false);
 
   // Throttling buffers for smooth ~22-25 FPS real-time streaming
@@ -99,6 +101,7 @@ export function useLiveSession(
       reconnectTimerRef,
       pingTimerRef,
       snapshotFlushTimerRef,
+      initialStateTimerRef,
       terrainTimerRef,
       objectsTimerRef,
       cameraTimerRef,
@@ -157,6 +160,8 @@ export function useLiveSession(
 
   const connectSocket = useCallback(
     (targetRole: 'host' | 'viewer', code: string, token?: string, attempt = 0) => {
+      const seq = ++connectSeqRef.current;
+
       if (wsRef.current) {
         try {
           wsRef.current.onclose = null;
@@ -172,17 +177,43 @@ export function useLiveSession(
 
       const { wsUrl, infoUrl } = resolveLiveEndpoints(code, targetRole, token);
 
+      const isStale = () =>
+        connectSeqRef.current !== seq ||
+        intentionalCloseRef.current ||
+        roleRef.current !== targetRole ||
+        roomCodeRef.current !== code;
+
       const openWs = () => {
+        if (isStale()) return;
+
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
         ws.onopen = () => {
+          if (isStale()) {
+            try {
+              ws.onclose = null;
+              ws.close();
+            } catch {
+              // ignore
+            }
+            return;
+          }
           setStatus('connected');
           if (targetRole === 'host') {
             setHostOnline(true);
             sendFullStateNow();
           } else {
-            sendRaw({ type: 'request_full_state' });
+            // Server pushes persisted snapshot on connect; only request if it hasn't arrived shortly
+            if (initialStateTimerRef.current !== null) {
+              window.clearTimeout(initialStateTimerRef.current);
+            }
+            initialStateTimerRef.current = window.setTimeout(() => {
+              initialStateTimerRef.current = null;
+              if (!isStale()) {
+                sendRaw({ type: 'request_full_state' });
+              }
+            }, 600);
           }
 
           if (pingTimerRef.current !== null) window.clearInterval(pingTimerRef.current);
@@ -216,6 +247,10 @@ export function useLiveSession(
           // Viewer message handlers
           switch (msg.type) {
             case 'full_state':
+              if (initialStateTimerRef.current !== null) {
+                window.clearTimeout(initialStateTimerRef.current);
+                initialStateTimerRef.current = null;
+              }
               callbacksRef.current.onFullState(msg);
               break;
             case 'terrain_patch':
@@ -254,13 +289,19 @@ export function useLiveSession(
             window.clearInterval(pingTimerRef.current);
             pingTimerRef.current = null;
           }
-          if (intentionalCloseRef.current || roleRef.current === 'none') {
+          if (initialStateTimerRef.current !== null) {
+            window.clearTimeout(initialStateTimerRef.current);
+            initialStateTimerRef.current = null;
+          }
+          if (isStale()) {
             return;
           }
           const delay = Math.min(6000, 800 * Math.pow(1.6, Math.min(attempt, 5)));
           setStatus('reconnecting');
           reconnectTimerRef.current = window.setTimeout(() => {
-            connectSocket(targetRole, code, token, attempt + 1);
+            if (!isStale()) {
+              connectSocket(targetRole, code, token, attempt + 1);
+            }
           }, delay);
         };
 
@@ -273,6 +314,7 @@ export function useLiveSession(
       if (attempt === 0) {
         fetch(infoUrl)
           .then(async (res) => {
+            if (isStale()) return;
             if (res.status === 503) {
               intentionalCloseRef.current = true;
               setStatus('error');
@@ -283,6 +325,7 @@ export function useLiveSession(
             }
             if (targetRole === 'viewer' && res.ok) {
               const info = (await res.json().catch(() => null)) as { exists?: boolean } | null;
+              if (isStale()) return;
               if (info && info.exists === false) {
                 intentionalCloseRef.current = true;
                 setStatus('error');
@@ -295,7 +338,9 @@ export function useLiveSession(
             openWs();
           })
           .catch(() => {
-            openWs();
+            if (!isStale()) {
+              openWs();
+            }
           });
       } else {
         openWs();
@@ -352,6 +397,7 @@ export function useLiveSession(
 
   const leaveSession = useCallback(() => {
     const wasHost = roleRef.current === 'host';
+    connectSeqRef.current++;
     intentionalCloseRef.current = true;
     clearTimers();
 
@@ -393,6 +439,7 @@ export function useLiveSession(
 
   useEffect(() => {
     return () => {
+      connectSeqRef.current++;
       intentionalCloseRef.current = true;
       clearTimers();
       if (wsRef.current) {

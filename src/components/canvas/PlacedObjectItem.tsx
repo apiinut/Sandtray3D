@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import {
+  ArrowDownToLine,
   ChevronDown,
+  Cloud,
   Move,
   Rotate3d,
   RotateCcw,
@@ -41,6 +43,7 @@ interface PlacedObjectItemProps {
   onSelectPosture: (id: string, posture: PostureConfig) => void;
   onToggleFineTune: () => void;
   onToggleFreeRotate: () => void;
+  onToggleFloat: (id: string) => void;
   onGizmoDraggingChange: (dragging: boolean) => void;
   onDelete: (id: string) => void;
 }
@@ -69,6 +72,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   onSelectPosture,
   onToggleFineTune,
   onToggleFreeRotate,
+  onToggleFloat,
   onGizmoDraggingChange,
   onDelete,
 }: PlacedObjectItemProps) {
@@ -385,6 +389,30 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
                 </div>
               )}
             </div>
+
+            {/* Float / Drop to Ground Toggle */}
+            {(() => {
+              const isFloating = Boolean(item.isFloating) || item.heightOffset > 0.05;
+              return (
+                <button
+                  type="button"
+                  title={isFloating ? t.dropObject : t.floatObject}
+                  onClick={() => onToggleFloat(item.id)}
+                  className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors active:scale-95 ${
+                    isFloating
+                      ? 'bg-sky-500 text-white shadow-sm hover:bg-sky-600'
+                      : 'text-stone-700 hover:bg-stone-100'
+                  }`}
+                >
+                  {isFloating ? (
+                    <ArrowDownToLine className="h-3.5 w-3.5" />
+                  ) : (
+                    <Cloud className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isFloating ? t.dropObject : t.floatObject}</span>
+                </button>
+              );
+            })()}
 
             {/* Fine-tune Transform Sliders Toggle */}
             <button
