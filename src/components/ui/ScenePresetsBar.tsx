@@ -9,6 +9,7 @@ import {
   Droplets,
   Eye,
   FolderOpen,
+  LogIn,
   Paintbrush,
   Palette,
   Radio,
@@ -64,7 +65,7 @@ interface ScenePresetsBarProps {
   onTakeSnapshot: () => void;
   onToggleRecordVideo: () => void;
   onToggleAdminMode: () => void;
-  onOpenLiveModal: () => void;
+  onOpenLiveModal: (mode: 'host' | 'join') => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
@@ -124,34 +125,48 @@ export const ScenePresetsBar = memo(function ScenePresetsBar({
 
   const renderSections = (isBottomSheet: boolean) => (
     <div className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto p-3">
-      {/* Live Session Launcher (Host or Join) */}
+      {/* Live Session Launcher: split into Live (Host) & Join (Viewer) buttons */}
       {!isViewerMode && (
-        <button
-          type="button"
-          onClick={() => {
-            onOpenLiveModal();
-            if (isCompact) onMobileClose();
-          }}
-          className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold shadow-sm transition-all active:scale-[0.98] ${
-            liveRole === 'host'
-              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-              : 'border border-emerald-200 bg-emerald-50/90 text-emerald-800 hover:bg-emerald-100'
-          }`}
-        >
-          {liveRole === 'host' ? (
-            <>
-              <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-              <span>
-                {t.liveSessionHosting} · {liveRoomCode} ({liveViewerCount})
-              </span>
-            </>
-          ) : (
-            <>
-              <Radio className="h-3.5 w-3.5 text-emerald-700" />
-              <span>{t.liveSession}</span>
-            </>
-          )}
-        </button>
+        liveRole === 'host' ? (
+          <button
+            type="button"
+            onClick={() => {
+              onOpenLiveModal('host');
+              if (isCompact) onMobileClose();
+            }}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.98]"
+          >
+            <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+            <span>
+              {t.liveSessionHosting} · {liveRoomCode} ({liveViewerCount})
+            </span>
+          </button>
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onOpenLiveModal('host');
+                if (isCompact) onMobileClose();
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/90 px-2 py-2 text-xs font-semibold text-emerald-800 shadow-sm transition-all hover:bg-emerald-100 active:scale-[0.98]"
+            >
+              <Radio className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              <span>{t.liveBtn}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenLiveModal('join');
+                if (isCompact) onMobileClose();
+              }}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50/90 px-2 py-2 text-xs font-semibold text-sky-800 shadow-sm transition-all hover:bg-sky-100 active:scale-[0.98]"
+            >
+              <LogIn className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+              <span>{t.joinBtn}</span>
+            </button>
+          </div>
+        )
       )}
 
       {/* Camera Presets */}

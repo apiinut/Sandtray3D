@@ -14,6 +14,7 @@ import type { LiveConnectionStatus, LiveRole } from '../../hooks/useLiveSession'
 import { useLanguage } from '../../i18n/LanguageContext';
 
 interface LiveSessionModalProps {
+  mode: 'host' | 'join';
   role: LiveRole;
   roomCode: string;
   status: LiveConnectionStatus;
@@ -32,6 +33,7 @@ export function formatRoomCodeDisplay(code: string): string {
 }
 
 export function LiveSessionModal({
+  mode,
   role,
   roomCode,
   status,
@@ -210,53 +212,56 @@ export function LiveSessionModal({
         ) : (
           /* ==================== START HOSTING OR JOIN ROOM ==================== */
           <div className="flex flex-col gap-4 p-5">
-            {/* Card 1: Host Live Session */}
-            <div className="rounded-2xl border border-amber-200/90 bg-amber-50/50 p-4">
-              <div className="flex items-center gap-2 text-sm font-bold text-stone-800">
-                <Radio className="h-4 w-4 text-amber-700" />
-                <span>{t.hostTabTitle}</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-stone-600">{t.hostTabDesc}</p>
-              <button
-                type="button"
-                onClick={onStartHosting}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-amber-700 active:scale-[0.99]"
-              >
-                <Radio className="h-4 w-4" />
-                <span>{t.startLiveSession}</span>
-              </button>
-            </div>
-
-            {/* Card 2: Join as Viewer */}
-            <form
-              onSubmit={handleJoinSubmit}
-              className="rounded-2xl border border-sky-200/90 bg-sky-50/40 p-4"
-            >
-              <div className="flex items-center gap-2 text-sm font-bold text-stone-800">
-                <Eye className="h-4 w-4 text-sky-700" />
-                <span>{t.joinTabTitle}</span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-stone-600">{t.joinTabDesc}</p>
-
-              <div className="mt-3 flex items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={7}
-                  value={joinInput}
-                  onChange={(e) => setJoinInput(e.target.value.replace(/[^\d\s]/g, ''))}
-                  placeholder={t.enterRoomCodePlaceholder}
-                  className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest text-stone-800 outline-none transition-colors focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
-                />
+            {mode === 'host' ? (
+              /* Host Live Session */
+              <div className="rounded-2xl border border-amber-200/90 bg-amber-50/50 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-stone-800">
+                  <Radio className="h-4 w-4 text-amber-700" />
+                  <span>{t.hostTabTitle}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">{t.hostTabDesc}</p>
                 <button
-                  type="submit"
-                  className="flex shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-sky-700 active:scale-95"
+                  type="button"
+                  onClick={onStartHosting}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-amber-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-amber-700 active:scale-[0.99]"
                 >
-                  <LogIn className="h-4 w-4" />
-                  <span>{t.joinRoomBtn}</span>
+                  <Radio className="h-4 w-4" />
+                  <span>{t.startLiveSession}</span>
                 </button>
               </div>
-            </form>
+            ) : (
+              /* Join as Viewer */
+              <form
+                onSubmit={handleJoinSubmit}
+                className="rounded-2xl border border-sky-200/90 bg-sky-50/40 p-4"
+              >
+                <div className="flex items-center gap-2 text-sm font-bold text-stone-800">
+                  <Eye className="h-4 w-4 text-sky-700" />
+                  <span>{t.joinTabTitle}</span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-stone-600">{t.joinTabDesc}</p>
+
+                <div className="mt-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={7}
+                    autoFocus
+                    value={joinInput}
+                    onChange={(e) => setJoinInput(e.target.value.replace(/[^\d\s]/g, ''))}
+                    placeholder={t.enterRoomCodePlaceholder}
+                    className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-center font-mono text-sm font-bold tracking-widest text-stone-800 outline-none transition-colors focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20"
+                  />
+                  <button
+                    type="submit"
+                    className="flex shrink-0 items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-sky-700 active:scale-95"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    <span>{t.joinRoomBtn}</span>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
       </div>

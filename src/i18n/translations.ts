@@ -202,6 +202,8 @@ export interface Translations {
 
   // Live Session (Online Real-Time Viewing)
   liveSession: string;
+  liveBtn: string;
+  joinBtn: string;
   liveSessionHosting: string;
   liveSessionViewing: string;
   liveModalTitle: string;
@@ -491,6 +493,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastCategoryDeleted: (name) => `Deleted category "${name}"`,
 
     liveSession: 'Share Live',
+    liveBtn: 'Live',
+    joinBtn: 'Join',
     liveSessionHosting: 'Live Hosting',
     liveSessionViewing: 'Live Viewing',
     liveModalTitle: 'Live Sandtray Session',
@@ -781,6 +785,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastCategoryDeleted: (name) => `ลบหมวดหมู่ "${name}" แล้ว`,
 
     liveSession: 'เปิดห้องดูสด',
+    liveBtn: 'เปิด Live',
+    joinBtn: 'เข้าร่วม',
     liveSessionHosting: 'กำลังเปิดดูสด',
     liveSessionViewing: 'กำลังรับชมสด',
     liveModalTitle: 'ห้องดูสดถาดทราย (Live Session)',

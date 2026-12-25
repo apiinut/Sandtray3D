@@ -385,7 +385,7 @@ export default function App() {
   const isAdminMode = Boolean(adminPassword);
 
   // Live Session (Real-Time WebSocket Host / Viewer) state
-  const [showLiveModal, setShowLiveModal] = useState(false);
+  const [liveModalMode, setLiveModalMode] = useState<'host' | 'join' | null>(null);
   const [followHostCamera, setFollowHostCamera] = useState(true);
   const [isCameraLocked, setIsCameraLocked] = useState(false);
   const [remoteCursor, setRemoteCursor] = useState<LiveCursorState | null>(null);
@@ -642,7 +642,7 @@ export default function App() {
         };
       }
       setShowSetupModal(false);
-      setShowLiveModal(false);
+      setLiveModalMode(null);
       setSelectedId(null);
       setIsFreeRotateOpen(false);
       setDragPreview(null);
@@ -659,7 +659,7 @@ export default function App() {
     const wasViewer = liveRoleRef.current === 'viewer';
     liveRoleRef.current = 'none';
     live.leaveSession();
-    setShowLiveModal(false);
+    setLiveModalMode(null);
     if (wasViewer) {
       restorePreViewerBackup();
       showToast(tRef.current.toastLeftLive);
@@ -1412,7 +1412,8 @@ export default function App() {
   const handleOpenManageCategories = useCallback(() => setShowManageCategoriesModal(true), []);
   const handleEditItem = useCallback((item: CatalogItem) => setEditingCatalogItem(item), []);
   const handleCloseMobileDrawer = useCallback(() => setMobileDrawer('none'), []);
-  const handleOpenLiveModal = useCallback(() => setShowLiveModal(true), []);
+  const handleOpenLiveModal = useCallback((nextMode: 'host' | 'join') => setLiveModalMode(nextMode), []);
+  const handleOpenHostModal = useCallback(() => setLiveModalMode('host'), []);
   const handleDisableFollowCamera = useCallback(() => setFollowHostCamera(false), []);
   const handleToggleCameraLock = useCallback(() => {
     setIsCameraLocked((prev) => {
@@ -1711,7 +1712,7 @@ export default function App() {
         isCompact={isCompact}
         onToggleFollowCamera={() => setFollowHostCamera((v) => !v)}
         onCopyLink={handleCopyLiveLink}
-        onOpenModal={() => setShowLiveModal(true)}
+        onOpenModal={handleOpenHostModal}
         onLeaveOrStop={handleLeaveOrStopLive}
       />
 
@@ -1887,8 +1888,9 @@ export default function App() {
         />
       )}
 
-      {showLiveModal && (
+      {liveModalMode && (
         <LiveSessionModal
+          mode={liveModalMode}
           role={live.role}
           roomCode={live.roomCode}
           status={live.status}
@@ -1898,7 +1900,7 @@ export default function App() {
           onJoinRoom={(code) => handleJoinLiveRoom(code)}
           onCopyCode={handleCopyLiveCode}
           onCopyLink={handleCopyLiveLink}
-          onClose={() => setShowLiveModal(false)}
+          onClose={() => setLiveModalMode(null)}
         />
       )}
 
