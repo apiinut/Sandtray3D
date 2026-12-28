@@ -1113,7 +1113,8 @@
     "category": "Vegetation",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#2f6246"
+    "color": "#2f6246",
+    "thumbnailUrl": "/assets/thumbnails/pine.webp"
   },
   {
     "id": "pine_tree_2",
@@ -1130,7 +1131,8 @@
     "category": "Vegetation",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#4d7c4f"
+    "color": "#4d7c4f",
+    "thumbnailUrl": "/assets/thumbnails/tree.webp"
   },
   {
     "id": "castle",
@@ -1138,7 +1140,8 @@
     "category": "Buildings",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#9e9589"
+    "color": "#9e9589",
+    "thumbnailUrl": "/assets/thumbnails/castle.webp"
   },
   {
     "id": "house",
@@ -1146,7 +1149,8 @@
     "category": "Buildings",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#c96b4b"
+    "color": "#c96b4b",
+    "thumbnailUrl": "/assets/thumbnails/house.webp"
   },
   {
     "id": "lighthouse",
@@ -1202,7 +1206,8 @@
     "category": "Vehicles",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#4f7ea8"
+    "color": "#4f7ea8",
+    "thumbnailUrl": "/assets/thumbnails/boat.webp"
   },
   {
     "id": "car_2",
@@ -1249,7 +1254,8 @@
     "category": "Fences & Signs",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#a8764a"
+    "color": "#a8764a",
+    "thumbnailUrl": "/assets/thumbnails/fence.webp"
   },
   {
     "id": "traffic_sign",
@@ -1695,7 +1701,8 @@
     "category": "Natural Items",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#7c7872"
+    "color": "#7c7872",
+    "thumbnailUrl": "/assets/thumbnails/rock.webp"
   },
   {
     "id": "rock_medium",
@@ -1949,7 +1956,8 @@
     "category": "Fantasy",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#e2a93b"
+    "color": "#e2a93b",
+    "thumbnailUrl": "/assets/thumbnails/star.webp"
   },
   {
     "id": "witch",
@@ -2016,7 +2024,8 @@
     "category": "Spiritual - Mystical",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#d65a6e"
+    "color": "#d65a6e",
+    "thumbnailUrl": "/assets/thumbnails/heart.webp"
   },
   {
     "id": "skull_2",
@@ -2033,7 +2042,8 @@
     "category": "Landscaping",
     "modelUrl": null,
     "defaultScale": 1,
-    "color": "#9c6639"
+    "color": "#9c6639",
+    "thumbnailUrl": "/assets/thumbnails/bridge.webp"
   },
   {
     "id": "campfire",

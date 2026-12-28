@@ -367,7 +367,11 @@ const catalog = [];
 // Add procedural starters first
 for (const starter of STARTER_PROCEDURAL) {
   usedIds.add(starter.id);
-  catalog.push(starter);
+  const thumbFile = path.join(THUMBS_DIR, `${starter.id}.webp`);
+  const thumbnailUrl = fs.existsSync(thumbFile)
+    ? `/assets/thumbnails/${encodeURIComponent(starter.id)}.webp`
+    : null;
+  catalog.push({ ...starter, thumbnailUrl });
 }
 
 // Add all discovered .glb models:

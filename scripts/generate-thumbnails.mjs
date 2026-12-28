@@ -43,8 +43,12 @@ const MIME_TYPES = {
 fs.mkdirSync(THUMB_DIR, { recursive: true });
 
 const catalog = JSON.parse(fs.readFileSync(CATALOG_PATH, 'utf-8'));
+const PROCEDURAL_IDS = new Set([
+  'tree', 'pine', 'rock', 'house', 'castle',
+  'bridge', 'fence', 'boat', 'star', 'heart',
+]);
 const targets = catalog.filter((item) => {
-  if (!item.modelUrl) return false;
+  if (!item.modelUrl && !PROCEDURAL_IDS.has(item.id)) return false;
   if (FORCE) return true;
   const outFile = path.join(THUMB_DIR, `${item.id}.webp`);
   return !fs.existsSync(outFile);
@@ -119,6 +123,103 @@ const RENDER_HTML = `<!doctype html>
     const loader = new GLTFLoader();
     loader.setDRACOLoader(dracoLoader);
 
+    function addMesh(parent, geo, matOpts, pos, rot, scale) {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(matOpts));
+      if (pos) mesh.position.set(pos[0], pos[1], pos[2]);
+      if (rot) mesh.rotation.set(rot[0], rot[1], rot[2]);
+      if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    function buildProceduralModel(type) {
+      const g = new THREE.Group();
+      if (type === 'tree') {
+        addMesh(g, new THREE.CylinderGeometry(0.09, 0.14, 0.7, 10), { color: '#7c5436', roughness: 0.85 }, [0, 0.35, 0]);
+        addMesh(g, new THREE.DodecahedronGeometry(0.48, 1), { color: '#518253', roughness: 0.8 }, [0, 0.92, 0]);
+        addMesh(g, new THREE.DodecahedronGeometry(0.3, 1), { color: '#5e925d', roughness: 0.8 }, [0.24, 0.78, 0.15]);
+        addMesh(g, new THREE.DodecahedronGeometry(0.28, 1), { color: '#467349', roughness: 0.8 }, [-0.22, 0.82, -0.14]);
+      } else if (type === 'pine') {
+        addMesh(g, new THREE.CylinderGeometry(0.08, 0.11, 0.44, 8), { color: '#6e4a30', roughness: 0.88 }, [0, 0.22, 0]);
+        addMesh(g, new THREE.ConeGeometry(0.48, 0.65, 8), { color: '#2f6547', roughness: 0.82 }, [0, 0.58, 0]);
+        addMesh(g, new THREE.ConeGeometry(0.37, 0.58, 8), { color: '#387352', roughness: 0.82 }, [0, 0.95, 0]);
+        addMesh(g, new THREE.ConeGeometry(0.24, 0.46, 8), { color: '#43835f', roughness: 0.82 }, [0, 1.28, 0]);
+      } else if (type === 'house') {
+        addMesh(g, new THREE.BoxGeometry(0.92, 0.68, 0.78), { color: '#efe5d5', roughness: 0.78 }, [0, 0.34, 0]);
+        addMesh(g, new THREE.ConeGeometry(0.74, 0.52, 4), { color: '#c45c42', roughness: 0.7 }, [0, 0.9, 0], [0, Math.PI / 4, 0]);
+        addMesh(g, new THREE.BoxGeometry(0.14, 0.38, 0.14), { color: '#9e5340', roughness: 0.82 }, [0.22, 0.95, -0.14]);
+        addMesh(g, new THREE.BoxGeometry(0.22, 0.38, 0.04), { color: '#7d4f32', roughness: 0.75 }, [0, 0.2, 0.4]);
+        addMesh(g, new THREE.BoxGeometry(0.16, 0.16, 0.03), { color: '#f6d186', emissive: '#d99a36', emissiveIntensity: 0.25, roughness: 0.35 }, [-0.27, 0.4, 0.4]);
+        addMesh(g, new THREE.BoxGeometry(0.16, 0.16, 0.03), { color: '#f6d186', emissive: '#d99a36', emissiveIntensity: 0.25, roughness: 0.35 }, [0.27, 0.4, 0.4]);
+      } else if (type === 'castle') {
+        const stone = '#b5aba0';
+        const roof = '#526f8f';
+        addMesh(g, new THREE.BoxGeometry(0.88, 0.9, 0.88), { color: stone, roughness: 0.85 }, [0, 0.45, 0]);
+        addMesh(g, new THREE.CylinderGeometry(0.22, 0.25, 0.55, 10), { color: '#c2b8ad', roughness: 0.82 }, [0, 1.05, 0]);
+        addMesh(g, new THREE.ConeGeometry(0.28, 0.38, 10), { color: roof, roughness: 0.62 }, [0, 1.48, 0]);
+        for (const [cx, cz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) {
+          addMesh(g, new THREE.CylinderGeometry(0.16, 0.18, 1.12, 10), { color: stone, roughness: 0.85 }, [cx, 0.56, cz]);
+          addMesh(g, new THREE.ConeGeometry(0.21, 0.32, 10), { color: roof, roughness: 0.62 }, [cx, 1.26, cz]);
+        }
+        addMesh(g, new THREE.BoxGeometry(0.28, 0.44, 0.05), { color: '#6e472d', roughness: 0.8 }, [0, 0.22, 0.45]);
+      } else if (type === 'rock') {
+        addMesh(g, new THREE.DodecahedronGeometry(0.38, 0), { color: '#87827b', roughness: 0.92, flatShading: true }, [0, 0.24, 0], [0.2, 0.5, 0.1], [1.15, 0.72, 0.95]);
+        addMesh(g, new THREE.DodecahedronGeometry(0.24, 0), { color: '#9b958d', roughness: 0.9, flatShading: true }, [0.3, 0.15, 0.18], [0.4, 1.1, 0.2], [0.9, 0.65, 0.85]);
+        addMesh(g, new THREE.DodecahedronGeometry(0.22, 0), { color: '#75706a', roughness: 0.94, flatShading: true }, [-0.28, 0.12, -0.14], [0.1, 2.0, 0.3], [0.85, 0.58, 0.9]);
+      } else if (type === 'boat') {
+        addMesh(g, new THREE.CylinderGeometry(0.42, 0.26, 0.48, 8), { color: '#9b5f38', roughness: 0.68 }, [0, 0.14, 0], null, [1.6, 0.55, 0.75]);
+        addMesh(g, new THREE.CylinderGeometry(0.4, 0.4, 0.35, 8), { color: '#c99562', roughness: 0.75 }, [0, 0.26, 0], null, [1.45, 0.1, 0.65]);
+        addMesh(g, new THREE.CylinderGeometry(0.025, 0.03, 0.95, 8), { color: '#6e4429', roughness: 0.8 }, [0.05, 0.7, 0]);
+        addMesh(g, new THREE.BoxGeometry(0.42, 0.64, 0.03), { color: '#f7f3eb', roughness: 0.7 }, [-0.14, 0.75, 0], [0, 0, -0.06]);
+        addMesh(g, new THREE.BoxGeometry(0.16, 0.07, 0.02), { color: '#cf5343', roughness: 0.6 }, [0.13, 1.13, 0]);
+      } else if (type === 'bridge') {
+        for (const x of [-0.66, -0.44, -0.22, 0, 0.22, 0.44, 0.66]) {
+          const norm = x / 0.72;
+          const archY = 0.08 + (1 - norm * norm) * 0.22;
+          addMesh(g, new THREE.BoxGeometry(0.19, 0.06, 0.64), { color: '#a67244', roughness: 0.78 }, [x, archY, 0], [0, 0, -norm * 0.34]);
+        }
+        for (const z of [-0.29, 0.29]) {
+          for (const x of [-0.65, 0, 0.65]) {
+            const norm = x / 0.72;
+            const baseY = 0.08 + (1 - norm * norm) * 0.22;
+            addMesh(g, new THREE.BoxGeometry(0.06, 0.34, 0.06), { color: '#7e522e', roughness: 0.8 }, [x, baseY + 0.18, z]);
+          }
+          addMesh(g, new THREE.BoxGeometry(0.72, 0.05, 0.05), { color: '#8f5f37', roughness: 0.76 }, [-0.33, 0.43, z], [0, 0, 0.28]);
+          addMesh(g, new THREE.BoxGeometry(0.72, 0.05, 0.05), { color: '#8f5f37', roughness: 0.76 }, [0.33, 0.43, z], [0, 0, -0.28]);
+        }
+      } else if (type === 'fence') {
+        addMesh(g, new THREE.BoxGeometry(1.22, 0.07, 0.06), { color: '#9c6a3e', roughness: 0.8 }, [0, 0.16, 0]);
+        addMesh(g, new THREE.BoxGeometry(1.22, 0.07, 0.06), { color: '#9c6a3e', roughness: 0.8 }, [0, 0.38, 0]);
+        for (const x of [-0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54]) {
+          addMesh(g, new THREE.BoxGeometry(0.1, 0.52, 0.04), { color: '#b58050', roughness: 0.78 }, [x, 0.26, 0.03]);
+          addMesh(g, new THREE.ConeGeometry(0.068, 0.08, 4), { color: '#b58050', roughness: 0.78 }, [x, 0.55, 0.03], [0, Math.PI / 4, 0]);
+        }
+      } else if (type === 'star') {
+        const shape = new THREE.Shape();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 0.4 : 0.18;
+          const a = (i * Math.PI) / 5 + Math.PI / 2;
+          if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        shape.closePath();
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2 });
+        geo.center();
+        addMesh(g, geo, { color: '#f0be4a', metalness: 0.35, roughness: 0.28, emissive: '#c48a1c', emissiveIntensity: 0.12 }, [0, 0.42, 0]);
+      } else if (type === 'heart') {
+        const shape = new THREE.Shape();
+        shape.moveTo(0, -0.32);
+        shape.bezierCurveTo(0.05, -0.25, 0.42, 0.02, 0.42, 0.22);
+        shape.bezierCurveTo(0.42, 0.42, 0.16, 0.48, 0, 0.28);
+        shape.bezierCurveTo(-0.16, 0.48, -0.42, 0.42, -0.42, 0.22);
+        shape.bezierCurveTo(-0.42, 0.02, -0.05, -0.25, 0, -0.32);
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3 });
+        geo.center();
+        addMesh(g, geo, { color: '#df5c72', roughness: 0.36, metalness: 0.08, emissive: '#9e2a40', emissiveIntensity: 0.08 }, [0, 0.42, 0]);
+      }
+      return g;
+    }
+
     function disposeObject(obj) {
       obj.traverse((child) => {
         if (child.isMesh) {
@@ -145,8 +246,13 @@ const RENDER_HTML = `<!doctype html>
       for (const item of items) {
         let holder = null;
         try {
-          const gltf = await loader.loadAsync(item.modelUrl);
-          const clone = cloneSkeleton(gltf.scene);
+          let clone;
+          if (item.modelUrl) {
+            const gltf = await loader.loadAsync(item.modelUrl);
+            clone = cloneSkeleton(gltf.scene);
+          } else {
+            clone = buildProceduralModel(item.id);
+          }
           clone.updateMatrixWorld(true);
 
           clone.traverse((child) => {
