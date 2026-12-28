@@ -5652,6 +5652,159 @@
     "color": "#7c7872"
   },
   {
+    "id": "erupting_volcano",
+    "name": "Erupting Volcano",
+    "category": "mountains",
+    "modelUrl": "/assets/models/mountains/erupting_volcano.glb",
+    "thumbnailUrl": "/assets/thumbnails/erupting_volcano.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "himalayas",
+    "name": "Himalayas",
+    "category": "mountains",
+    "modelUrl": "/assets/models/mountains/himalayas.glb",
+    "thumbnailUrl": "/assets/thumbnails/himalayas.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "mount_fuji",
+    "name": "Mount Fuji",
+    "category": "mountains",
+    "modelUrl": "/assets/models/mountains/mount_fuji.glb",
+    "thumbnailUrl": "/assets/thumbnails/mount_fuji.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "mountain",
+    "name": "Mountain",
+    "category": "mountains",
+    "modelUrl": "/assets/models/mountains/mountain.glb",
+    "thumbnailUrl": "/assets/thumbnails/mountain.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "earth",
+    "name": "Earth",
+    "category": "space",
+    "modelUrl": "/assets/models/space/earth.glb",
+    "thumbnailUrl": "/assets/thumbnails/earth.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "jupiter",
+    "name": "Jupiter",
+    "category": "space",
+    "modelUrl": "/assets/models/space/jupiter.glb",
+    "thumbnailUrl": "/assets/thumbnails/jupiter.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "mars",
+    "name": "Mars",
+    "category": "space",
+    "modelUrl": "/assets/models/space/mars.glb",
+    "thumbnailUrl": "/assets/thumbnails/mars.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "mercury",
+    "name": "Mercury",
+    "category": "space",
+    "modelUrl": "/assets/models/space/mercury.glb",
+    "thumbnailUrl": "/assets/thumbnails/mercury.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "moon",
+    "name": "Moon",
+    "category": "space",
+    "modelUrl": "/assets/models/space/moon.glb",
+    "thumbnailUrl": "/assets/thumbnails/moon.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "neptune",
+    "name": "Neptune",
+    "category": "space",
+    "modelUrl": "/assets/models/space/neptune.glb",
+    "thumbnailUrl": "/assets/thumbnails/neptune.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "satellite",
+    "name": "Satellite",
+    "category": "space",
+    "modelUrl": "/assets/models/space/satellite.glb",
+    "thumbnailUrl": "/assets/thumbnails/satellite.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "saturn",
+    "name": "Saturn",
+    "category": "space",
+    "modelUrl": "/assets/models/space/saturn.glb",
+    "thumbnailUrl": "/assets/thumbnails/saturn.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "space_station",
+    "name": "Space Station",
+    "category": "space",
+    "modelUrl": "/assets/models/space/space_station.glb",
+    "thumbnailUrl": "/assets/thumbnails/space_station.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "star_map",
+    "name": "Star Map",
+    "category": "space",
+    "modelUrl": "/assets/models/space/star_map.glb",
+    "thumbnailUrl": "/assets/thumbnails/star_map.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "sun",
+    "name": "Sun",
+    "category": "space",
+    "modelUrl": "/assets/models/space/sun.glb",
+    "thumbnailUrl": "/assets/thumbnails/sun.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "uranus",
+    "name": "Uranus",
+    "category": "space",
+    "modelUrl": "/assets/models/space/uranus.glb",
+    "thumbnailUrl": "/assets/thumbnails/uranus.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "venus",
+    "name": "Venus",
+    "category": "space",
+    "modelUrl": "/assets/models/space/venus.glb",
+    "thumbnailUrl": "/assets/thumbnails/venus.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
     "id": "axe",
     "name": "Axe",
     "category": "Survival",

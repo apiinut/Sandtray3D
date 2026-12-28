@@ -331,6 +331,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Spiritual / Mystical': 'Spiritual / Mystical',
       Landscaping: 'Landscaping',
       'Household Items': 'Household Items',
+      mountains: 'Mountains',
+      space: 'Space',
     },
     subcategories: {
       Figures: 'Figures',
@@ -638,6 +640,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Spiritual / Mystical': 'จิตวิญญาณ',
       Landscaping: 'ภูมิทัศน์',
       'Household Items': 'ของใช้ในบ้าน',
+      mountains: 'ภูเขา',
+      space: 'อวกาศ',
     },
     subcategories: {
       Figures: 'ตัวละคร/บุคคล',

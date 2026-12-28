@@ -37,6 +37,7 @@ const MIME_TYPES = {
   '.gltf': 'model/gltf+json',
   '.png': 'image/png',
   '.webp': 'image/webp',
+  '.wasm': 'application/wasm',
 };
 
 fs.mkdirSync(THUMB_DIR, { recursive: true });
@@ -76,6 +77,7 @@ const RENDER_HTML = `<!doctype html>
 <body>
   <script type="module">
     import * as THREE from 'three';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -112,7 +114,10 @@ const RENDER_HTML = `<!doctype html>
     scene.add(rimLight);
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 100);
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('/nm/three/examples/jsm/libs/draco/gltf/');
     const loader = new GLTFLoader();
+    loader.setDRACOLoader(dracoLoader);
 
     function disposeObject(obj) {
       obj.traverse((child) => {
