@@ -46,6 +46,7 @@ import {
   PLAY_AREA_HALF_D,
   PLAY_AREA_HALF_W,
   resolveObjectPlacement,
+  sampleSurfaceHeight,
 } from './utils/objectPhysics';
 import { getNextPosture, type PostureConfig } from './utils/posture';
 import {
@@ -211,7 +212,7 @@ function sanitizePlacedObjects(
       typeof o.rotationZ === 'number' && Number.isFinite(o.rotationZ) ? o.rotationZ : 0;
     const scale =
       typeof o.scale === 'number' && Number.isFinite(o.scale)
-        ? Math.max(0.4, Math.min(2.4, o.scale))
+        ? Math.max(0.4, Math.min(6.0, o.scale))
         : 1;
     const heightOffset =
       typeof o.heightOffset === 'number' && Number.isFinite(o.heightOffset)
@@ -1337,13 +1338,20 @@ export default function App() {
       if (!target) return;
       pushHistory();
       const currentlyFloating = Boolean(target.isFloating) || target.heightOffset > 0.05;
+      const surfaceY = sampleSurfaceHeight(
+        heightmapRef.current,
+        target.x,
+        target.z,
+        stateRef.current.trayShape
+      );
+      const nextFloatY = Math.min(6.0, Math.round((Math.max(0, surfaceY) + 1.5) * 100) / 100);
       setObjects((prev) =>
         prev.map((obj) =>
           obj.id === id
             ? {
                 ...obj,
                 isFloating: !currentlyFloating,
-                heightOffset: currentlyFloating ? 0 : 1.5,
+                heightOffset: currentlyFloating ? 0 : nextFloatY,
               }
             : obj
         )

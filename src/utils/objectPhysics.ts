@@ -287,11 +287,18 @@ export function computeWorldBoxes(
     const sandY = sampleSurfaceHeight(heightmap, obj.x, obj.z, trayShape);
     const isInsideSand = signedDistanceToTray(obj.x, obj.z, trayShape) <= 0.01;
     const supportY = sandY;
+    const isFloating = Boolean(obj.isFloating) || obj.heightOffset > 0.05;
 
-    // Outside the sand (on solid wooden rim/tabletop), prevent sinking below the solid surface.
-    // Inside the sand, negative heightOffset lets the user bury/nestle objects in sand or overlap tightly.
-    const effectiveOffset = !isInsideSand ? Math.max(0, obj.heightOffset) : obj.heightOffset;
-    const bottomY = supportY + effectiveOffset;
+    let bottomY: number;
+    if (isFloating) {
+      // Lock floating objects to a fixed world Y altitude so dragging across sand/rim/tabletop never drops or jumps
+      bottomY = obj.heightOffset;
+    } else {
+      // Outside the sand (on solid wooden rim/tabletop), prevent sinking below the solid surface.
+      // Inside the sand, negative heightOffset lets the user bury/nestle objects in sand or overlap tightly.
+      const effectiveOffset = !isInsideSand ? Math.max(0, obj.heightOffset) : obj.heightOffset;
+      bottomY = supportY + effectiveOffset;
+    }
     const topY = bottomY + extents.height;
 
     const box: ObjectWorldBox = {

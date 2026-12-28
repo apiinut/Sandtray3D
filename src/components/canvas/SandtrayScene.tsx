@@ -212,6 +212,10 @@ function InnerScene({
   const [isGizmoDragging, setIsGizmoDragging] = useState(false);
   const [boundsVersion, setBoundsVersion] = useState(0);
   const dragOffsetRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
+  const dragPlaneYRef = useRef(0);
+  const dragPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
+  const ndcVecRef = useRef(new THREE.Vector2());
+  const planeHitRef = useRef(new THREE.Vector3());
   const raycasterRef = useRef(new THREE.Raycaster());
   const tabletopPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TABLETOP_Y));
 
@@ -396,6 +400,25 @@ function InnerScene({
   const worldBoxesRef = useRef(worldBoxes);
   worldBoxesRef.current = worldBoxes;
 
+  const projectClientToPlane = useCallback(
+    (clientX: number, clientY: number, planeY: number): { x: number; z: number } | null => {
+      const rect = gl.domElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+
+      ndcVecRef.current.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycasterRef.current.setFromCamera(ndcVecRef.current, camera);
+      dragPlaneRef.current.constant = -planeY;
+      if (raycasterRef.current.ray.intersectPlane(dragPlaneRef.current, planeHitRef.current)) {
+        return { x: planeHitRef.current.x, z: planeHitRef.current.z };
+      }
+      return null;
+    },
+    [camera, gl]
+  );
+
   const projectClientToSand = useCallback(
     (clientX: number, clientY: number): { x: number; z: number } | null => {
       const rect = gl.domElement.getBoundingClientRect();
@@ -453,7 +476,7 @@ function InnerScene({
     let pendingPointer: { x: number; y: number } | null = null;
 
     const applyDragAt = (clientX: number, clientY: number) => {
-      const pt = projectClientToSand(clientX, clientY);
+      const pt = projectClientToPlane(clientX, clientY, dragPlaneYRef.current);
       if (!pt) return;
       const currentObjects = objectsRef.current;
       const moving = currentObjects.find((o) => o.id === draggingId);
@@ -526,12 +549,25 @@ function InnerScene({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [draggingId, onMoveObject, onUpdateObject, onObjectDragEnd, projectClientToSand, trayShape, catalogMap, heightmapRef]);
+  }, [draggingId, onMoveObject, onUpdateObject, onObjectDragEnd, projectClientToPlane, trayShape, catalogMap, heightmapRef]);
 
   const handleStartDrag = useCallback(
-    (id: string, clientX: number, clientY: number) => {
+    (id: string, clientX: number, clientY: number, hitY?: number) => {
+      // Disable OrbitControls synchronously on the same pointerdown tick so it never steals the drag
+      if (controlsRef.current) {
+        controlsRef.current.enabled = false;
+      }
       const obj = objectsRef.current.find((o) => o.id === id);
-      const startPt = projectClientToSand(clientX, clientY);
+      const box = worldBoxesRef.current.get(id);
+      const planeY =
+        typeof hitY === 'number' && Number.isFinite(hitY)
+          ? hitY
+          : box
+            ? box.bottomY
+            : 0;
+      dragPlaneYRef.current = planeY;
+
+      const startPt = projectClientToPlane(clientX, clientY, planeY);
       if (obj && startPt) {
         dragOffsetRef.current = { x: obj.x - startPt.x, z: obj.z - startPt.z };
       } else {
@@ -540,7 +576,7 @@ function InnerScene({
       onObjectDragStart(id);
       setDraggingId(id);
     },
-    [onObjectDragStart, projectClientToSand]
+    [onObjectDragStart, projectClientToPlane]
   );
 
   const handleSculptStateChange = useCallback(

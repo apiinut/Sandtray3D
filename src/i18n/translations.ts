@@ -333,6 +333,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Household Items': 'Household Items',
       mountains: 'Mountains',
       space: 'Space',
+      underwater: 'Underwater',
     },
     subcategories: {
       Figures: 'Figures',
@@ -642,6 +643,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Household Items': 'ของใช้ในบ้าน',
       mountains: 'ภูเขา',
       space: 'อวกาศ',
+      underwater: 'ใต้น้ำ',
     },
     subcategories: {
       Figures: 'ตัวละคร/บุคคล',

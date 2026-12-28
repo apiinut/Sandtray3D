@@ -12,6 +12,10 @@ Interactive 3D Virtual Sandtray Therapy web application built with **React 18**,
 > - Always respond to the user in **Thai** (ภาษาไทย) unless requested otherwise.
 > - Default to **local edits only** — do **NOT** `git commit` or `git push` unless the user explicitly asks.
 > - Always run `npm run build` (`tsc && vite build`) to verify changes before finishing.
+> - **Asset Size & Thumbnail Rule:** Whenever a new category folder or new `.glb` object(s) are added under `public/assets/models/`:
+>   1. Check every new `.glb` file size — **if any file exceeds 5 MB**, optimize/compress it first (`npx.cmd -y @gltf-transform/cli optimize "<in.glb>" "<out.glb>" --compress draco --texture-compress webp --texture-size 512`).
+>   2. Update `public/assets/catalog.json` (`npm.cmd run generate:catalog`) and add TH/EN category labels in `src/i18n/translations.ts` if a new category was added.
+>   3. **Always generate `.webp` thumbnails** (`npm.cmd run generate:thumbnails`) and re-run `npm.cmd run generate:catalog` so every object has a valid thumbnail.
 
 ---
 
@@ -26,7 +30,7 @@ Flagged with `isThesisKey: true` in `catalog.json`, surfaced in a dedicated **`K
 `small_standing_timbers`, `pine_tree`, `stump_with_mushrooms`, `small_pinecone`, `dried_bark`, `piece_of_moss`, `big_pinecone`, `walnut`, `pink_flowers`, `bird_nest`, `natural_crystal`, `skull`, `bed`, `old_camera`, `ladder`, `books`, `drink_glass`.
 
 ### Model Design Notes & User Preferences
-- **Total Catalog:** **616 items** (606 `.glb` models + 10 procedural starter models), including 41 thesis procedural `.glb` models from `scripts/generate-thesis-models.mjs` and 310+ additional curated `.glb` models organized by folder.
+- **Total Catalog:** **643 items** (633 `.glb` models + 10 procedural starter models), including 41 thesis procedural `.glb` models from `scripts/generate-thesis-models.mjs` and curated `.glb` models organized by folder (`mountains`, `space`, `underwater`, etc.).
 - **`Bird Nest.glb`**: Must remain an **empty woven twig nest** (no bird and no eggs inside), per explicit user preference.
 - **`Seashell.glb`**: Parametric solid 3D scallop shell with 11 radiating flutes, scalloped wavy margin, hinge auricles, and tilted upright display angle.
 - **Overlapping & Floating**: Objects rest directly on the underlying surface (sand / wooden rim / tabletop) and **can freely overlap/intersect** (no forced AABB roof stacking that causes rocks to float). Users can toggle **Float / Drop (`ลอย` / `ตกลงพื้น`)** on any selected object or adjust `heightOffset` (`-0.8` to `+6.0`).
@@ -107,7 +111,12 @@ npm run build
 ```
 
 ### Adding or Updating Models
+> **Rule:** Check file sizes of any newly added `.glb` models first. If any file is **> 5 MB**, compress it with `@gltf-transform/cli` before updating the catalog, and **always** generate `.webp` thumbnails for every new object.
+
 ```bash
+# Compress any .glb larger than 5 MB (Draco + 512px WebP textures)
+npx.cmd -y @gltf-transform/cli optimize "input.glb" "output.glb" --compress draco --texture-compress webp --texture-size 512
+
 # Regenerate 41 procedural thesis GLBs
 npm run generate:thesis-models
 

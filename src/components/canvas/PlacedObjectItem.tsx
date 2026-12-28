@@ -36,7 +36,7 @@ interface PlacedObjectItemProps {
   isFreeRotateOpen: boolean;
   t: Translations;
   onSelect: (id: string) => void;
-  onStartDrag: (id: string, clientX: number, clientY: number) => void;
+  onStartDrag: (id: string, clientX: number, clientY: number, hitY?: number) => void;
   onBeginEdit: () => void;
   onUpdateObject: (id: string, patch: Partial<PlacedObject>) => void;
   onRotateStep: (id: string, deltaRad: number) => void;
@@ -233,7 +233,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
       return;
     }
 
-    onStartDrag(item.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
+    onStartDrag(item.id, e.nativeEvent.clientX, e.nativeEvent.clientY, e.point.y);
   };
 
   const fallbackModel = (

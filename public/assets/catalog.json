@@ -6101,5 +6101,95 @@
     "thumbnailUrl": "/assets/thumbnails/wooden_torch.webp",
     "defaultScale": 1,
     "color": "#7c7872"
+  },
+  {
+    "id": "blue_coral",
+    "name": "Blue Coral",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/blue_coral.glb",
+    "thumbnailUrl": "/assets/thumbnails/blue_coral.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "coral",
+    "name": "Coral",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/coral.glb",
+    "thumbnailUrl": "/assets/thumbnails/coral.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "coral2",
+    "name": "Coral2",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/coral2.glb",
+    "thumbnailUrl": "/assets/thumbnails/coral2.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "red_coral",
+    "name": "Red Coral",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/red_coral.glb",
+    "thumbnailUrl": "/assets/thumbnails/red_coral.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "scuba_diver",
+    "name": "Scuba Diver",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/scuba_diver.glb",
+    "thumbnailUrl": "/assets/thumbnails/scuba_diver.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "sea_anemone",
+    "name": "Sea Anemone",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/sea_anemone.glb",
+    "thumbnailUrl": "/assets/thumbnails/sea_anemone.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "seaweed",
+    "name": "Seaweed",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/seaweed.glb",
+    "thumbnailUrl": "/assets/thumbnails/seaweed.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "shipwreck",
+    "name": "Shipwreck",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/shipwreck.glb",
+    "thumbnailUrl": "/assets/thumbnails/shipwreck.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "submarine",
+    "name": "Submarine",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/submarine.glb",
+    "thumbnailUrl": "/assets/thumbnails/submarine.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
+  },
+  {
+    "id": "underwater_castle",
+    "name": "Underwater Castle",
+    "category": "underwater",
+    "modelUrl": "/assets/models/underwater/underwater_castle.glb",
+    "thumbnailUrl": "/assets/thumbnails/underwater_castle.webp",
+    "defaultScale": 1,
+    "color": "#7c7872"
   }
 ]

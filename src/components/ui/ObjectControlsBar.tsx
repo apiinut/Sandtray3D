@@ -243,7 +243,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
               <input
                 type="range"
                 min={0.4}
-                max={2.4}
+                max={6.0}
                 step={0.05}
                 value={selected.scale}
                 onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
@@ -300,7 +300,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
             <input
               type="range"
               min={0.4}
-              max={2.4}
+              max={6.0}
               step={0.05}
               value={selected.scale}
               onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
@@ -406,7 +406,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
           <input
             type="range"
             min={0.4}
-            max={2.4}
+            max={6.0}
             step={0.05}
             value={selected.scale}
             onChange={(e) => handleSliderChange('scale', parseFloat(e.target.value))}
