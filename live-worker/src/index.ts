@@ -247,7 +247,34 @@ export class SandtrayRoom extends DurableObject<Env> {
       return;
     }
 
-    // Two-way WebRTC voice signaling (allowed for both host and viewers)
+    // Two-way voice signaling & audio relay (allowed for both host and viewers)
+    if (parsed.type === 'voice_audio') {
+      const audio = parsed as { sr?: unknown; pcm?: unknown };
+      if (
+        typeof audio.sr !== 'number' ||
+        typeof audio.pcm !== 'string' ||
+        audio.pcm.length === 0 ||
+        audio.pcm.length > 24_000
+      ) {
+        return;
+      }
+      const msg = JSON.stringify({
+        type: 'voice_audio',
+        from: att.clientId,
+        sr: audio.sr,
+        pcm: audio.pcm,
+      });
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock === ws) continue;
+        try {
+          sock.send(msg);
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
     if (parsed.type === 'voice_join' || parsed.type === 'voice_leave') {
       const msg = JSON.stringify({
         type: parsed.type,

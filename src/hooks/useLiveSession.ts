@@ -250,6 +250,7 @@ export function useLiveSession(
             msg.type === 'welcome' ||
             msg.type === 'voice_join' ||
             msg.type === 'voice_leave' ||
+            msg.type === 'voice_audio' ||
             msg.type === 'rtc_offer' ||
             msg.type === 'rtc_answer' ||
             msg.type === 'rtc_ice'

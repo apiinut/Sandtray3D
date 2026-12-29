@@ -209,6 +209,22 @@ function attachLocalLiveWsHub(
         client.send(JSON.stringify({ type: 'pong' }));
         return;
       }
+      if (parsed.type === 'voice_audio') {
+        const audio = parsed as { sr?: unknown; pcm?: unknown };
+        if (typeof audio.sr !== 'number' || typeof audio.pcm !== 'string' || audio.pcm.length > 24000) {
+          return;
+        }
+        const msg = JSON.stringify({
+          type: 'voice_audio',
+          from: clientId,
+          sr: audio.sr,
+          pcm: audio.pcm,
+        });
+        for (const c of activeRoom.clients) {
+          if (c !== client) c.send(msg);
+        }
+        return;
+      }
       if (parsed.type === 'voice_join' || parsed.type === 'voice_leave') {
         const msg = JSON.stringify({ type: parsed.type, from: clientId, role });
         for (const c of activeRoom.clients) {

@@ -89,6 +89,7 @@ export type LiveVoiceSignalMessage =
   | { type: 'welcome'; peerId: string; role: 'host' | 'viewer' }
   | { type: 'voice_join'; from: string; role: 'host' | 'viewer' }
   | { type: 'voice_leave'; from: string }
+  | { type: 'voice_audio'; from: string; sr: number; pcm: string }
   | { type: 'rtc_offer'; from: string; payload: RTCSessionDescriptionInit }
   | { type: 'rtc_answer'; from: string; payload: RTCSessionDescriptionInit }
   | { type: 'rtc_ice'; from: string; payload: RTCIceCandidateInit };

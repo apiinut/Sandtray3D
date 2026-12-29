@@ -67,15 +67,152 @@ export function LiveSessionBanner({
     window.setTimeout(() => setCopied(false), 1600);
   };
 
-  // Position cleanly without overlapping TopBar or mobile bottom dock
+  // ==================== COMPACT MOBILE SINGLE-ROW PILL ====================
+  if (isCompact) {
+    const mobileVoiceBtn = isVoiceJoined ? (
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onToggleVoiceMute}
+          title={isVoiceMuted ? t.voiceMicMuted : t.voiceMicOn}
+          aria-label={isVoiceMuted ? t.voiceMicMuted : t.voiceMicOn}
+          className={`flex h-7 w-7 items-center justify-center rounded-full border transition-all active:scale-95 ${
+            isVoiceMuted
+              ? 'border-amber-300 bg-amber-50 text-amber-800'
+              : 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
+          }`}
+        >
+          {isVoiceMuted ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={onLeaveVoice}
+          title={t.leaveVoice}
+          aria-label={t.leaveVoice}
+          className="flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-600 active:scale-95"
+        >
+          <PhoneOff className="h-3 w-3" />
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={onJoinVoice}
+        title={t.joinVoice}
+        aria-label={t.joinVoice}
+        className="flex h-7 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold text-emerald-800 active:scale-95"
+      >
+        <Mic className="h-3.5 w-3.5 text-emerald-700" />
+      </button>
+    );
+
+    if (role === 'host') {
+      return (
+        <div className="pointer-events-none fixed bottom-16 left-1/2 z-30 -translate-x-1/2 max-w-[96vw]">
+          <div className="pointer-events-auto flex flex-nowrap items-center gap-1 whitespace-nowrap rounded-full border border-emerald-300/90 bg-white/95 px-2 py-1 shadow-lg backdrop-blur-md">
+            <button
+              type="button"
+              onClick={onOpenModal}
+              className="flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-1 text-[11px] font-bold text-white shadow-sm"
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full bg-white ${
+                  status === 'connected' ? 'animate-pulse' : 'animate-ping'
+                }`}
+              />
+              <span className="font-mono tracking-wide">{formatRoomCodeDisplay(roomCode)}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenModal}
+              title={t.viewersCount(viewerCount)}
+              className="flex h-7 items-center gap-1 rounded-full bg-stone-100 px-2 text-[11px] font-semibold text-stone-700"
+            >
+              <Users className="h-3 w-3 text-emerald-700" />
+              <span>{viewerCount}</span>
+            </button>
+
+            {mobileVoiceBtn}
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              title={t.copyShareLink}
+              aria-label={t.copyShareLink}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-700 active:scale-95"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+              ) : (
+                <Link2 className="h-3.5 w-3.5 text-amber-700" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onLeaveOrStop}
+              title={t.stopHosting}
+              aria-label={t.stopHosting}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-700 active:scale-95"
+            >
+              <Power className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Mobile Viewer: sleek single-row bottom dock pill (keeps the whole top & tray unobstructed)
+    return (
+      <div className="pointer-events-none fixed bottom-3 left-1/2 z-30 -translate-x-1/2 max-w-[96vw]">
+        <div className="pointer-events-auto flex flex-nowrap items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-300/90 bg-white/95 px-2.5 py-1 shadow-lg backdrop-blur-md">
+          <div className="flex items-center gap-1 rounded-full bg-sky-600 px-2 py-1 text-[11px] font-bold text-white shadow-sm">
+            {status !== 'connected' ? (
+              <Radio className="h-3 w-3 animate-spin" />
+            ) : !hostOnline ? (
+              <WifiOff className="h-3 w-3" />
+            ) : (
+              <Eye className="h-3 w-3" />
+            )}
+            <span className="font-mono tracking-wide">{formatRoomCodeDisplay(roomCode)}</span>
+          </div>
+
+          {mobileVoiceBtn}
+
+          <button
+            type="button"
+            onClick={onToggleFollowCamera}
+            title={followHostCamera ? t.followingHostCamera : t.followHostCamera}
+            aria-label={followHostCamera ? t.followingHostCamera : t.followHostCamera}
+            className={`flex h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-semibold transition-all active:scale-95 ${
+              followHostCamera
+                ? 'border-amber-500 bg-amber-500 text-white shadow-sm'
+                : 'border-stone-200 bg-stone-50 text-stone-700'
+            }`}
+          >
+            <Video className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onLeaveOrStop}
+            title={t.leaveSession}
+            aria-label={t.leaveSession}
+            className="flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-700 active:scale-95"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ==================== DESKTOP BANNER ====================
   const posCls =
     role === 'host'
-      ? isCompact
-        ? 'fixed bottom-14 left-1/2 z-30 -translate-x-1/2 max-w-[95vw]'
-        : 'fixed top-14 2xl:top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]'
-      : isCompact
-        ? 'fixed top-14 left-1/2 z-30 -translate-x-1/2 max-w-[96vw]'
-        : 'fixed top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]';
+      ? 'fixed top-14 2xl:top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]'
+      : 'fixed top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]';
 
   const voiceControls = isVoiceJoined ? (
     <div className="flex items-center gap-1">
@@ -94,7 +231,7 @@ export function LiveSessionBanner({
         ) : (
           <Mic className="h-3.5 w-3.5" />
         )}
-        <span className="hidden sm:inline">
+        <span>
           {isVoiceMuted ? t.voiceMicMuted : t.voiceMicOn}
           {voicePeers > 0 ? ` (${voicePeers})` : ''}
         </span>
@@ -117,7 +254,7 @@ export function LiveSessionBanner({
       className="flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 active:scale-95"
     >
       <Mic className="h-3.5 w-3.5 text-emerald-700" />
-      <span className="hidden sm:inline">{t.joinVoice}</span>
+      <span>{t.joinVoice}</span>
     </button>
   );
 
@@ -161,12 +298,12 @@ export function LiveSessionBanner({
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span className="hidden sm:inline text-emerald-700">{t.copied}</span>
+                <span className="text-emerald-700">{t.copied}</span>
               </>
             ) : (
               <>
                 <Link2 className="h-3.5 w-3.5 text-amber-700" />
-                <span className="hidden sm:inline">{t.copyShareLink}</span>
+                <span>{t.copyShareLink}</span>
               </>
             )}
           </button>
@@ -178,17 +315,17 @@ export function LiveSessionBanner({
             className="flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 active:scale-95"
           >
             <Power className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t.stopHosting}</span>
+            <span>{t.stopHosting}</span>
           </button>
         </div>
       </div>
     );
   }
 
-  // ==================== VIEWER BANNER ====================
+  // ==================== DESKTOP VIEWER BANNER ====================
   return (
     <div className={`pointer-events-none ${posCls}`}>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-sky-300/90 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+      <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-sky-300/90 bg-white/95 px-2.5 py-1 shadow-lg backdrop-blur-md">
         <div className="flex items-center gap-1.5 rounded-full bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
           <Eye className="h-3.5 w-3.5" />
           <span>{t.viewOnlyBadge}</span>
@@ -211,7 +348,6 @@ export function LiveSessionBanner({
 
         {voiceControls}
 
-        {/* Toggle Follow Host Camera vs Free Orbit */}
         <button
           type="button"
           onClick={onToggleFollowCamera}
@@ -225,7 +361,6 @@ export function LiveSessionBanner({
           <span>{followHostCamera ? t.followingHostCamera : t.followHostCamera}</span>
         </button>
 
-        {/* Leave Viewer Mode */}
         <button
           type="button"
           onClick={onLeaveOrStop}
