@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface VideoRecorderCallbacks {
-  onStarted?: () => void;
+  onStarted?: (withAudio: boolean) => void;
   onSaved?: () => void;
   onUnsupported?: () => void;
   onError?: () => void;
 }
 
-function pickSupportedMimeType(): { mimeType: string; ext: string } | null {
+function pickSupportedMimeType(withAudio: boolean): { mimeType: string; ext: string } | null {
   if (typeof MediaRecorder === 'undefined') return null;
 
-  const candidates = [
-    { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
-    { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
-    { mimeType: 'video/webm', ext: 'webm' },
-    { mimeType: 'video/mp4', ext: 'mp4' },
-  ];
+  const candidates = withAudio
+    ? [
+        { mimeType: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' },
+        { mimeType: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+      ]
+    : [
+        { mimeType: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mimeType: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mimeType: 'video/webm', ext: 'webm' },
+        { mimeType: 'video/mp4', ext: 'mp4' },
+      ];
 
   for (const c of candidates) {
     try {
@@ -40,31 +48,41 @@ export function useVideoRecorder(
   callbacks: VideoRecorderCallbacks = {}
 ) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isAudioActive, setIsAudioActive] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const streamsRef = useRef<MediaStream[]>([]);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const isStartingRef = useRef(false);
+  const unmountedRef = useRef(false);
   const callbacksRef = useRef(callbacks);
   callbacksRef.current = callbacks;
 
-  const cleanupStream = useCallback(() => {
+  const cleanupStreams = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) {
-        track.stop();
+    for (const s of streamsRef.current) {
+      for (const track of s.getTracks()) {
+        try {
+          track.stop();
+        } catch {
+          // ignore
+        }
       }
-      streamRef.current = null;
     }
+    streamsRef.current = [];
     recorderRef.current = null;
+    isStartingRef.current = false;
   }, []);
 
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       const rec = recorderRef.current;
       if (rec) {
         rec.ondataavailable = null;
@@ -79,11 +97,12 @@ export function useVideoRecorder(
         }
       }
       chunksRef.current = [];
-      cleanupStream();
+      cleanupStreams();
     };
-  }, [cleanupStream]);
+  }, [cleanupStreams]);
 
-  const startRecording = useCallback(() => {
+  const startRecording = useCallback(async () => {
+    if (isStartingRef.current) return;
     if (recorderRef.current && recorderRef.current.state === 'recording') return;
 
     const canvas = getCanvas();
@@ -92,21 +111,64 @@ export function useVideoRecorder(
       return;
     }
 
-    const picked = pickSupportedMimeType();
+    isStartingRef.current = true;
+
+    // Try to capture microphone audio; gracefully fall back to video-only if denied/unavailable
+    let audioStream: MediaStream | null = null;
+    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+      try {
+        audioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+      } catch {
+        audioStream = null;
+      }
+    }
+
+    // Component may have unmounted while waiting for mic permission prompt
+    if (unmountedRef.current) {
+      if (audioStream) {
+        for (const t of audioStream.getTracks()) t.stop();
+      }
+      isStartingRef.current = false;
+      return;
+    }
+
+    const withAudio = Boolean(audioStream && audioStream.getAudioTracks().length > 0);
+    const picked = pickSupportedMimeType(withAudio);
     if (!picked) {
+      if (audioStream) {
+        for (const t of audioStream.getTracks()) t.stop();
+      }
+      isStartingRef.current = false;
       callbacksRef.current.onUnsupported?.();
       return;
     }
 
     try {
-      const stream = canvas.captureStream(30);
-      const options: MediaRecorderOptions = picked.mimeType
-        ? { mimeType: picked.mimeType, videoBitsPerSecond: 5_000_000 }
-        : { videoBitsPerSecond: 5_000_000 };
+      const canvasStream = canvas.captureStream(30);
+      const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
+      if (audioStream) {
+        tracks.push(...audioStream.getAudioTracks());
+      }
+      const combinedStream = new MediaStream(tracks);
+      streamsRef.current = audioStream
+        ? [combinedStream, canvasStream, audioStream]
+        : [combinedStream, canvasStream];
 
-      const recorder = new MediaRecorder(stream, options);
+      const options: MediaRecorderOptions = {
+        videoBitsPerSecond: 5_000_000,
+        ...(withAudio ? { audioBitsPerSecond: 128_000 } : {}),
+        ...(picked.mimeType ? { mimeType: picked.mimeType } : {}),
+      };
+
+      const recorder = new MediaRecorder(combinedStream, options);
       chunksRef.current = [];
-      streamRef.current = stream;
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
@@ -116,11 +178,13 @@ export function useVideoRecorder(
       };
 
       recorder.onstop = () => {
-        const mime = picked.mimeType || 'video/webm';
+        const mime = recorder.mimeType || picked.mimeType || 'video/webm';
+        const ext = mime.toLowerCase().includes('mp4') ? 'mp4' : picked.ext;
         const blob = new Blob(chunksRef.current, { type: mime });
         chunksRef.current = [];
-        cleanupStream();
+        cleanupStreams();
         setIsRecording(false);
+        setIsAudioActive(false);
         setElapsedSeconds(0);
 
         if (blob.size > 0) {
@@ -128,34 +192,47 @@ export function useVideoRecorder(
           const link = document.createElement('a');
           const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
           link.href = url;
-          link.download = `sandtray-video-${stamp}.${picked.ext}`;
+          link.download = `sandtray-video-${stamp}.${ext}`;
+          link.rel = 'noopener';
+          document.body.appendChild(link);
           link.click();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          link.remove();
+          // Keep blob URL alive longer so iOS Safari finishes handing off large MP4 downloads
+          window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
           callbacksRef.current.onSaved?.();
         }
       };
 
       recorder.onerror = () => {
-        cleanupStream();
+        cleanupStreams();
         setIsRecording(false);
+        setIsAudioActive(false);
         setElapsedSeconds(0);
         callbacksRef.current.onError?.();
       };
 
-      recorder.start(250);
+      // iOS Safari MP4 recordings are more reliable without a small timeslice
+      if (picked.ext === 'mp4') {
+        recorder.start();
+      } else {
+        recorder.start(250);
+      }
+      isStartingRef.current = false;
       setIsRecording(true);
+      setIsAudioActive(withAudio);
       setElapsedSeconds(0);
       timerRef.current = window.setInterval(() => {
         setElapsedSeconds((s) => s + 1);
       }, 1000);
-      callbacksRef.current.onStarted?.();
+      callbacksRef.current.onStarted?.(withAudio);
     } catch {
-      cleanupStream();
+      cleanupStreams();
       setIsRecording(false);
+      setIsAudioActive(false);
       setElapsedSeconds(0);
       callbacksRef.current.onError?.();
     }
-  }, [cleanupStream, getCanvas]);
+  }, [cleanupStreams, getCanvas]);
 
   const stopRecording = useCallback(() => {
     if (recorderRef.current && recorderRef.current.state === 'recording') {
@@ -167,12 +244,13 @@ export function useVideoRecorder(
     if (isRecording) {
       stopRecording();
     } else {
-      startRecording();
+      void startRecording();
     }
   }, [isRecording, startRecording, stopRecording]);
 
   return {
     isRecording,
+    isAudioActive,
     elapsedSeconds,
     startRecording,
     stopRecording,

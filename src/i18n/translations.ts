@@ -148,6 +148,7 @@ export interface Translations {
   toastSnapshotFailed: string;
   toastSnapshotDownloaded: string;
   toastRecordingStarted: string;
+  toastRecordingStartedNoAudio: string;
   toastRecordingSaved: string;
   toastRecordingUnsupported: string;
   toastRecordingFailed: string;
@@ -459,7 +460,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastParseError: 'Could not parse JSON scene file',
     toastSnapshotFailed: 'Snapshot failed',
     toastSnapshotDownloaded: 'Snapshot downloaded',
-    toastRecordingStarted: 'Video recording started',
+    toastRecordingStarted: 'Video & audio recording started',
+    toastRecordingStartedNoAudio: 'Video recording started (microphone unavailable)',
     toastRecordingSaved: 'Video saved',
     toastRecordingUnsupported: 'Video recording is not supported in this browser',
     toastRecordingFailed: 'Could not start video recording',
@@ -769,7 +771,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     toastParseError: 'ไม่สามารถอ่านไฟล์ JSON ได้',
     toastSnapshotFailed: 'ถ่ายภาพไม่สำเร็จ',
     toastSnapshotDownloaded: 'ดาวน์โหลดภาพนิ่งแล้ว',
-    toastRecordingStarted: 'เริ่มบันทึกวิดีโอแล้ว',
+    toastRecordingStarted: 'เริ่มบันทึกวิดีโอพร้อมเสียงแล้ว',
+    toastRecordingStartedNoAudio: 'เริ่มบันทึกวิดีโอแล้ว (ไม่ได้เปิดไมโครโฟน)',
     toastRecordingSaved: 'บันทึกไฟล์วิดีโอเรียบร้อยแล้ว',
     toastRecordingUnsupported: 'เบราว์เซอร์นี้ไม่รองรับการบันทึกวิดีโอ',
     toastRecordingFailed: 'ไม่สามารถเริ่มบันทึกวิดีโอได้',

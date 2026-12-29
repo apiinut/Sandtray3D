@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Package, SlidersHorizontal, Square } from 'lucide-react';
+import { Mic, MicOff, Package, SlidersHorizontal, Square } from 'lucide-react';
 import {
   DEFAULT_BRUSH,
   SAND_MAX_HEIGHT,
@@ -913,11 +913,17 @@ export default function App() {
 
   const {
     isRecording,
+    isAudioActive: isRecordingAudio,
     elapsedSeconds: recordingSeconds,
     stopRecording,
     toggleRecording,
   } = useVideoRecorder(getCanvas, {
-    onStarted: () => showToast(tRef.current.toastRecordingStarted),
+    onStarted: (withAudio) =>
+      showToast(
+        withAudio
+          ? tRef.current.toastRecordingStarted
+          : tRef.current.toastRecordingStartedNoAudio
+      ),
     onSaved: () => showToast(tRef.current.toastRecordingSaved),
     onUnsupported: () => showToast(tRef.current.toastRecordingUnsupported),
     onError: () => showToast(tRef.current.toastRecordingFailed),
@@ -1863,6 +1869,11 @@ export default function App() {
       {isRecording && (
         <div className="pointer-events-auto fixed top-16 right-4 z-40 flex items-center gap-2 rounded-full border border-red-300 bg-red-600/95 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm">
           <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+          {isRecordingAudio ? (
+            <Mic className="h-3.5 w-3.5 text-white" />
+          ) : (
+            <MicOff className="h-3.5 w-3.5 text-red-200" />
+          )}
           <span>
             {t.recording} {formatDuration(recordingSeconds)}
           </span>
