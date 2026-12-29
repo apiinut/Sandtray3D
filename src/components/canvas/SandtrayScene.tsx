@@ -830,6 +830,49 @@ export function SandtrayScene(props: SandtraySceneProps) {
   brushRef.current = props.brush;
   const onBrushChangeRef = useRef(props.onBrushChange);
   onBrushChangeRef.current = props.onBrushChange;
+  const objectsRef = useRef(props.objects);
+  objectsRef.current = props.objects;
+  const onUpdateObjectRef = useRef(props.onUpdateObject);
+  onUpdateObjectRef.current = props.onUpdateObject;
+
+  // Modifier + scroll on a selected object:
+  // - Ctrl + Scroll: raise / lower height (heightOffset & float state)
+  // - Shift + Scroll: scale up / down
+  useEffect(() => {
+    if (props.isViewerMode || !props.selectedId) return;
+    const activeId = props.selectedId;
+
+    const handleModifierWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.shiftKey) return;
+      // On Windows/Chrome, Shift+Wheel often maps vertical wheel to deltaX
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (Math.abs(delta) < 0.01) return;
+
+      const target = objectsRef.current.find((o) => o.id === activeId);
+      if (!target) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const dir = delta < 0 ? 1 : -1;
+      if (e.ctrlKey) {
+        const nextHeight =
+          Math.round(Math.max(-0.8, Math.min(6.0, target.heightOffset + dir * 0.15)) * 100) / 100;
+        onUpdateObjectRef.current(activeId, {
+          heightOffset: nextHeight,
+          isFloating: nextHeight > 0.05,
+        });
+      } else if (e.shiftKey) {
+        const step = Math.max(0.05, target.scale * 0.08);
+        const nextScale =
+          Math.round(Math.max(0.4, Math.min(6.0, target.scale + dir * step)) * 100) / 100;
+        onUpdateObjectRef.current(activeId, { scale: nextScale });
+      }
+    };
+
+    window.addEventListener('wheel', handleModifierWheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', handleModifierWheel, { capture: true });
+  }, [props.isViewerMode, props.selectedId]);
 
   // In Sculpt mode (Raise / Dig / Smooth), mouse wheel adjusts brush size instead of zooming camera
   useEffect(() => {

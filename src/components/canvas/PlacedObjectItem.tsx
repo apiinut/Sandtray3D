@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Cloud,
   Move,
+  Pencil,
   Rotate3d,
   RotateCcw,
   RotateCw,
@@ -18,6 +19,162 @@ import { registerModelBounds } from '../../utils/objectPhysics';
 import { detectPosture, POSTURE_LIST, type PostureConfig } from '../../utils/posture';
 import { GLTFModelWithFallback } from './GLTFModel';
 import { ProceduralModel } from './ProceduralModels';
+
+const NOOP_RAYCAST = () => {};
+
+function isWritableNoteObject(catalogId: string): boolean {
+  return catalogId === 'yellow_post_it';
+}
+
+function segmentText(text: string, granularity: 'word' | 'grapheme'): string[] {
+  const Seg = (Intl as unknown as {
+    Segmenter?: new (
+      locale: string,
+      opts: { granularity: 'word' | 'grapheme' }
+    ) => { segment: (input: string) => Iterable<{ segment: string }> };
+  }).Segmenter;
+
+  if (typeof Seg === 'function') {
+    const segmenter = new Seg('th', { granularity });
+    const out: string[] = [];
+    for (const part of segmenter.segment(text)) {
+      out.push(part.segment);
+    }
+    return out;
+  }
+
+  // Fallback for older runtimes: keep Thai combining vowels/tone marks attached to their base consonant
+  if (granularity === 'grapheme') {
+    return text.match(/[^\u0E31\u0E34-\u0E3A\u0E47-\u0E4E][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g) ?? [text];
+  }
+  return text.split(/(\s+)/).filter(Boolean);
+}
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const lines: string[] = [];
+  const paragraphs = text.split(/\r?\n/);
+
+  for (const para of paragraphs) {
+    if (!para) {
+      lines.push('');
+      continue;
+    }
+
+    // Use Intl.Segmenter('th', { granularity: 'word' }) so Thai breaks cleanly between real words
+    // and never splits consonants from combining vowels/tone marks.
+    const tokens = segmentText(para, 'word');
+    let current = '';
+
+    for (const token of tokens) {
+      const candidate = current + token;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else if (current && ctx.measureText(token.trim()).width <= maxWidth) {
+        lines.push(current.trimEnd());
+        current = token.trimStart();
+      } else {
+        // Single token wider than maxWidth -> wrap by grapheme cluster (never detaching Thai vowels/tones)
+        const clusters = segmentText(token, 'grapheme');
+        for (const cluster of clusters) {
+          if (ctx.measureText(current + cluster).width <= maxWidth || !current) {
+            current += cluster;
+          } else {
+            lines.push(current.trimEnd());
+            current = cluster.trimStart();
+          }
+        }
+      }
+    }
+    if (current) lines.push(current.trimEnd());
+  }
+  return lines;
+}
+
+/**
+ * Renders crisp 3D canvas-texture text directly onto the front face of a Yellow Post-it note.
+ * Automatically wraps Thai & English text and shrinks font size to fit neatly on the sticky note.
+ */
+function PostItTextOverlay({ text }: { text: string }) {
+  const texture = useMemo(() => {
+    const trimmed = text.trim();
+    if (!trimmed) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, 512, 512);
+
+    const maxWidth = 436;
+    const maxHeight = 428;
+    const fontFamily = '"Sarabun", "Noto Sans Thai", "Segoe UI", system-ui, sans-serif';
+    const sizes = [76, 62, 50, 42, 34, 28, 24];
+
+    let chosenSize = 24;
+    let chosenLines: string[] = [];
+
+    for (const size of sizes) {
+      ctx.font = `600 ${size}px ${fontFamily}`;
+      const lines = wrapCanvasText(ctx, trimmed, maxWidth);
+      const lineHeight = size * 1.32;
+      if (lines.length * lineHeight <= maxHeight) {
+        chosenSize = size;
+        chosenLines = lines;
+        break;
+      }
+      chosenSize = size;
+      chosenLines = lines;
+    }
+
+    const lineHeight = chosenSize * 1.32;
+    const maxVisibleLines = Math.max(1, Math.floor(maxHeight / lineHeight));
+    const displayLines = chosenLines.slice(0, maxVisibleLines);
+    const totalHeight = displayLines.length * lineHeight;
+    const startY = (512 - totalHeight) / 2 + lineHeight * 0.5;
+
+    ctx.font = `600 ${chosenSize}px ${fontFamily}`;
+    ctx.fillStyle = '#292524';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < displayLines.length; i++) {
+      ctx.fillText(displayLines[i], 256, startY + i * lineHeight, maxWidth);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, [text]);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  if (!texture) return null;
+
+  return (
+    <mesh position={[0, 0.43, -0.0455]} raycast={NOOP_RAYCAST}>
+      <planeGeometry args={[1.02, 0.78]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        polygonOffset
+        polygonOffsetFactor={-1}
+      />
+    </mesh>
+  );
+}
 
 interface PlacedObjectItemProps {
   item: PlacedObject;
@@ -85,14 +242,25 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
     quat: THREE.Quaternion;
   } | null>(null);
   const [postureMenuOpen, setPostureMenuOpen] = useState(false);
+  const [noteEditorOpen, setNoteEditorOpen] = useState(false);
+  const noteInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const canWriteNote = isWritableNoteObject(item.catalogId);
   const sizeFactor = catalogItem?.sizeFactor ?? 1;
   const ringRadius = Math.max(0.34, Math.min(1.6, Math.max(halfX, halfZ) + 0.16));
 
   useEffect(() => {
     if (!isSelected) {
       setPostureMenuOpen(false);
+      setNoteEditorOpen(false);
     }
   }, [isSelected]);
+
+  useEffect(() => {
+    if (noteEditorOpen) {
+      // Focus textarea on next frame so user can start typing immediately
+      requestAnimationFrame(() => noteInputRef.current?.focus());
+    }
+  }, [noteEditorOpen]);
 
   // Keep pivotGroup rotation in sync with React state when not actively trackball-rotating
   useEffect(() => {
@@ -249,7 +417,21 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   const displayName = catalogItem?.name ?? item.catalogId;
 
   return (
-    <group position={[item.x, bottomY, item.z]} onPointerDown={handlePointerDown}>
+    <group
+      position={[item.x, bottomY, item.z]}
+      onPointerDown={handlePointerDown}
+      onDoubleClick={
+        canWriteNote && mode === 'select'
+          ? (e) => {
+              e.stopPropagation();
+              onSelect(item.id);
+              onBeginEdit();
+              setPostureMenuOpen(false);
+              setNoteEditorOpen(true);
+            }
+          : undefined
+      }
+    >
       {/* Pivot group centered at the exact geometric center of the object (0, centerY, 0) */}
       <group ref={pivotGroupRef} position={[0, centerY, 0]}>
         {/* Shift model down by localCenterY so its geometric center sits at the pivot origin */}
@@ -265,6 +447,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
             ) : (
               fallbackModel
             )}
+            {canWriteNote && item.noteText && <PostItTextOverlay text={item.noteText} />}
           </group>
         </group>
       </group>
@@ -304,6 +487,69 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
             <span className="pr-1.5 text-xs font-semibold text-stone-800">
               {displayName}
             </span>
+
+            {/* Write Note Button + Popover (for Yellow Post-it) */}
+            {canWriteNote && (
+              <div className="relative">
+                <button
+                  type="button"
+                  title={t.writeNote}
+                  onClick={() => {
+                    if (!noteEditorOpen) onBeginEdit();
+                    setPostureMenuOpen(false);
+                    setNoteEditorOpen((v) => !v);
+                  }}
+                  className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors active:scale-95 ${
+                    noteEditorOpen || item.noteText
+                      ? 'bg-amber-500 text-white shadow-sm hover:bg-amber-600'
+                      : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
+                  }`}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>{t.writeNote}</span>
+                </button>
+
+                {noteEditorOpen && (
+                  <div
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onKeyUp={(e) => e.stopPropagation()}
+                    className="absolute bottom-full left-1/2 mb-2 w-60 -translate-x-1/2 whitespace-normal rounded-2xl border border-amber-200 bg-amber-50/98 p-2.5 shadow-xl ring-1 ring-black/10"
+                  >
+                    <textarea
+                      ref={noteInputRef}
+                      rows={3}
+                      maxLength={300}
+                      value={item.noteText ?? ''}
+                      placeholder={t.writeNotePlaceholder}
+                      onChange={(e) => onUpdateObject(item.id, { noteText: e.target.value })}
+                      onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+                          setNoteEditorOpen(false);
+                        }
+                      }}
+                      className="w-full resize-none rounded-xl border border-amber-300/80 bg-white/95 p-2 text-xs leading-relaxed text-stone-800 placeholder:text-stone-400 focus:border-amber-500 focus:outline-none"
+                    />
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateObject(item.id, { noteText: '' })}
+                        className="rounded-lg px-2 py-1 text-[11px] font-medium text-stone-500 hover:bg-amber-100 hover:text-stone-800"
+                      >
+                        {t.clearNote}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setNoteEditorOpen(false)}
+                        className="rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-amber-700"
+                      >
+                        {t.doneNote}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Rotate Left -45° */}
             <button

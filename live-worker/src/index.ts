@@ -174,14 +174,21 @@ export class SandtrayRoom extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
 
+    const clientId = crypto.randomUUID();
     const attachment: SocketAttachment = {
       role: roleParam,
-      clientId: crypto.randomUUID(),
+      clientId,
       joinedAt: Date.now(),
     };
 
     this.ctx.acceptWebSocket(server, [roleParam]);
     server.serializeAttachment(attachment);
+
+    try {
+      server.send(JSON.stringify({ type: 'welcome', peerId: clientId, role: roleParam }));
+    } catch {
+      // ignore
+    }
 
     // Refresh room TTL cleanup alarm
     await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
@@ -236,6 +243,50 @@ export class SandtrayRoom extends DurableObject<Env> {
         ws.send(JSON.stringify({ type: 'pong' }));
       } catch {
         // ignore
+      }
+      return;
+    }
+
+    // Two-way WebRTC voice signaling (allowed for both host and viewers)
+    if (parsed.type === 'voice_join' || parsed.type === 'voice_leave') {
+      const msg = JSON.stringify({
+        type: parsed.type,
+        from: att.clientId,
+        role: att.role,
+      });
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock === ws) continue;
+        try {
+          sock.send(msg);
+        } catch {
+          // ignore
+        }
+      }
+      return;
+    }
+
+    if (
+      parsed.type === 'rtc_offer' ||
+      parsed.type === 'rtc_answer' ||
+      parsed.type === 'rtc_ice'
+    ) {
+      const sig = parsed as { type: string; to?: unknown; payload?: unknown };
+      if (typeof sig.to !== 'string' || !sig.to) return;
+      const forward = JSON.stringify({
+        type: sig.type,
+        from: att.clientId,
+        payload: sig.payload,
+      });
+      for (const sock of this.ctx.getWebSockets()) {
+        const targetAtt = sock.deserializeAttachment() as SocketAttachment | null;
+        if (targetAtt?.clientId === sig.to) {
+          try {
+            sock.send(forward);
+          } catch {
+            // ignore
+          }
+          break;
+        }
       }
       return;
     }
@@ -306,19 +357,43 @@ export class SandtrayRoom extends DurableObject<Env> {
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
+    const att = ws.deserializeAttachment() as SocketAttachment | null;
     try {
       ws.close(code, reason);
     } catch {
       // already closed
     }
+    if (att?.clientId) {
+      const leaveMsg = JSON.stringify({ type: 'voice_leave', from: att.clientId });
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock === ws) continue;
+        try {
+          sock.send(leaveMsg);
+        } catch {
+          // ignore
+        }
+      }
+    }
     this.broadcastStatus();
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
+    const att = ws.deserializeAttachment() as SocketAttachment | null;
     try {
       ws.close(1011, 'WebSocket error');
     } catch {
       // ignore
+    }
+    if (att?.clientId) {
+      const leaveMsg = JSON.stringify({ type: 'voice_leave', from: att.clientId });
+      for (const sock of this.ctx.getWebSockets()) {
+        if (sock === ws) continue;
+        try {
+          sock.send(leaveMsg);
+        } catch {
+          // ignore
+        }
+      }
     }
     this.broadcastStatus();
   }

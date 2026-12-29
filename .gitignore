@@ -10,6 +10,9 @@ dist-ssr/
 .env.local
 .env.*.local
 
+# Local staging inbox for new .glb models (never published to web or git)
+public/assets/models/Uncategorized/
+
 # Editor & OS files
 .vscode/*
 !.vscode/extensions.json

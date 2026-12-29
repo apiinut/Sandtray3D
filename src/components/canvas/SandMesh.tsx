@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import {
   SAND_MAX_HEIGHT,
   SAND_SEGMENTS,
@@ -11,6 +12,7 @@ import { SAND_THEMES } from '../../data/catalog';
 import type { BrushSettings, InteractionMode, SandThemeId, TrayShapeId } from '../../types/sandtray';
 import {
   applyBrush,
+  applyRake,
   applyWallHeightCap,
   type DirtyRegion,
   GRID_SIZE,
@@ -24,6 +26,77 @@ import { NO_WATER } from '../../utils/water';
 const CLICK_DRAG_THRESHOLD_PX = 5;
 const GRID_STEP_X = TRAY_WIDTH / SAND_SEGMENTS;
 const GRID_STEP_Z = TRAY_DEPTH / SAND_SEGMENTS;
+const ZEN_RAKE_MODEL_URL = '/assets/tools/zen_rake.glb';
+const NOOP_RAYCAST = () => {};
+
+/**
+ * Loads the realistic handcrafted wooden Zen sand rake GLB generated via Tripo Studio,
+ * rotates it so the crossbar & 5 teeth span the X axis (perpendicular to drag direction)
+ * with the handle trailing behind along -Z, places the teeth tips at (0, 0, 0),
+ * and scales the crossbar width to match the active rake brush size.
+ */
+function ZenRakeToolModel({ width }: { width: number }) {
+  const { scene } = useGLTF(ZEN_RAKE_MODEL_URL);
+
+  const { alignedGroup, baseWidth } = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.updateMatrixWorld(true);
+
+    clone.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.raycast = NOOP_RAYCAST;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    // In zen_rake.glb: handle runs along X (from +X head toward -X handle end),
+    // and the 5-tooth crossbar spans Z. Find the exact X position of the teeth tips.
+    const tipYThreshold = box.min.y + size.y * 0.14;
+    let tipXSum = 0;
+    let tipCount = 0;
+    const v = new THREE.Vector3();
+    clone.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const posAttr = mesh.geometry.attributes.position;
+      if (!posAttr) return;
+      for (let i = 0; i < posAttr.count; i++) {
+        v.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+        if (v.y <= tipYThreshold) {
+          tipXSum += v.x;
+          tipCount++;
+        }
+      }
+    });
+
+    const teethX = tipCount > 0 ? tipXSum / tipCount : box.max.x;
+    const wrapper = new THREE.Group();
+
+    // Rotate +90 deg around Y: (x, y, z) -> (+z, y, -x)
+    // Crossbar (originally along Z) now spans X; handle (originally toward -X) now leads forward (+Z)
+    // so dragging pulls the rake naturally by its handle rather than plowing.
+    clone.rotation.y = Math.PI / 2;
+    clone.position.set(-center.z, -box.min.y, teethX);
+
+    wrapper.add(clone);
+    return {
+      alignedGroup: wrapper,
+      baseWidth: Math.max(0.01, size.z),
+    };
+  }, [scene]);
+
+  const scaleX = width / baseWidth;
+  return <primitive object={alignedGroup} scale={[scaleX, scaleX * 0.72, scaleX * 0.82]} />;
+}
+
+useGLTF.preload(ZEN_RAKE_MODEL_URL);
 
 interface SandMeshProps {
   heightmapRef: React.MutableRefObject<Float32Array>;
@@ -70,6 +143,11 @@ export function SandMesh({
 }: SandMeshProps) {
   const isSculptingRef = useRef(false);
   const hoverRingRef = useRef<THREE.Mesh | null>(null);
+  const rakeGroupRef = useRef<THREE.Group | null>(null);
+  const lastRakePosRef = useRef<{ x: number; z: number } | null>(null);
+  const rakeDirRef = useRef<{ x: number; z: number }>({ x: 1, z: 0 });
+  const rakeVisualPosRef = useRef<{ x: number; y: number; z: number } | null>(null);
+  const rakeVisualYawRef = useRef<number>(Math.PI / 2);
   const selectDownPosRef = useRef<{ x: number; y: number } | null>(null);
   const pendingSculptPointRef = useRef<{ x: number; z: number } | null>(null);
   const sculptRafRef = useRef<number | null>(null);
@@ -304,6 +382,10 @@ export function SandMesh({
     if ((mode !== 'sculpt' || readOnly) && hoverRingRef.current) {
       hoverRingRef.current.visible = false;
     }
+    if ((mode !== 'sculpt' || readOnly || brush.tool !== 'rake') && rakeGroupRef.current) {
+      rakeGroupRef.current.visible = false;
+      rakeVisualPosRef.current = null;
+    }
     if (!readOnly && mode !== 'sculpt') {
       onSculptCursorChangeRef.current?.({
         visible: false,
@@ -313,15 +395,54 @@ export function SandMesh({
         tool: brushRef.current.tool,
       });
     }
-  }, [mode, readOnly]);
+  }, [mode, readOnly, brush.tool]);
 
   const updateHoverRing = useCallback(
     (worldX: number, worldZ: number) => {
       const ring = hoverRingRef.current;
-      if (!ring) return;
+      const rakeGroup = rakeGroupRef.current;
       const y = sampleVisualSandHeight(heightmapRef.current, worldX, worldZ, trayShapeRef.current);
-      ring.position.set(worldX, y + 0.03, worldZ);
-      ring.visible = true;
+      if (ring) {
+        ring.position.set(worldX, y + 0.03, worldZ);
+        ring.visible = brushRef.current.tool !== 'rake';
+      }
+      if (rakeGroup) {
+        if (brushRef.current.tool === 'rake') {
+          const targetY = y + (isSculptingRef.current ? -0.02 : 0.12);
+          const targetYaw = Math.atan2(rakeDirRef.current.x, rakeDirRef.current.z);
+
+          if (!rakeVisualPosRef.current) {
+            rakeVisualPosRef.current = { x: worldX, y: targetY, z: worldZ };
+            rakeVisualYawRef.current = targetYaw;
+          } else {
+            const vp = rakeVisualPosRef.current;
+            // Smooth X/Z gently to absorb height-ridge raycast parallax, and smooth Y heavily
+            // so the rake glides evenly without bouncing over newly carved grooves.
+            const xzLerp = isSculptingRef.current ? 0.42 : 0.65;
+            const yLerp = isSculptingRef.current ? 0.1 : 0.22;
+            vp.x += (worldX - vp.x) * xzLerp;
+            vp.z += (worldZ - vp.z) * xzLerp;
+            vp.y += (targetY - vp.y) * yLerp;
+
+            const yawDiff = Math.atan2(
+              Math.sin(targetYaw - rakeVisualYawRef.current),
+              Math.cos(targetYaw - rakeVisualYawRef.current)
+            );
+            rakeVisualYawRef.current += yawDiff * 0.15;
+          }
+
+          rakeGroup.position.set(
+            rakeVisualPosRef.current.x,
+            rakeVisualPosRef.current.y,
+            rakeVisualPosRef.current.z
+          );
+          rakeGroup.rotation.set(0, rakeVisualYawRef.current, 0);
+          rakeGroup.visible = true;
+        } else {
+          rakeGroup.visible = false;
+          rakeVisualPosRef.current = null;
+        }
+      }
     },
     [heightmapRef]
   );
@@ -329,15 +450,65 @@ export function SandMesh({
   const sculptAtWorldPoint = useCallback(
     (worldX: number, worldZ: number) => {
       const currentBrush = brushRef.current;
-      const dirty = applyBrush(
-        heightmapRef.current,
-        worldX,
-        worldZ,
-        currentBrush.tool,
-        currentBrush.size,
-        currentBrush.strength,
-        trayShapeRef.current
-      );
+      let dirty: DirtyRegion | null = null;
+
+      if (currentBrush.tool === 'rake') {
+        const prev = lastRakePosRef.current;
+        if (!prev) {
+          lastRakePosRef.current = { x: worldX, z: worldZ };
+          updateHoverRing(worldX, worldZ);
+          return;
+        }
+        const dx = worldX - prev.x;
+        const dz = worldZ - prev.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.08) {
+          updateHoverRing(worldX, worldZ);
+          return;
+        }
+        const nx = dx / dist;
+        const nz = dz / dist;
+        // Gently steer curve direction so Zen waves flow smoothly without micro-jitter
+        const smooth = Math.min(0.28, dist * 0.9);
+        let dirX = rakeDirRef.current.x * (1 - smooth) + nx * smooth;
+        let dirZ = rakeDirRef.current.z * (1 - smooth) + nz * smooth;
+        const dirLen = Math.hypot(dirX, dirZ);
+        if (dirLen > 1e-4) {
+          dirX /= dirLen;
+          dirZ /= dirLen;
+        } else {
+          dirX = nx;
+          dirZ = nz;
+        }
+        rakeDirRef.current = { x: dirX, z: dirZ };
+
+        // Use the exact segment tangent (nx, nz) for carving so curved strokes never
+        // stamp misaligned grooves, while keeping rakeDirRef smoothed for the 3D rake visual.
+        dirty = applyRake(
+          heightmapRef.current,
+          prev.x,
+          prev.z,
+          worldX,
+          worldZ,
+          nx,
+          nz,
+          currentBrush.rakeGrooves ?? 3,
+          currentBrush.strength,
+          trayShapeRef.current
+        );
+        lastRakePosRef.current = { x: worldX, z: worldZ };
+      } else {
+        dirty = applyBrush(
+          heightmapRef.current,
+          worldX,
+          worldZ,
+          currentBrush.tool,
+          currentBrush.size,
+          currentBrush.strength,
+          trayShapeRef.current
+        );
+      }
+
       if (dirty) {
         syncGeometryRegion(dirty.minX, dirty.maxX, dirty.minZ, dirty.maxZ, false);
         selfTerrainSyncPendingRef.current = true;
@@ -383,6 +554,7 @@ export function SandMesh({
   useEffect(() => {
     const endSculpt = () => {
       selectDownPosRef.current = null;
+      lastRakePosRef.current = null;
       if (isSculptingRef.current) {
         const pending = pendingSculptPointRef.current;
         cancelPendingSculpt();
@@ -422,6 +594,7 @@ export function SandMesh({
         return;
       }
       onSculptStart();
+      lastRakePosRef.current = null;
       isSculptingRef.current = true;
       onSculptStateChange(true);
       sculptAtWorldPoint(e.point.x, e.point.z);
@@ -462,6 +635,7 @@ export function SandMesh({
         sculptAtWorldPoint(pending.x, pending.z);
       }
       isSculptingRef.current = false;
+      lastRakePosRef.current = null;
       onSculptStateChange(false);
       return;
     }
@@ -482,6 +656,10 @@ export function SandMesh({
     if (hoverRingRef.current) {
       hoverRingRef.current.visible = false;
     }
+    if (rakeGroupRef.current) {
+      rakeGroupRef.current.visible = false;
+      rakeVisualPosRef.current = null;
+    }
     if (!readOnly && mode === 'sculpt') {
       onSculptCursorChangeRef.current?.({
         visible: false,
@@ -500,8 +678,13 @@ export function SandMesh({
         ? '#0284c7'
         : brush.tool === 'water'
           ? '#0ea5e9'
-          : '#059669';
+          : brush.tool === 'rake'
+            ? '#b45309'
+            : '#059669';
   const hoverRingRadius = brush.tool === 'water' ? 0.42 : brush.size;
+  const rakeNumTines = brush.rakeGrooves ?? 3;
+  const rakeTineSpacing = 0.36;
+  const rakeVisualWidth = rakeNumTines * rakeTineSpacing;
 
   const normalScaleVec = useMemo(() => {
     const s = sandTheme === 'snow' ? 0.18 : sandTheme === 'earth' ? 0.42 : 0.28;
@@ -546,6 +729,13 @@ export function SandMesh({
           depthWrite={false}
         />
       </mesh>
+
+      {/* 3D Wooden Zen Sand Rake Tool (Tripo Studio GLB) */}
+      <group ref={rakeGroupRef} visible={false}>
+        <Suspense fallback={null}>
+          <ZenRakeToolModel width={rakeVisualWidth} />
+        </Suspense>
+      </group>
 
       {/* Remote Host Sculpt Cursor Ring (shown only to View-Only live observers) */}
       {readOnly && remoteCursor?.visible && (

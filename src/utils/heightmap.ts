@@ -261,3 +261,132 @@ export function applyBrush(
 
   return modified ? { minX, maxX, minZ, maxZ } : null;
 }
+
+/**
+ * Apply a Zen sand-rake stroke from (fromX, fromZ) to (toX, toZ) along direction (dirX, dirZ).
+ * Carves smooth parallel grooves and raised ridges perpendicular to the drag direction,
+ * matching a real wooden Zen garden rake.
+ */
+export function applyRake(
+  heightmap: Float32Array,
+  fromX: number,
+  fromZ: number,
+  toX: number,
+  toZ: number,
+  dirX: number,
+  dirZ: number,
+  grooves: number,
+  strength: number,
+  trayShape: TrayShapeId = 'rectangle'
+): DirtyRegion | null {
+  const halfW = TRAY_WIDTH / 2;
+  const halfD = TRAY_DEPTH / 2;
+
+  const numTines = Math.max(3, Math.min(5, Math.round(grooves)));
+  const tineSpacing = 0.36;
+  const halfWidth = (numTines * tineSpacing) * 0.5;
+  const halfThick = 0.11;
+  const amplitude = 0.044 + 0.062 * strength;
+  const perpX = -dirZ;
+  const perpZ = dirX;
+
+  const segDist = Math.hypot(toX - fromX, toZ - fromZ);
+  if (segDist < 1e-4) return null;
+
+  const pad = halfWidth + halfThick + 0.1;
+  const segMinX = Math.min(fromX, toX) - pad;
+  const segMaxX = Math.max(fromX, toX) + pad;
+  const segMinZ = Math.min(fromZ, toZ) - pad;
+  const segMaxZ = Math.max(fromZ, toZ) + pad;
+
+  const minX = Math.max(0, Math.floor(((segMinX + halfW) / TRAY_WIDTH) * SAND_SEGMENTS));
+  const maxX = Math.min(SAND_SEGMENTS, Math.ceil(((segMaxX + halfW) / TRAY_WIDTH) * SAND_SEGMENTS));
+  const minZ = Math.max(0, Math.floor(((segMinZ + halfD) / TRAY_DEPTH) * SAND_SEGMENTS));
+  const maxZ = Math.min(SAND_SEGMENTS, Math.ceil(((segMaxZ + halfD) / TRAY_DEPTH) * SAND_SEGMENTS));
+  if (minX > maxX || minZ > maxZ) return null;
+
+  // Sample local baseline sand height under the swept rake segment so raking preserves elevation
+  let baseSum = 0;
+  let baseCount = 0;
+  for (let iz = minZ; iz <= maxZ; iz++) {
+    const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
+    const dz = vz - fromZ;
+    for (let ix = minX; ix <= maxX; ix++) {
+      const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
+      const dx = vx - fromX;
+      const proj = dx * dirX + dz * dirZ;
+      const dEnd = proj < 0 ? -proj : proj > segDist ? proj - segDist : 0;
+      if (dEnd > halfThick) continue;
+      const across = dx * perpX + dz * perpZ;
+      if (Math.abs(across) > halfWidth) continue;
+      if (signedDistanceToTray(vx, vz, trayShape) > 0.15) continue;
+      baseSum += heightmap[iz * GRID_SIZE + ix];
+      baseCount++;
+    }
+  }
+  if (baseCount === 0) return null;
+  const baseH = baseSum / baseCount;
+
+  let dirtyMinX = SAND_SEGMENTS;
+  let dirtyMaxX = 0;
+  let dirtyMinZ = SAND_SEGMENTS;
+  let dirtyMaxZ = 0;
+  let modified = false;
+
+  for (let iz = minZ; iz <= maxZ; iz++) {
+    const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
+    const dz = vz - fromZ;
+    const rowOffset = iz * GRID_SIZE;
+
+    for (let ix = minX; ix <= maxX; ix++) {
+      const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
+      const dx = vx - fromX;
+
+      const proj = dx * dirX + dz * dirZ;
+      const dEnd = proj < 0 ? -proj : proj > segDist ? proj - segDist : 0;
+      if (dEnd >= halfThick) continue;
+
+      const across = dx * perpX + dz * perpZ;
+      const absAcross = Math.abs(across);
+      if (absAcross >= halfWidth) continue;
+
+      const sd = signedDistanceToTray(vx, vz, trayShape);
+      if (sd > 0.22) continue;
+
+      // Smooth cap falloff only past the start/end of the swept segment
+      const alongFalloff = dEnd <= 0 ? 1 : 0.5 * (1 + Math.cos((Math.PI * dEnd) / halfThick));
+      // Gentle edge fade on the outermost rim so outer ridges blend cleanly into surrounding sand
+      const edgeRatio = (halfWidth - absAcross) / (tineSpacing * 0.35);
+      const edgeFade = Math.min(1, Math.max(0, edgeRatio));
+
+      // Parallel sinusoidal tine grooves (-1) and sand ridges (+1)
+      const u = (across + halfWidth) / tineSpacing;
+      const wave = Math.cos(u * Math.PI * 2);
+
+      const wallEdgeFactor = Math.max(0.2, Math.min(1, Math.max(0, -sd) / 0.35));
+      const targetH = baseH + wave * amplitude * edgeFade * wallEdgeFactor;
+
+      const idx = rowOffset + ix;
+      const current = heightmap[idx];
+      const blend = Math.min(0.92, alongFalloff * (0.55 + 0.4 * strength));
+      let next = current + (targetH - current) * blend;
+
+      const wallTaper = Math.min(1, Math.max(0, -sd / 0.85));
+      const localMaxH = 0.72 + (SAND_MAX_HEIGHT - 0.72) * wallTaper;
+      next = Math.max(SAND_MIN_HEIGHT, Math.min(localMaxH, next));
+
+      if (Math.abs(next - current) > 1e-6) {
+        heightmap[idx] = next;
+        modified = true;
+        if (ix < dirtyMinX) dirtyMinX = ix;
+        if (ix > dirtyMaxX) dirtyMaxX = ix;
+        if (iz < dirtyMinZ) dirtyMinZ = iz;
+        if (iz > dirtyMaxZ) dirtyMaxZ = iz;
+      }
+    }
+  }
+
+  return modified
+    ? { minX: dirtyMinX, maxX: dirtyMaxX, minZ: dirtyMinZ, maxZ: dirtyMaxZ }
+    : null;
+}

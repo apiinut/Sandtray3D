@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import {
+  AlignJustify,
   ArrowDownToLine,
   ArrowUpFromLine,
   Droplets,
@@ -43,6 +44,7 @@ const SCULPT_TOOL_ICONS: { id: SculptTool; icon: typeof ArrowUpFromLine }[] = [
   { id: 'raise', icon: ArrowUpFromLine },
   { id: 'dig', icon: ArrowDownToLine },
   { id: 'smooth', icon: Waves },
+  { id: 'rake', icon: AlignJustify },
   { id: 'water', icon: Droplets },
 ];
 
@@ -132,6 +134,8 @@ export const TopBar = memo(function TopBar({
         return t.dig;
       case 'smooth':
         return t.smooth;
+      case 'rake':
+        return t.rake;
       case 'water':
         return t.water;
     }
@@ -334,21 +338,46 @@ export const TopBar = memo(function TopBar({
         {/* Collapsible Brush Sliders Popover (right-aligned) */}
         {mode === 'sculpt' && showCompactBrushSliders && (
           <div className="pointer-events-auto ml-auto flex items-center gap-4 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-            <label className="flex items-center gap-2 text-[11px] text-stone-600">
-              <span className="font-medium">{t.size}</span>
-              <input
-                type="range"
-                min={0.45}
-                max={2.8}
-                step={0.05}
-                value={brush.size}
-                onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-                className="w-20 cursor-pointer"
-              />
-              <span className="w-6 text-right font-mono text-stone-500">
-                {brush.size.toFixed(1)}
-              </span>
-            </label>
+            {brush.tool === 'rake' ? (
+              <div className="flex items-center gap-1.5 text-[11px] text-stone-600">
+                <span className="font-medium">{t.rakeGrooves}</span>
+                <div className="flex items-center rounded-lg bg-stone-100 p-0.5">
+                  {([3, 4, 5] as const).map((n) => {
+                    const active = (brush.rakeGrooves ?? 3) === n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => onBrushChange({ rakeGrooves: n })}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-all ${
+                          active
+                            ? 'bg-amber-600 text-white shadow-sm'
+                            : 'text-stone-600 hover:bg-white'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <label className="flex items-center gap-2 text-[11px] text-stone-600">
+                <span className="font-medium">{t.size}</span>
+                <input
+                  type="range"
+                  min={0.45}
+                  max={2.8}
+                  step={0.05}
+                  value={brush.size}
+                  onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
+                  className="w-20 cursor-pointer"
+                />
+                <span className="w-6 text-right font-mono text-stone-500">
+                  {brush.size.toFixed(1)}
+                </span>
+              </label>
+            )}
             <label className="flex items-center gap-2 text-[11px] text-stone-600">
               <span className="font-medium">{t.strength}</span>
               <input
@@ -566,21 +595,46 @@ export const TopBar = memo(function TopBar({
 
             {showCompactBrushSliders && (
               <div className="pointer-events-auto grid w-full grid-cols-2 gap-3 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-2 shadow-md backdrop-blur-md">
-                <label className="flex flex-col gap-1 text-[11px] text-stone-600">
-                  <span className="flex justify-between font-medium">
-                    <span>{t.brushSize}</span>
-                    <span className="font-mono text-stone-500">{brush.size.toFixed(1)}</span>
-                  </span>
-                  <input
-                    type="range"
-                    min={0.45}
-                    max={2.8}
-                    step={0.05}
-                    value={brush.size}
-                    onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-                    className="w-full cursor-pointer"
-                  />
-                </label>
+                {brush.tool === 'rake' ? (
+                  <div className="flex flex-col gap-1 text-[11px] text-stone-600">
+                    <span className="font-medium">{t.rakeGrooves}</span>
+                    <div className="grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-0.5">
+                      {([3, 4, 5] as const).map((n) => {
+                        const active = (brush.rakeGrooves ?? 3) === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => onBrushChange({ rakeGrooves: n })}
+                            className={`rounded-md py-1 text-xs font-semibold transition-all ${
+                              active
+                                ? 'bg-amber-600 text-white shadow-sm'
+                                : 'text-stone-600 hover:bg-white'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <label className="flex flex-col gap-1 text-[11px] text-stone-600">
+                    <span className="flex justify-between font-medium">
+                      <span>{t.brushSize}</span>
+                      <span className="font-mono text-stone-500">{brush.size.toFixed(1)}</span>
+                    </span>
+                    <input
+                      type="range"
+                      min={0.45}
+                      max={2.8}
+                      step={0.05}
+                      value={brush.size}
+                      onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
+                      className="w-full cursor-pointer"
+                    />
+                  </label>
+                )}
                 <label className="flex flex-col gap-1 text-[11px] text-stone-600">
                   <span className="flex justify-between font-medium">
                     <span>{t.strength}</span>
@@ -747,28 +801,53 @@ export const TopBar = memo(function TopBar({
             })}
           </div>
 
-          {/* Brush Size slider (hidden when Water bucket tool is active) */}
+          {/* Brush Size slider (or 3/4/5 groove selector for Rake, hidden for Water) */}
           {brush.tool === 'water' ? (
             <span className="hidden lg:inline px-1 text-xs text-sky-700">
               {t.waterHint}
             </span>
           ) : (
             <>
-              <label className="flex items-center gap-2 text-xs text-stone-600">
-                <span className="font-medium">{t.size}</span>
-                <input
-                  type="range"
-                  min={0.45}
-                  max={2.8}
-                  step={0.05}
-                  value={brush.size}
-                  onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-                  className="w-16 cursor-pointer"
-                />
-                <span className="w-6 text-right font-mono text-[11px] text-stone-500">
-                  {brush.size.toFixed(1)}
-                </span>
-              </label>
+              {brush.tool === 'rake' ? (
+                <div className="flex items-center gap-1.5 text-xs text-stone-600">
+                  <span className="font-medium">{t.rakeGrooves}</span>
+                  <div className="flex items-center rounded-xl bg-stone-100 p-0.5">
+                    {([3, 4, 5] as const).map((n) => {
+                      const active = (brush.rakeGrooves ?? 3) === n;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => onBrushChange({ rakeGrooves: n })}
+                          className={`rounded-lg px-2 py-0.5 text-xs font-semibold transition-all ${
+                            active
+                              ? 'bg-amber-600 text-white shadow-sm'
+                              : 'text-stone-600 hover:bg-white'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <label className="flex items-center gap-2 text-xs text-stone-600">
+                  <span className="font-medium">{t.size}</span>
+                  <input
+                    type="range"
+                    min={0.45}
+                    max={2.8}
+                    step={0.05}
+                    value={brush.size}
+                    onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
+                    className="w-16 cursor-pointer"
+                  />
+                  <span className="w-6 text-right font-mono text-[11px] text-stone-500">
+                    {brush.size.toFixed(1)}
+                  </span>
+                </label>
+              )}
 
               {/* Brush Strength slider */}
               <label className="flex items-center gap-1.5 text-xs text-stone-600">

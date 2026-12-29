@@ -11,7 +11,7 @@ export const STANDARD_TRAY_DEPTH = (14 * 49.5) / 72; // 9.625
 export const STANDARD_TRAY_WALL_HEIGHT = (14 * 7.5) / 72; // ~1.458
 export const PANTONE_298C_HEX = '#41B6E6';
 
-export const SAND_SEGMENTS = 128;
+export const SAND_SEGMENTS = 192;
 export const SAND_MIN_HEIGHT = -0.58;
 export const SAND_MAX_HEIGHT = 5.2;
 export const WATER_LEVEL = -0.15;
@@ -22,4 +22,5 @@ export const DEFAULT_BRUSH = {
   tool: 'raise' as const,
   size: 1.35,
   strength: 0.55,
+  rakeGrooves: 3 as const,
 };

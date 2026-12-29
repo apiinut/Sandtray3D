@@ -85,6 +85,14 @@ export interface LiveRoomStatusMessage {
   viewerCount: number;
 }
 
+export type LiveVoiceSignalMessage =
+  | { type: 'welcome'; peerId: string; role: 'host' | 'viewer' }
+  | { type: 'voice_join'; from: string; role: 'host' | 'viewer' }
+  | { type: 'voice_leave'; from: string }
+  | { type: 'rtc_offer'; from: string; payload: RTCSessionDescriptionInit }
+  | { type: 'rtc_answer'; from: string; payload: RTCSessionDescriptionInit }
+  | { type: 'rtc_ice'; from: string; payload: RTCIceCandidateInit };
+
 export type LiveIncomingMessage =
   | LiveFullStateMessage
   | LiveTerrainPatchMessage
@@ -94,6 +102,7 @@ export type LiveIncomingMessage =
   | LiveCameraMessage
   | LiveCursorMessage
   | LiveRoomStatusMessage
+  | LiveVoiceSignalMessage
   | { type: 'request_full_state' }
   | { type: 'room_closed' }
   | { type: 'pong' };

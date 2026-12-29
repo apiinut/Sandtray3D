@@ -46,6 +46,7 @@ function toSlug(name: string): string {
 
 // ==================== LOCAL DEV RFC-6455 WEBSOCKET LIVE ROOM HUB ====================
 interface LocalWsClient {
+  clientId: string;
   socket: Duplex;
   role: 'host' | 'viewer';
   send: (text: string) => void;
@@ -151,8 +152,10 @@ function attachLocalLiveWsHub(
     );
 
     const activeRoom = room;
+    const clientId = crypto.randomUUID();
     let closed = false;
     const client: LocalWsClient = {
+      clientId,
       socket,
       role,
       send(text: string) {
@@ -177,6 +180,7 @@ function attachLocalLiveWsHub(
     };
 
     activeRoom.clients.add(client);
+    client.send(JSON.stringify({ type: 'welcome', peerId: clientId, role }));
 
     if (role === 'viewer') {
       if (activeRoom.snapshot) {
@@ -203,6 +207,33 @@ function attachLocalLiveWsHub(
 
       if (parsed.type === 'ping') {
         client.send(JSON.stringify({ type: 'pong' }));
+        return;
+      }
+      if (parsed.type === 'voice_join' || parsed.type === 'voice_leave') {
+        const msg = JSON.stringify({ type: parsed.type, from: clientId, role });
+        for (const c of activeRoom.clients) {
+          if (c !== client) c.send(msg);
+        }
+        return;
+      }
+      if (
+        parsed.type === 'rtc_offer' ||
+        parsed.type === 'rtc_answer' ||
+        parsed.type === 'rtc_ice'
+      ) {
+        const sig = parsed as { type: string; to?: unknown; payload?: unknown };
+        if (typeof sig.to !== 'string' || !sig.to) return;
+        const forward = JSON.stringify({
+          type: sig.type,
+          from: clientId,
+          payload: sig.payload,
+        });
+        for (const c of activeRoom.clients) {
+          if (c.clientId === sig.to) {
+            c.send(forward);
+            break;
+          }
+        }
         return;
       }
       if (role === 'viewer') {
@@ -307,6 +338,8 @@ function attachLocalLiveWsHub(
       if (!closed) {
         closed = true;
         activeRoom.clients.delete(client);
+        const leaveMsg = JSON.stringify({ type: 'voice_leave', from: clientId });
+        for (const c of activeRoom.clients) c.send(leaveMsg);
         broadcastRoomStatus(activeRoom);
       }
     };

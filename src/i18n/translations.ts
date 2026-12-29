@@ -12,11 +12,13 @@ export interface Translations {
   raise: string;
   dig: string;
   smooth: string;
+  rake: string;
   water: string;
   waterHint: string;
   waterTooltip: string;
   size: string;
   brushSize: string;
+  rakeGrooves: string;
   strength: string;
   brushSettings: string;
   reset: string;
@@ -86,6 +88,10 @@ export interface Translations {
   fineTune: string;
   floatObject: string;
   dropObject: string;
+  writeNote: string;
+  writeNotePlaceholder: string;
+  doneNote: string;
+  clearNote: string;
   posture: string;
   customPosture: string;
   postures: Record<string, string>;
@@ -121,6 +127,8 @@ export interface Translations {
   recordVideo: string;
   stopRecording: string;
   recording: string;
+  recordMicOn: string;
+  recordMicOff: string;
   expandScene: string;
   collapseScene: string;
   closeSceneSettings: string;
@@ -253,6 +261,12 @@ export interface Translations {
   toastLiveNotConfigured: string;
   toastLinkCopied: string;
   toastCodeCopied: string;
+  joinVoice: string;
+  leaveVoice: string;
+  voiceMicOn: string;
+  voiceMicMuted: string;
+  toastVoiceMicDenied: string;
+  toastVoiceUnsupported: string;
 }
 
 export const TRANSLATIONS: Record<Language, Translations> = {
@@ -266,11 +280,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     raise: 'Raise',
     dig: 'Dig',
     smooth: 'Smooth',
+    rake: 'Rake',
     water: 'Water',
     waterHint: 'Click a dug hole to fill or drain water',
     waterTooltip: 'Click inside a dug hole to fill or drain water',
     size: 'Size',
     brushSize: 'Brush Size',
+    rakeGrooves: 'Grooves',
     strength: 'Strength',
     brushSettings: 'Brush Size & Strength',
     reset: 'Reset',
@@ -322,19 +338,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     categories: {
       People: 'People',
       Animals: 'Animals',
-      Vegetation: 'Vegetation',
+      'Plants & Trees': 'Plants & Trees',
       Buildings: 'Buildings',
       Vehicles: 'Vehicles',
-      'Fences & Signs': 'Fences & Signs',
-      'Natural Items': 'Natural Items',
-      Fantasy: 'Fantasy',
+      'Food & Drinks': 'Food & Drinks',
+      'Household & Tools': 'Household & Tools',
+      'Weapons & Armor': 'Weapons & Armor',
+      'Nature & Terrain': 'Nature & Terrain',
+      'Fences & Outdoors': 'Fences & Outdoors',
+      'Fantasy & Space': 'Fantasy & Space',
       'Spiritual - Mystical': 'Spiritual - Mystical',
-      'Spiritual / Mystical': 'Spiritual / Mystical',
-      Landscaping: 'Landscaping',
-      'Household Items': 'Household Items',
-      mountains: 'Mountains',
-      space: 'Space',
-      underwater: 'Underwater',
+      'Spiritual / Mystical': 'Spiritual - Mystical',
     },
     subcategories: {
       Figures: 'Figures',
@@ -360,6 +374,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fineTune: 'Size, Height & 360° Rotate',
     floatObject: 'Float',
     dropObject: 'Drop to Ground',
+    writeNote: 'Write note',
+    writeNotePlaceholder: 'Type your note here...',
+    doneNote: 'Done',
+    clearNote: 'Clear',
     posture: 'Posture (T)',
     customPosture: 'Custom',
     postures: {
@@ -433,8 +451,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     load: 'Load',
     takeSnapshot: 'Take Snapshot',
     recordVideo: 'Record Video',
-    stopRecording: 'Stop Recording',
+    stopRecording: 'Stop',
     recording: 'REC',
+    recordMicOn: 'Mic ON (click to mute)',
+    recordMicOff: 'Mic OFF (click to enable)',
     expandScene: 'Expand scene panel',
     collapseScene: 'Collapse scene panel',
     closeSceneSettings: 'Close scene settings',
@@ -565,6 +585,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Live server is not configured yet (bind SANDTRAY_ROOMS Durable Object)',
     toastLinkCopied: 'Share link copied to clipboard',
     toastCodeCopied: 'Room code copied',
+    joinVoice: 'Talk',
+    leaveVoice: 'Leave Voice',
+    voiceMicOn: 'Mic ON',
+    voiceMicMuted: 'Muted',
+    toastVoiceMicDenied: 'Microphone permission denied — allow mic access to talk',
+    toastVoiceUnsupported: 'Voice chat is not supported in this browser (HTTPS required)',
   },
 
   th: {
@@ -577,11 +603,13 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     raise: 'พูนทราย',
     dig: 'ขุดทราย',
     smooth: 'เกลี่ยเรียบ',
+    rake: 'คราดทราย',
     water: 'เติมน้ำ',
     waterHint: 'คลิกในหลุมที่ขุดเพื่อเติมหรือระบายน้ำ',
     waterTooltip: 'คลิกในหลุมที่ขุดเพื่อเติมหรือระบายน้ำ',
     size: 'ขนาด',
     brushSize: 'ขนาดแปรง',
+    rakeGrooves: 'จำนวนร่อง',
     strength: 'ความแรง',
     brushSettings: 'ขนาดและความแรงแปรง',
     reset: 'รีเซ็ต',
@@ -633,19 +661,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     categories: {
       People: 'ผู้คน',
       Animals: 'สัตว์',
-      Vegetation: 'พืชพรรณ',
+      'Plants & Trees': 'ต้นไม้และพืช',
       Buildings: 'สิ่งปลูกสร้าง',
       Vehicles: 'ยานพาหนะ',
-      'Fences & Signs': 'รั้วและป้าย',
-      'Natural Items': 'วัตถุธรรมชาติ',
-      Fantasy: 'แฟนตาซี',
+      'Food & Drinks': 'อาหารและเครื่องดื่ม',
+      'Household & Tools': 'สิ่งของและอุปกรณ์',
+      'Weapons & Armor': 'อาวุธและชุดเกราะ',
+      'Nature & Terrain': 'ธรรมชาติและภูเขา',
+      'Fences & Outdoors': 'รั้ว ป้าย และภูมิทัศน์',
+      'Fantasy & Space': 'แฟนตาซีและอวกาศ',
       'Spiritual - Mystical': 'จิตวิญญาณ',
       'Spiritual / Mystical': 'จิตวิญญาณ',
-      Landscaping: 'ภูมิทัศน์',
-      'Household Items': 'ของใช้ในบ้าน',
-      mountains: 'ภูเขา',
-      space: 'อวกาศ',
-      underwater: 'ใต้น้ำ',
     },
     subcategories: {
       Figures: 'ตัวละคร/บุคคล',
@@ -671,6 +697,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     fineTune: 'ปรับขนาด ความสูง และหมุน 360°',
     floatObject: 'ลอย',
     dropObject: 'ตกลงพื้น',
+    writeNote: 'เขียนข้อความ',
+    writeNotePlaceholder: 'พิมพ์ข้อความบนกระดาษโน้ต...',
+    doneNote: 'เสร็จสิ้น',
+    clearNote: 'ล้าง',
     posture: 'ท่าทาง (T)',
     customPosture: 'ปรับเอง',
     postures: {
@@ -744,8 +774,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     load: 'เปิดไฟล์',
     takeSnapshot: 'ถ่ายภาพนิ่ง',
     recordVideo: 'บันทึกวิดีโอ',
-    stopRecording: 'หยุดบันทึกวิดีโอ',
+    stopRecording: 'หยุด',
     recording: 'บันทึก',
+    recordMicOn: 'ไมค์เปิด (คลิกเพื่อปิดไมค์)',
+    recordMicOff: 'ไมค์ปิด (คลิกเพื่อเปิดไมค์)',
     expandScene: 'ขยายแผงตั้งค่าฉาก',
     collapseScene: 'ย่อแผงตั้งค่าฉาก',
     closeSceneSettings: 'ปิดตั้งค่าฉาก',
@@ -876,5 +908,11 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'ยังไม่ได้เชื่อมต่อ Live Server (กรุณาผูก SANDTRAY_ROOMS Durable Object)',
     toastLinkCopied: 'คัดลอกลิงก์แชร์ห้องดูสดแล้ว',
     toastCodeCopied: 'คัดลอกรหัสห้องแล้ว',
+    joinVoice: 'เปิดไมค์คุย',
+    leaveVoice: 'ปิดการสนทนา',
+    voiceMicOn: 'ไมค์เปิด',
+    voiceMicMuted: 'ปิดไมค์อยู่',
+    toastVoiceMicDenied: 'ไม่ได้รับสิทธิ์ใช้ไมโครโฟน กรุณาอนุญาตไมค์เพื่อสนทนา',
+    toastVoiceUnsupported: 'เบราว์เซอร์ไม่รองรับการคุยด้วยเสียง (ต้องเปิดผ่าน HTTPS)',
   },
 };

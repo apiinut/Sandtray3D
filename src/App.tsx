@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, MicOff, Package, SlidersHorizontal, Square } from 'lucide-react';
+import { Package, SlidersHorizontal } from 'lucide-react';
 import {
   DEFAULT_BRUSH,
   SAND_MAX_HEIGHT,
@@ -74,8 +74,9 @@ import {
   type DestructiveActionType,
 } from './components/ui/ConfirmActionModal';
 import { useLiveSession, type LiveRole } from './hooks/useLiveSession';
+import { useLiveVoice } from './hooks/useLiveVoice';
 import { useViewportMode } from './hooks/useViewportMode';
-import { formatDuration, useVideoRecorder } from './hooks/useVideoRecorder';
+import { useVideoRecorder } from './hooks/useVideoRecorder';
 
 const MAX_HISTORY = 40;
 const AUTOSAVE_KEY = 'sandtray3d:autosave:v1';
@@ -142,13 +143,46 @@ interface AutoSavedSession {
 }
 
 function sanitizeHeightmap(raw: unknown): number[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
   const expectedLen = GRID_SIZE * GRID_SIZE;
-  if (!Array.isArray(raw) || raw.length !== expectedLen) return null;
+  if (raw.length === expectedLen) {
+    const out = new Array<number>(expectedLen);
+    for (let i = 0; i < expectedLen; i++) {
+      const v = raw[i];
+      if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+      out[i] = Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, v));
+    }
+    return out;
+  }
+
+  // Bilinearly resample older saved square heightmaps (e.g. 129x129 -> 193x193)
+  const oldSize = Math.round(Math.sqrt(raw.length));
+  if (oldSize < 2 || oldSize * oldSize !== raw.length) return null;
+  for (let i = 0; i < raw.length; i++) {
+    if (typeof raw[i] !== 'number' || !Number.isFinite(raw[i])) return null;
+  }
   const out = new Array<number>(expectedLen);
-  for (let i = 0; i < expectedLen; i++) {
-    const v = raw[i];
-    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-    out[i] = Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, v));
+  const oldMax = oldSize - 1;
+  const newMax = GRID_SIZE - 1;
+  for (let iz = 0; iz < GRID_SIZE; iz++) {
+    const gz = (iz / newMax) * oldMax;
+    const z0 = Math.floor(gz);
+    const z1 = Math.min(oldMax, z0 + 1);
+    const tz = gz - z0;
+    for (let ix = 0; ix < GRID_SIZE; ix++) {
+      const gx = (ix / newMax) * oldMax;
+      const x0 = Math.floor(gx);
+      const x1 = Math.min(oldMax, x0 + 1);
+      const tx = gx - x0;
+      const h00 = raw[z0 * oldSize + x0] as number;
+      const h10 = raw[z0 * oldSize + x1] as number;
+      const h01 = raw[z1 * oldSize + x0] as number;
+      const h11 = raw[z1 * oldSize + x1] as number;
+      const h0 = h00 + (h10 - h00) * tx;
+      const h1 = h01 + (h11 - h01) * tx;
+      const h = h0 + (h1 - h0) * tz;
+      out[iz * GRID_SIZE + ix] = Math.max(SAND_MIN_HEIGHT, Math.min(SAND_MAX_HEIGHT, h));
+    }
   }
   return out;
 }
@@ -220,6 +254,10 @@ function sanitizePlacedObjects(
         : 0;
 
     const isFloating = typeof o.isFloating === 'boolean' ? o.isFloating : heightOffset > 0.05;
+    const noteText =
+      typeof o.noteText === 'string' && o.noteText.length > 0
+        ? o.noteText.slice(0, 300)
+        : undefined;
 
     objects.push({
       id,
@@ -232,6 +270,7 @@ function sanitizePlacedObjects(
       scale,
       heightOffset,
       ...(isFloating ? { isFloating: true } : {}),
+      ...(noteText !== undefined ? { noteText } : {}),
     });
   }
 
@@ -631,6 +670,15 @@ export default function App() {
   leaveLiveRef.current = live.leaveSession;
   const isViewerMode = live.role === 'viewer';
 
+  const voice = useLiveVoice({
+    isInRoom: live.role !== 'none',
+    isConnected: live.status === 'connected',
+    sendVoiceSignal: live.sendVoiceSignal,
+    registerVoiceSignalHandler: live.registerVoiceSignalHandler,
+    onMicDenied: () => showToast(tRef.current.toastVoiceMicDenied),
+    onVoiceUnsupported: () => showToast(tRef.current.toastVoiceUnsupported),
+  });
+
   const handleStartLiveHosting = useCallback(() => {
     const code = live.startHosting();
     liveRoleRef.current = 'host';
@@ -913,10 +961,11 @@ export default function App() {
 
   const {
     isRecording,
+    isMicEnabled: isRecordMicEnabled,
     isAudioActive: isRecordingAudio,
     elapsedSeconds: recordingSeconds,
-    stopRecording,
     toggleRecording,
+    toggleMic: toggleRecordMic,
   } = useVideoRecorder(getCanvas, {
     onStarted: (withAudio) =>
       showToast(
@@ -1139,17 +1188,28 @@ export default function App() {
     [pushHistory]
   );
 
+  // Compute Y-axis rotation (radians) so newly placed/dragged objects face the user's camera
+  const getCameraFacingYaw = useCallback(() => {
+    const cam = sceneBridgeRef.current?.getCameraState();
+    if (!cam) return 0;
+    const dx = cam.pos[0] - cam.target[0];
+    const dz = cam.pos[2] - cam.target[2];
+    if (Math.hypot(dx, dz) < 0.05) return 0;
+    return Math.atan2(dx, dz);
+  }, []);
+
   const placeObjectAt = useCallback(
-    (catalogId: string, x: number, z: number, allowStacking = true, initialRotationY = 0) => {
+    (catalogId: string, x: number, z: number, allowStacking = true, initialRotationY?: number) => {
       pushHistory();
       const meta = catalogMapRef.current.get(catalogId);
+      const facingYaw = initialRotationY !== undefined ? initialRotationY : getCameraFacingYaw();
       const draft: PlacedObject = {
         id: createObjectId(),
         catalogId,
         x,
         z,
         rotationX: 0,
-        rotationY: initialRotationY,
+        rotationY: facingYaw,
         rotationZ: 0,
         scale: meta?.defaultScale ?? 1,
         heightOffset: 0,
@@ -1169,7 +1229,7 @@ export default function App() {
       setSelectedId(newObj.id);
       setMode('select');
     },
-    [pushHistory, trayShape]
+    [pushHistory, trayShape, getCameraFacingYaw]
   );
 
   // Clicking a sidebar item places it near center without overlapping existing miniatures
@@ -1335,7 +1395,7 @@ export default function App() {
       setObjects((prev) => [...prev, copy]);
       setSelectedId(copy.id);
     },
-    [pushHistory, trayShape]
+    [pushHistory, trayShape, getCameraFacingYaw]
   );
 
   const handleToggleFloat = useCallback(
@@ -1406,11 +1466,14 @@ export default function App() {
     [handleSelectPosture]
   );
 
-  const handleDragCatalogStart = useCallback((catalogId: string) => {
-    draggingCatalogIdRef.current = catalogId;
-    dragPreviewRotYRef.current = 0;
-    setMode('select');
-  }, []);
+  const handleDragCatalogStart = useCallback(
+    (catalogId: string) => {
+      draggingCatalogIdRef.current = catalogId;
+      dragPreviewRotYRef.current = getCameraFacingYaw();
+      setMode('select');
+    },
+    [getCameraFacingYaw]
+  );
 
   const handleDragCatalogMove = useCallback((clientX: number, clientY: number) => {
     const catalogId = draggingCatalogIdRef.current;
@@ -1773,8 +1836,16 @@ export default function App() {
         viewerCount={live.viewerCount}
         hostOnline={live.hostOnline}
         followHostCamera={followHostCamera}
+        isVoiceJoined={voice.isVoiceJoined}
+        isVoiceMuted={voice.isMuted}
+        voicePeers={voice.connectedPeers}
         isCompact={isCompact}
         onToggleFollowCamera={() => setFollowHostCamera((v) => !v)}
+        onJoinVoice={() => {
+          void voice.joinVoice();
+        }}
+        onToggleVoiceMute={voice.toggleMute}
+        onLeaveVoice={() => voice.leaveVoice(true)}
         onCopyLink={handleCopyLiveLink}
         onOpenModal={handleOpenHostModal}
         onLeaveOrStop={handleLeaveOrStopLive}
@@ -1813,6 +1884,8 @@ export default function App() {
         hasWater={hasWater}
         isWaterToolActive={mode === 'sculpt' && brush.tool === 'water'}
         isRecording={isRecording}
+        isMicEnabled={isRecordMicEnabled}
+        isRecordingAudio={isRecordingAudio}
         recordingSeconds={recordingSeconds}
         isAdminMode={isAdminMode}
         liveRole={live.role}
@@ -1832,6 +1905,7 @@ export default function App() {
         onLoadScene={handleLoadScene}
         onTakeSnapshot={handleTakeSnapshot}
         onToggleRecordVideo={toggleRecording}
+        onToggleRecordMic={toggleRecordMic}
         onToggleAdminMode={handleToggleAdminMode}
         onOpenLiveModal={handleOpenLiveModal}
         mobileOpen={mobileDrawer === 'scene'}
@@ -1859,32 +1933,12 @@ export default function App() {
             onClick={() => setMobileDrawer('scene')}
             className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/90 bg-white/95 px-3.5 py-2 text-xs font-semibold text-stone-800 shadow-lg backdrop-blur-md active:scale-95"
           >
-            <SlidersHorizontal className="h-4 w-4 text-amber-700" />
+            {isRecording ? (
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" />
+            ) : (
+              <SlidersHorizontal className="h-4 w-4 text-amber-700" />
+            )}
             <span>{t.scene}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Floating Recording Indicator Pill */}
-      {isRecording && (
-        <div className="pointer-events-auto fixed top-16 right-4 z-40 flex items-center gap-2 rounded-full border border-red-300 bg-red-600/95 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-sm">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-          {isRecordingAudio ? (
-            <Mic className="h-3.5 w-3.5 text-white" />
-          ) : (
-            <MicOff className="h-3.5 w-3.5 text-red-200" />
-          )}
-          <span>
-            {t.recording} {formatDuration(recordingSeconds)}
-          </span>
-          <button
-            type="button"
-            onClick={stopRecording}
-            title={t.stopRecording}
-            className="ml-1 flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-medium hover:bg-white/30"
-          >
-            <Square className="h-2.5 w-2.5 fill-current" />
-            <span>{t.stopRecording}</span>
           </button>
         </div>
       )}

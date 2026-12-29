@@ -5,47 +5,48 @@ const MODELS_DIR = path.resolve('public/assets/models');
 const THUMBS_DIR = path.resolve('public/assets/thumbnails');
 const OUTPUT_PATH = path.resolve('public/assets/catalog.json');
 
-// 11 Standard Sandtray Therapy Categories (Homeyer & Sweeney, 2022 / Thesis Appendix A & B)
+// 12 Clean Consolidated Sandtray Categories
 export const THESIS_CATEGORIES = [
   'People',
   'Animals',
-  'Vegetation',
+  'Plants & Trees',
   'Buildings',
   'Vehicles',
-  'Fences & Signs',
-  'Natural Items',
-  'Fantasy',
+  'Food & Drinks',
+  'Household & Tools',
+  'Weapons & Armor',
+  'Nature & Terrain',
+  'Fences & Outdoors',
+  'Fantasy & Space',
   'Spiritual - Mystical',
-  'Landscaping',
-  'Household Items',
 ];
 
 // Starter procedural miniatures kept when no matching .glb exists
 const STARTER_PROCEDURAL = [
-  { id: 'tree', name: 'Tree', category: 'Vegetation', modelUrl: null, defaultScale: 1.0, color: '#4d7c4f' },
-  { id: 'pine', name: 'Pine', category: 'Vegetation', modelUrl: null, defaultScale: 1.0, color: '#2f6246' },
-  { id: 'rock', name: 'Rock', category: 'Natural Items', modelUrl: null, defaultScale: 1.0, color: '#7c7872' },
+  { id: 'tree', name: 'Tree', category: 'Plants & Trees', modelUrl: null, defaultScale: 1.0, color: '#4d7c4f' },
+  { id: 'pine', name: 'Pine', category: 'Plants & Trees', modelUrl: null, defaultScale: 1.0, color: '#2f6246' },
+  { id: 'rock', name: 'Rock', category: 'Nature & Terrain', modelUrl: null, defaultScale: 1.0, color: '#7c7872' },
   { id: 'house', name: 'House', category: 'Buildings', modelUrl: null, defaultScale: 1.0, color: '#c96b4b' },
   { id: 'castle', name: 'Castle', category: 'Buildings', modelUrl: null, defaultScale: 1.0, color: '#9e9589' },
-  { id: 'bridge', name: 'Bridge', category: 'Landscaping', modelUrl: null, defaultScale: 1.0, color: '#9c6639' },
-  { id: 'fence', name: 'Fence', category: 'Fences & Signs', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
+  { id: 'bridge', name: 'Bridge', category: 'Fences & Outdoors', modelUrl: null, defaultScale: 1.0, color: '#9c6639' },
+  { id: 'fence', name: 'Fence', category: 'Fences & Outdoors', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
   { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
-  { id: 'star', name: 'Star', category: 'Fantasy', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
-  { id: 'heart', name: 'Heart', category: 'Spiritual - Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
+  { id: 'star', name: 'Star', category: 'Fantasy & Space', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
 ];
 
 const CATEGORY_COLORS = {
   People: '#c97a53',
   Animals: '#c88c4a',
-  Vegetation: '#4d7c4f',
+  'Plants & Trees': '#4d7c4f',
   Buildings: '#9c6639',
   Vehicles: '#4f7ea8',
-  'Fences & Signs': '#a8764a',
-  'Natural Items': '#7c7872',
-  Fantasy: '#7d5ba6',
+  'Food & Drinks': '#d97742',
+  'Household & Tools': '#cf6a4c',
+  'Weapons & Armor': '#64748b',
+  'Nature & Terrain': '#7c7872',
+  'Fences & Outdoors': '#6a8455',
+  'Fantasy & Space': '#7d5ba6',
   'Spiritual - Mystical': '#b5893e',
-  Landscaping: '#6a8455',
-  'Household Items': '#cf6a4c',
 };
 
 // 17 Statistically Significant Symbols from Thesis Appendix J
@@ -340,13 +341,17 @@ function toSlugId(baseName, usedIds) {
   return finalId;
 }
 
-/** Recursively discover all .glb files under public/assets/models/. */
+/** Recursively discover all .glb files under public/assets/models/ (ignoring the local Uncategorized inbox). */
+const IGNORED_FOLDERS = new Set(['uncategorized']);
 function collectGlbEntries(dir, relSegments = []) {
   const results = [];
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
+      if (relSegments.length === 0 && IGNORED_FOLDERS.has(entry.name.toLowerCase())) {
+        continue;
+      }
       results.push(...collectGlbEntries(fullPath, [...relSegments, entry.name]));
     } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.glb')) {
       results.push({ relSegments, fileName: entry.name });

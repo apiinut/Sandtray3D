@@ -1,6 +1,6 @@
 export type InteractionMode = 'sculpt' | 'select';
 
-export type SculptTool = 'raise' | 'dig' | 'smooth' | 'water';
+export type SculptTool = 'raise' | 'dig' | 'smooth' | 'rake' | 'water';
 
 export type CameraPreset = 'perspective' | 'topDown' | 'eyeLevel';
 
@@ -32,6 +32,7 @@ export interface BrushSettings {
   tool: SculptTool;
   size: number;     // radius in world units
   strength: number; // 0.1 to 1.0
+  rakeGrooves?: 3 | 4 | 5; // number of parallel Zen sand grooves for the Rake tool
 }
 
 export interface CatalogItem {
@@ -75,6 +76,8 @@ export interface PlacedObject {
   heightOffset: number; // Y offset relative to support surface (sand / rim / tabletop)
   /** When true, the object floats in mid-air; when false/omitted, it drops/rests on the surface. */
   isFloating?: boolean;
+  /** Optional custom written text displayed on writable objects (e.g. Yellow Post-it). */
+  noteText?: string;
 }
 
 export interface SavedSandtrayScene {

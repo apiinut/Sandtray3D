@@ -72,16 +72,17 @@ const ICON_MAP: Record<string, typeof TreeDeciduous> = {
 const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
   People: User,
   Animals: PawPrint,
-  Vegetation: TreeDeciduous,
+  'Plants & Trees': TreeDeciduous,
   Buildings: Home,
   Vehicles: Car,
-  'Fences & Signs': Fence,
-  'Natural Items': Gem,
-  Fantasy: Wand2,
+  'Food & Drinks': Sparkles,
+  'Household & Tools': Lamp,
+  'Weapons & Armor': Mountain,
+  'Nature & Terrain': Gem,
+  'Fences & Outdoors': Fence,
+  'Fantasy & Space': Wand2,
   'Spiritual - Mystical': Flame,
   'Spiritual / Mystical': Flame,
-  Landscaping: Waypoints,
-  'Household Items': Lamp,
 };
 
 const SUBCATEGORY_ORDER = [

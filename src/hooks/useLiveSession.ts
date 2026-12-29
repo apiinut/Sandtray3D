@@ -12,6 +12,7 @@ import {
   type LiveDragPreview,
   type LiveFullStateMessage,
   type LiveIncomingMessage,
+  type LiveVoiceSignalMessage,
 } from '../utils/liveCodec';
 import type { PlacedObject, SandThemeId, TrayShapeId } from '../types/sandtray';
 
@@ -95,6 +96,14 @@ export function useLiveSession(
   getHostSceneRef.current = getHostScene;
   const callbacksRef = useRef(viewerCallbacks);
   callbacksRef.current = viewerCallbacks;
+  const voiceSignalHandlerRef = useRef<((msg: LiveVoiceSignalMessage) => void) | null>(null);
+
+  const registerVoiceSignalHandler = useCallback(
+    (handler: ((msg: LiveVoiceSignalMessage) => void) | null) => {
+      voiceSignalHandlerRef.current = handler;
+    },
+    []
+  );
 
   const clearTimers = useCallback(() => {
     for (const ref of [
@@ -234,6 +243,18 @@ export function useLiveSession(
           if (msg.type === 'room_status') {
             setViewerCount(msg.viewerCount);
             setHostOnline(msg.hostOnline);
+            return;
+          }
+
+          if (
+            msg.type === 'welcome' ||
+            msg.type === 'voice_join' ||
+            msg.type === 'voice_leave' ||
+            msg.type === 'rtc_offer' ||
+            msg.type === 'rtc_answer' ||
+            msg.type === 'rtc_ice'
+          ) {
+            voiceSignalHandlerRef.current?.(msg);
             return;
           }
 
@@ -594,5 +615,7 @@ export function useLiveSession(
     broadcastStyle,
     broadcastCamera,
     broadcastCursor,
+    sendVoiceSignal: sendRaw,
+    registerVoiceSignalHandler,
   };
 }

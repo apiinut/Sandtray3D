@@ -10,6 +10,8 @@ import {
   Eye,
   FolderOpen,
   LogIn,
+  Mic,
+  MicOff,
   Paintbrush,
   Palette,
   Radio,
@@ -45,6 +47,8 @@ interface ScenePresetsBarProps {
   hasWater: boolean;
   isWaterToolActive: boolean;
   isRecording: boolean;
+  isMicEnabled: boolean;
+  isRecordingAudio: boolean;
   recordingSeconds: number;
   isAdminMode: boolean;
   liveRole: LiveRole;
@@ -64,6 +68,7 @@ interface ScenePresetsBarProps {
   onLoadScene: (file: File) => void;
   onTakeSnapshot: () => void;
   onToggleRecordVideo: () => void;
+  onToggleRecordMic: () => void;
   onToggleAdminMode: () => void;
   onOpenLiveModal: (mode: 'host' | 'join') => void;
   mobileOpen: boolean;
@@ -80,6 +85,8 @@ export const ScenePresetsBar = memo(function ScenePresetsBar({
   hasWater,
   isWaterToolActive,
   isRecording,
+  isMicEnabled,
+  isRecordingAudio,
   recordingSeconds,
   isAdminMode,
   liveRole,
@@ -99,6 +106,7 @@ export const ScenePresetsBar = memo(function ScenePresetsBar({
   onLoadScene,
   onTakeSnapshot,
   onToggleRecordVideo,
+  onToggleRecordMic,
   onToggleAdminMode,
   onOpenLiveModal,
   mobileOpen,
@@ -559,33 +567,61 @@ export const ScenePresetsBar = memo(function ScenePresetsBar({
             <Camera className="h-3.5 w-3.5" />
             {t.takeSnapshot}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onToggleRecordVideo();
-              if (isCompact && !isRecording) onMobileClose();
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium shadow-sm transition-all ${
-              isRecording
-                ? 'bg-red-600 text-white hover:bg-red-700'
-                : 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-            }`}
-          >
-            {isRecording ? (
-              <>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-                <Square className="h-3 w-3 fill-current" />
-                <span>
-                  {t.stopRecording} ({formatDuration(recordingSeconds)})
-                </span>
-              </>
-            ) : (
-              <>
-                <Video className="h-3.5 w-3.5" />
-                <span>{t.recordVideo}</span>
-              </>
-            )}
-          </button>
+          <div className="flex items-stretch gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                onToggleRecordVideo();
+                if (isCompact && !isRecording) onMobileClose();
+              }}
+              className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium shadow-sm transition-all ${
+                isRecording
+                  ? 'bg-red-600 text-white hover:bg-red-700'
+                  : 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+              }`}
+            >
+              {isRecording ? (
+                <>
+                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" />
+                  <Square className="h-3 w-3 shrink-0 fill-current" />
+                  <span className="truncate">
+                    {t.stopRecording} ({formatDuration(recordingSeconds)})
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Video className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.recordVideo}</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleRecordMic}
+              title={
+                (isRecording ? isRecordingAudio : isMicEnabled)
+                  ? t.recordMicOn
+                  : t.recordMicOff
+              }
+              aria-label={
+                (isRecording ? isRecordingAudio : isMicEnabled)
+                  ? t.recordMicOn
+                  : t.recordMicOff
+              }
+              aria-pressed={isRecording ? isRecordingAudio : isMicEnabled}
+              className={`flex w-9 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 ${
+                (isRecording ? isRecordingAudio : isMicEnabled)
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'border-stone-200 bg-stone-100 text-stone-400 hover:bg-stone-200 hover:text-stone-600'
+              }`}
+            >
+              {(isRecording ? isRecordingAudio : isMicEnabled) ? (
+                <Mic className="h-3.5 w-3.5" />
+              ) : (
+                <MicOff className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
           {!isViewerMode && (
             <button
               type="button"

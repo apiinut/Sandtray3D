@@ -48,11 +48,14 @@ export function useVideoRecorder(
   callbacks: VideoRecorderCallbacks = {}
 ) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isMicEnabled, setIsMicEnabled] = useState(true);
   const [isAudioActive, setIsAudioActive] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamsRef = useRef<MediaStream[]>([]);
+  const audioTracksRef = useRef<MediaStreamTrack[]>([]);
+  const isMicEnabledRef = useRef(true);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const isStartingRef = useRef(false);
@@ -75,6 +78,7 @@ export function useVideoRecorder(
       }
     }
     streamsRef.current = [];
+    audioTracksRef.current = [];
     recorderRef.current = null;
     isStartingRef.current = false;
   }, []);
@@ -113,9 +117,13 @@ export function useVideoRecorder(
 
     isStartingRef.current = true;
 
-    // Try to capture microphone audio; gracefully fall back to video-only if denied/unavailable
+    // Try to capture microphone audio when Mic is enabled; gracefully fall back to video-only if denied/unavailable
     let audioStream: MediaStream | null = null;
-    if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+    if (
+      isMicEnabledRef.current &&
+      navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === 'function'
+    ) {
       try {
         audioStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -154,7 +162,12 @@ export function useVideoRecorder(
       const canvasStream = canvas.captureStream(30);
       const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
       if (audioStream) {
-        tracks.push(...audioStream.getAudioTracks());
+        const aTracks = audioStream.getAudioTracks();
+        for (const t of aTracks) t.enabled = isMicEnabledRef.current;
+        audioTracksRef.current = aTracks;
+        tracks.push(...aTracks);
+      } else {
+        audioTracksRef.current = [];
       }
       const combinedStream = new MediaStream(tracks);
       streamsRef.current = audioStream
@@ -240,6 +253,19 @@ export function useVideoRecorder(
     }
   }, []);
 
+  const toggleMic = useCallback(() => {
+    const next = !isMicEnabledRef.current;
+    isMicEnabledRef.current = next;
+    setIsMicEnabled(next);
+    // Live mute/unmute active audio track during recording
+    for (const track of audioTracksRef.current) {
+      track.enabled = next;
+    }
+    if (recorderRef.current && recorderRef.current.state === 'recording') {
+      setIsAudioActive(next && audioTracksRef.current.length > 0);
+    }
+  }, []);
+
   const toggleRecording = useCallback(() => {
     if (isRecording) {
       stopRecording();
@@ -250,10 +276,12 @@ export function useVideoRecorder(
 
   return {
     isRecording,
+    isMicEnabled,
     isAudioActive,
     elapsedSeconds,
     startRecording,
     stopRecording,
     toggleRecording,
+    toggleMic,
   };
 }
