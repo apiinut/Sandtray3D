@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Package, SlidersHorizontal } from 'lucide-react';
+import { Package, SlidersHorizontal, Video, X } from 'lucide-react';
 import {
   DEFAULT_BRUSH,
   SAND_MAX_HEIGHT,
@@ -679,10 +679,18 @@ export default function App() {
     onVoiceUnsupported: () => showToast(tRef.current.toastVoiceUnsupported),
   });
 
+  const [showLiveRecordPrompt, setShowLiveRecordPrompt] = useState(false);
+  const liveAutoRecordingRef = useRef(false);
+  const isRecordingRef = useRef(false);
+  const stopRecordingRef = useRef<() => void>(() => {});
+
   const handleStartLiveHosting = useCallback(() => {
     const code = live.startHosting();
     liveRoleRef.current = 'host';
     showToast(tRef.current.toastLiveStarted(code));
+    if (!isRecordingRef.current) {
+      setShowLiveRecordPrompt(true);
+    }
   }, [live, showToast]);
 
   const handleJoinLiveRoom = useCallback(
@@ -708,6 +716,9 @@ export default function App() {
       liveRoleRef.current = 'viewer';
       if (live.joinRoom(cleaned)) {
         showToast(tRef.current.toastJoinedLive(cleaned));
+        if (!isRecordingRef.current) {
+          setShowLiveRecordPrompt(true);
+        }
       }
     },
     [captureCurrentSnapshot, live, showToast]
@@ -718,6 +729,13 @@ export default function App() {
     liveRoleRef.current = 'none';
     live.leaveSession();
     setLiveModalMode(null);
+    setShowLiveRecordPrompt(false);
+    if (liveAutoRecordingRef.current) {
+      liveAutoRecordingRef.current = false;
+      if (isRecordingRef.current) {
+        stopRecordingRef.current();
+      }
+    }
     if (wasViewer) {
       restorePreViewerBackup();
       showToast(tRef.current.toastLeftLive);
@@ -964,6 +982,8 @@ export default function App() {
     isMicEnabled: isRecordMicEnabled,
     isAudioActive: isRecordingAudio,
     elapsedSeconds: recordingSeconds,
+    startRecording,
+    stopRecording,
     toggleRecording,
     toggleMic: toggleRecordMic,
   } = useVideoRecorder(getCanvas, {
@@ -973,10 +993,22 @@ export default function App() {
           ? tRef.current.toastRecordingStarted
           : tRef.current.toastRecordingStartedNoAudio
       ),
-    onSaved: () => showToast(tRef.current.toastRecordingSaved),
+    onSaved: () => {
+      liveAutoRecordingRef.current = false;
+      showToast(tRef.current.toastRecordingSaved);
+    },
     onUnsupported: () => showToast(tRef.current.toastRecordingUnsupported),
     onError: () => showToast(tRef.current.toastRecordingFailed),
   });
+
+  isRecordingRef.current = isRecording;
+  stopRecordingRef.current = stopRecording;
+
+  const handleConfirmLiveRecord = useCallback(() => {
+    setShowLiveRecordPrompt(false);
+    liveAutoRecordingRef.current = true;
+    void startRecording();
+  }, [startRecording]);
 
   const handleTerrainChanged = useCallback(() => {
     if (syncWaterWithTerrain(heightmapRef.current, waterMapRef.current, stateRef.current.trayShape)) {
@@ -2037,6 +2069,63 @@ export default function App() {
           onSaveFirst={handleSaveScene}
           onCancel={() => setPendingConfirmAction(null)}
         />
+      )}
+
+      {showLiveRecordPrompt && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-stone-900/45 backdrop-blur-[2px]"
+            onClick={() => setShowLiveRecordPrompt(false)}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 w-full max-w-sm overflow-hidden rounded-3xl border border-stone-300/90 bg-white shadow-2xl"
+          >
+            <div className="flex items-start justify-between border-b border-red-100 bg-gradient-to-r from-red-50/80 via-white to-amber-50/40 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600 shadow-sm">
+                  <Video className="h-5 w-5" />
+                </div>
+                <h2 className="text-sm font-bold tracking-tight text-stone-800">
+                  {t.liveRecordPromptTitle}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLiveRecordPrompt(false)}
+                aria-label={t.liveRecordDecline}
+                className="flex h-7 w-7 items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4">
+              <p className="text-xs leading-relaxed text-stone-600">
+                {t.liveRecordPromptMessage}
+              </p>
+
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowLiveRecordPrompt(false)}
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-600 transition-colors hover:bg-stone-100 active:scale-95"
+                >
+                  {t.liveRecordDecline}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmLiveRecord}
+                  className="flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-red-700 active:scale-95"
+                >
+                  <Video className="h-3.5 w-3.5" />
+                  <span>{t.liveRecordConfirm}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {showSetupModal && !isViewerMode && (

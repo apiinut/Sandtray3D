@@ -72,7 +72,7 @@ export function LiveSessionBanner({
     role === 'host'
       ? isCompact
         ? 'fixed bottom-14 left-1/2 z-30 -translate-x-1/2 max-w-[95vw]'
-        : 'fixed top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]'
+        : 'fixed top-14 2xl:top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]'
       : isCompact
         ? 'fixed top-14 left-1/2 z-30 -translate-x-1/2 max-w-[96vw]'
         : 'fixed top-3 left-1/2 z-30 -translate-x-1/2 max-w-[92vw]';
@@ -124,7 +124,7 @@ export function LiveSessionBanner({
   if (role === 'host') {
     return (
       <div className={`pointer-events-none ${posCls}`}>
-        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-emerald-300/90 bg-white/95 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-1 rounded-full border border-emerald-300/90 bg-white/95 px-2 py-1 shadow-lg backdrop-blur-md">
           <button
             type="button"
             onClick={onOpenModal}

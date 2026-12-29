@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LiveVoiceSignalMessage } from '../utils/liveCodec';
 
 const ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.cloudflare.com:3478' },
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
@@ -9,6 +10,8 @@ const ICE_SERVERS: RTCIceServer[] = [
 interface PeerEntry {
   pc: RTCPeerConnection;
   audioEl: HTMLAudioElement;
+  pendingCandidates: RTCIceCandidateInit[];
+  remoteDescSet: boolean;
 }
 
 interface UseLiveVoiceOptions {
@@ -37,10 +40,13 @@ export function useLiveVoice({
   const [connectedPeers, setConnectedPeers] = useState(0);
 
   const localStreamRef = useRef<MediaStream | null>(null);
+  const localPeerIdRef = useRef<string>('');
   const peersRef = useRef<Map<string, PeerEntry>>(new Map());
+  const earlyIceRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
   const isVoiceJoinedRef = useRef(false);
   const isMutedRef = useRef(false);
   const isJoiningRef = useRef(false);
+  const unlockAudioCtxRef = useRef<AudioContext | null>(null);
 
   const sendSignalRef = useRef(sendVoiceSignal);
   sendSignalRef.current = sendVoiceSignal;
@@ -50,11 +56,35 @@ export function useLiveVoice({
   onVoiceUnsupportedRef.current = onVoiceUnsupported;
 
   const syncPeerCount = useCallback(() => {
-    setConnectedPeers(peersRef.current.size);
+    let active = 0;
+    for (const entry of peersRef.current.values()) {
+      const ice = entry.pc.iceConnectionState;
+      const conn = entry.pc.connectionState;
+      if (
+        ice === 'connected' ||
+        ice === 'completed' ||
+        conn === 'connected' ||
+        entry.audioEl.srcObject !== null
+      ) {
+        active++;
+      }
+    }
+    setConnectedPeers(active);
+  }, []);
+
+  const tryPlayAllAudio = useCallback(() => {
+    for (const entry of peersRef.current.values()) {
+      if (entry.audioEl.srcObject && entry.audioEl.paused) {
+        entry.audioEl.play().catch(() => {
+          // Will retry on next user interaction
+        });
+      }
+    }
   }, []);
 
   const closePeer = useCallback(
     (peerId: string) => {
+      earlyIceRef.current.delete(peerId);
       const entry = peersRef.current.get(peerId);
       if (!entry) return;
       peersRef.current.delete(peerId);
@@ -62,6 +92,7 @@ export function useLiveVoice({
         entry.pc.onicecandidate = null;
         entry.pc.ontrack = null;
         entry.pc.onconnectionstatechange = null;
+        entry.pc.oniceconnectionstatechange = null;
         entry.pc.close();
       } catch {
         // ignore
@@ -79,21 +110,46 @@ export function useLiveVoice({
   );
 
   const closeAllPeers = useCallback(() => {
+    earlyIceRef.current.clear();
     for (const peerId of Array.from(peersRef.current.keys())) {
       closePeer(peerId);
     }
   }, [closePeer]);
 
+  const flushPendingCandidates = useCallback(async (entry: PeerEntry) => {
+    if (!entry.remoteDescSet || entry.pendingCandidates.length === 0) return;
+    const queued = entry.pendingCandidates.splice(0, entry.pendingCandidates.length);
+    for (const cand of queued) {
+      try {
+        await entry.pc.addIceCandidate(new RTCIceCandidate(cand));
+      } catch {
+        // ignore stale/duplicate candidate
+      }
+    }
+  }, []);
+
   const createPeerConnection = useCallback(
-    (remotePeerId: string): RTCPeerConnection => {
+    (remotePeerId: string): PeerEntry => {
       closePeer(remotePeerId);
 
       const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
       const audioEl = document.createElement('audio');
       audioEl.autoplay = true;
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
       audioEl.setAttribute('playsinline', 'true');
       audioEl.style.display = 'none';
       document.body.appendChild(audioEl);
+
+      const early = earlyIceRef.current.get(remotePeerId) ?? [];
+      earlyIceRef.current.delete(remotePeerId);
+
+      const entry: PeerEntry = {
+        pc,
+        audioEl,
+        pendingCandidates: early,
+        remoteDescSet: false,
+      };
 
       // Attach local mic tracks so the remote peer hears us
       const localStream = localStreamRef.current;
@@ -116,26 +172,40 @@ export function useLiveVoice({
       pc.ontrack = (ev) => {
         const stream = ev.streams[0] ?? new MediaStream([ev.track]);
         audioEl.srcObject = stream;
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
         audioEl.play().catch(() => {
-          // Autoplay should succeed because user clicked "Join Voice"
+          // If browser blocked autoplay (remote peer joined later), unlock on next interaction
+          const resume = () => {
+            audioEl.play().catch(() => {});
+            window.removeEventListener('pointerdown', resume, true);
+            window.removeEventListener('touchstart', resume, true);
+            window.removeEventListener('keydown', resume, true);
+          };
+          window.addEventListener('pointerdown', resume, true);
+          window.addEventListener('touchstart', resume, true);
+          window.addEventListener('keydown', resume, true);
         });
+        syncPeerCount();
       };
 
-      pc.onconnectionstatechange = () => {
-        if (
-          pc.connectionState === 'failed' ||
-          pc.connectionState === 'closed' ||
-          pc.connectionState === 'disconnected'
-        ) {
-          if (pc.connectionState !== 'disconnected') {
-            closePeer(remotePeerId);
-          }
+      pc.oniceconnectionstatechange = () => {
+        syncPeerCount();
+        if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+          closePeer(remotePeerId);
         }
       };
 
-      peersRef.current.set(remotePeerId, { pc, audioEl });
+      pc.onconnectionstatechange = () => {
+        syncPeerCount();
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          closePeer(remotePeerId);
+        }
+      };
+
+      peersRef.current.set(remotePeerId, entry);
       syncPeerCount();
-      return pc;
+      return entry;
     },
     [closePeer, syncPeerCount]
   );
@@ -178,6 +248,23 @@ export function useLiveVoice({
       return;
     }
 
+    // Unlock browser audio playback immediately inside the click gesture
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        if (!unlockAudioCtxRef.current) {
+          unlockAudioCtxRef.current = new AudioCtx();
+        }
+        if (unlockAudioCtxRef.current.state === 'suspended') {
+          void unlockAudioCtxRef.current.resume();
+        }
+      }
+    } catch {
+      // ignore
+    }
+
     isJoiningRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -212,12 +299,14 @@ export function useLiveVoice({
       track.enabled = !nextMuted;
     }
     setIsMuted(nextMuted);
-  }, []);
+    tryPlayAllAudio();
+  }, [tryPlayAllAudio]);
 
   // Register WebRTC signaling handler on the active Live Session WebSocket
   useEffect(() => {
     const handleSignal = async (msg: LiveVoiceSignalMessage) => {
       if (msg.type === 'welcome') {
+        localPeerIdRef.current = msg.peerId;
         // If we reconnected while already in voice, re-announce voice_join
         if (isVoiceJoinedRef.current) {
           closeAllPeers();
@@ -236,9 +325,9 @@ export function useLiveVoice({
       if (msg.type === 'voice_join') {
         // Existing voice participant sends an SDP offer to the newly joined peer
         try {
-          const pc = createPeerConnection(msg.from);
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
+          const entry = createPeerConnection(msg.from);
+          const offer = await entry.pc.createOffer({ offerToReceiveAudio: true });
+          await entry.pc.setLocalDescription(offer);
           sendSignalRef.current({
             type: 'rtc_offer',
             to: msg.from,
@@ -252,10 +341,25 @@ export function useLiveVoice({
 
       if (msg.type === 'rtc_offer') {
         try {
-          const pc = createPeerConnection(msg.from);
-          await pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
+          const existing = peersRef.current.get(msg.from);
+          // Handle simultaneous offer glare deterministically using peerId ordering
+          if (
+            existing &&
+            existing.pc.signalingState === 'have-local-offer' &&
+            localPeerIdRef.current &&
+            localPeerIdRef.current > msg.from
+          ) {
+            // Impolite peer keeps its own offer and ignores colliding offer
+            return;
+          }
+
+          const entry = createPeerConnection(msg.from);
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
+          entry.remoteDescSet = true;
+          await flushPendingCandidates(entry);
+
+          const answer = await entry.pc.createAnswer();
+          await entry.pc.setLocalDescription(answer);
           sendSignalRef.current({
             type: 'rtc_answer',
             to: msg.from,
@@ -273,6 +377,8 @@ export function useLiveVoice({
         try {
           if (entry.pc.signalingState === 'have-local-offer') {
             await entry.pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
+            entry.remoteDescSet = true;
+            await flushPendingCandidates(entry);
           }
         } catch {
           // ignore stale answer
@@ -282,7 +388,17 @@ export function useLiveVoice({
 
       if (msg.type === 'rtc_ice') {
         const entry = peersRef.current.get(msg.from);
-        if (!entry) return;
+        if (!entry) {
+          // Buffer ICE candidates that arrive slightly before rtc_offer creates the PeerConnection
+          const list = earlyIceRef.current.get(msg.from) ?? [];
+          list.push(msg.payload);
+          earlyIceRef.current.set(msg.from, list);
+          return;
+        }
+        if (!entry.remoteDescSet) {
+          entry.pendingCandidates.push(msg.payload);
+          return;
+        }
         try {
           await entry.pc.addIceCandidate(new RTCIceCandidate(msg.payload));
         } catch {
@@ -297,7 +413,13 @@ export function useLiveVoice({
     return () => {
       registerVoiceSignalHandler(null);
     };
-  }, [closeAllPeers, closePeer, createPeerConnection, registerVoiceSignalHandler]);
+  }, [
+    closeAllPeers,
+    closePeer,
+    createPeerConnection,
+    flushPendingCandidates,
+    registerVoiceSignalHandler,
+  ]);
 
   // Auto-clean voice when leaving the Live room
   useEffect(() => {

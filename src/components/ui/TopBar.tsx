@@ -774,9 +774,9 @@ export const TopBar = memo(function TopBar({
 
       {/* Right: Sculpt Controls or Move/Select Hint + Reset Sand */}
       {mode === 'sculpt' ? (
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2.5 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-          {/* Raise / Dig / Smooth / Water */}
-          <div className="flex items-center gap-1 rounded-xl bg-stone-100 p-1">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-300/80 bg-white/95 px-2 py-1 shadow-md backdrop-blur-md">
+          {/* Raise / Dig / Smooth / Rake / Water */}
+          <div className="flex items-center gap-0.5 rounded-lg bg-stone-100 p-0.5">
             {SCULPT_TOOL_ICONS.map(({ id, icon: Icon }) => {
               const label = getToolLabel(id);
               const active = brush.tool === id;
@@ -790,11 +790,11 @@ export const TopBar = memo(function TopBar({
                   type="button"
                   onClick={() => onBrushChange({ tool: id })}
                   title={id === 'water' ? t.waterTooltip : label}
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
+                  className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium transition-all ${
                     active ? activeCls : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3 w-3" />
                   {label}
                 </button>
               );
@@ -803,15 +803,15 @@ export const TopBar = memo(function TopBar({
 
           {/* Brush Size slider (or 3/4/5 groove selector for Rake, hidden for Water) */}
           {brush.tool === 'water' ? (
-            <span className="hidden lg:inline px-1 text-xs text-sky-700">
+            <span className="hidden xl:inline px-1 text-[11px] text-sky-700">
               {t.waterHint}
             </span>
           ) : (
             <>
               {brush.tool === 'rake' ? (
-                <div className="flex items-center gap-1.5 text-xs text-stone-600">
+                <div className="flex items-center gap-1 text-[11px] text-stone-600">
                   <span className="font-medium">{t.rakeGrooves}</span>
-                  <div className="flex items-center rounded-xl bg-stone-100 p-0.5">
+                  <div className="flex items-center rounded-lg bg-stone-100 p-0.5">
                     {([3, 4, 5] as const).map((n) => {
                       const active = (brush.rakeGrooves ?? 3) === n;
                       return (
@@ -819,7 +819,7 @@ export const TopBar = memo(function TopBar({
                           key={n}
                           type="button"
                           onClick={() => onBrushChange({ rakeGrooves: n })}
-                          className={`rounded-lg px-2 py-0.5 text-xs font-semibold transition-all ${
+                          className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-all ${
                             active
                               ? 'bg-amber-600 text-white shadow-sm'
                               : 'text-stone-600 hover:bg-white'
@@ -832,7 +832,7 @@ export const TopBar = memo(function TopBar({
                   </div>
                 </div>
               ) : (
-                <label className="flex items-center gap-2 text-xs text-stone-600">
+                <label className="flex items-center gap-1 text-[11px] text-stone-600">
                   <span className="font-medium">{t.size}</span>
                   <input
                     type="range"
@@ -841,16 +841,16 @@ export const TopBar = memo(function TopBar({
                     step={0.05}
                     value={brush.size}
                     onChange={(e) => onBrushChange({ size: parseFloat(e.target.value) })}
-                    className="w-16 cursor-pointer"
+                    className="w-11 cursor-pointer"
                   />
-                  <span className="w-6 text-right font-mono text-[11px] text-stone-500">
+                  <span className="w-5 text-right font-mono text-[10px] text-stone-500">
                     {brush.size.toFixed(1)}
                   </span>
                 </label>
               )}
 
               {/* Brush Strength slider */}
-              <label className="flex items-center gap-1.5 text-xs text-stone-600">
+              <label className="flex items-center gap-1 text-[11px] text-stone-600">
                 <span className="font-medium">{t.strength}</span>
                 <input
                   type="range"
@@ -859,9 +859,9 @@ export const TopBar = memo(function TopBar({
                   step={0.05}
                   value={brush.strength}
                   onChange={(e) => onBrushChange({ strength: parseFloat(e.target.value) })}
-                  className="w-16 cursor-pointer"
+                  className="w-11 cursor-pointer"
                 />
-                <span className="w-8 text-right font-mono text-[11px] text-stone-500">
+                <span className="w-7 text-right font-mono text-[10px] text-stone-500">
                   {Math.round(brush.strength * 100)}%
                 </span>
               </label>
@@ -873,25 +873,25 @@ export const TopBar = memo(function TopBar({
             type="button"
             onClick={onResetSand}
             title={t.resetSandTooltip}
-            className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
+            className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3" />
             {t.resetSand}
           </button>
 
-          {/* Clear Objects */}
+          {/* Clear */}
           <button
             type="button"
             onClick={onClearObjects}
             disabled={!hasObjects}
             title={t.clearObjectsTooltip}
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
               hasObjects
                 ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
                 : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
             }`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-3 w-3" />
             {t.clearObjects}
           </button>
 
@@ -900,24 +900,24 @@ export const TopBar = memo(function TopBar({
             type="button"
             onClick={onRestart}
             title={t.restartTooltip}
-            className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+            className="flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/90 px-2 py-1 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3 w-3" />
             {t.restart}
           </button>
         </div>
       ) : (
-        <div className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-stone-300/80 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md">
-          <span className="hidden 2xl:inline text-xs text-stone-500">
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-xl border border-stone-300/80 bg-white/95 px-2 py-1 shadow-md backdrop-blur-md">
+          <span className="hidden 2xl:inline text-[11px] text-stone-500">
             {t.selectHint}
           </span>
           <button
             type="button"
             onClick={onResetSand}
             title={t.resetSandTooltip}
-            className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
+            className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2 py-1 text-[11px] font-medium text-stone-700 transition-colors hover:bg-stone-100 hover:text-stone-900"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3" />
             {t.resetSand}
           </button>
           <button
@@ -925,22 +925,22 @@ export const TopBar = memo(function TopBar({
             onClick={onClearObjects}
             disabled={!hasObjects}
             title={t.clearObjectsTooltip}
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors ${
               hasObjects
                 ? 'border-red-200 bg-red-50/80 text-red-700 hover:bg-red-100'
                 : 'cursor-not-allowed border-stone-200/70 bg-stone-50 text-stone-300'
             }`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-3 w-3" />
             {t.clearObjects}
           </button>
           <button
             type="button"
             onClick={onRestart}
             title={t.restartTooltip}
-            className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/90 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+            className="flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/90 px-2 py-1 text-[11px] font-medium text-amber-800 transition-colors hover:bg-amber-100"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-3 w-3" />
             {t.restart}
           </button>
         </div>

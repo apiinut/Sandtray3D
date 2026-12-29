@@ -30,6 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { THESIS_CATEGORY_ORDER } from '../../data/catalog';
+import { getLocalizedItemName } from '../../i18n/catalogNamesTh';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CatalogItem } from '../../types/sandtray';
 
@@ -112,7 +113,7 @@ export const ObjectSidebar = memo(function ObjectSidebar({
   mobileOpen,
   onMobileClose,
 }: ObjectSidebarProps) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [collapsed, setCollapsed] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [activeSubcategory, setActiveSubcategory] = useState<string>('All');
@@ -292,9 +293,11 @@ export const ObjectSidebar = memo(function ObjectSidebar({
         activeCategory === 'All' ? true : item.category === activeCategory;
       const matchSubcategory =
         activeSubcategory === 'All' || item.subcategory === activeSubcategory;
+      const localizedName = getLocalizedItemName(item, 'th').toLowerCase();
       const matchQuery =
         q.length === 0 ||
         item.name.toLowerCase().includes(q) ||
+        localizedName.includes(q) ||
         item.category.toLowerCase().includes(q) ||
         (categoryRenames[item.category]?.toLowerCase().includes(q) ?? false) ||
         (t.categories[item.category]?.toLowerCase().includes(q) ?? false) ||
@@ -515,7 +518,7 @@ export const ObjectSidebar = memo(function ObjectSidebar({
                   <div className="flex h-12 w-12 md:h-14 md:w-14 items-center justify-center">
                     <img
                       src={item.thumbnailUrl!}
-                      alt={item.name}
+                      alt={getLocalizedItemName(item, lang)}
                       loading="lazy"
                       draggable={false}
                       onError={() =>
@@ -533,7 +536,7 @@ export const ObjectSidebar = memo(function ObjectSidebar({
                   </div>
                 )}
                 <span className="line-clamp-2 text-[11px] font-medium leading-tight text-stone-700 group-hover:text-stone-900">
-                  {item.name}
+                  {getLocalizedItemName(item, lang)}
                 </span>
               </button>
             );

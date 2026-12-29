@@ -13,6 +13,7 @@ import {
   RotateCw,
   Trash2,
 } from 'lucide-react';
+import { getLocalizedItemName } from '../../i18n/catalogNamesTh';
 import type { Translations } from '../../i18n/translations';
 import type { CatalogItem, InteractionMode, PlacedObject } from '../../types/sandtray';
 import { registerModelBounds } from '../../utils/objectPhysics';
@@ -414,7 +415,7 @@ export const PlacedObjectItem = memo(function PlacedObjectItem({
   const postureLabel = activePosture
     ? t.postures[activePosture] ?? activePosture
     : t.customPosture;
-  const displayName = catalogItem?.name ?? item.catalogId;
+  const displayName = getLocalizedItemName(catalogItem, t.lang, item.catalogId);
 
   return (
     <group

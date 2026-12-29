@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef } from 'react';
 import { ArrowDownToLine, Cloud, Copy, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { getLocalizedItemName } from '../../i18n/catalogNamesTh';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { CatalogItem, PlacedObject } from '../../types/sandtray';
 
@@ -32,7 +33,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
   onDelete,
   onClose,
 }: ObjectControlsBarProps) {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const activeSliderRef = useRef<'scale' | 'heightOffset' | null>(null);
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export const ObjectControlsBar = memo(function ObjectControlsBar({
   };
 
   const meta = catalog.find((c) => c.id === selected.catalogId);
-  const displayName = meta?.name ?? selected.catalogId;
+  const displayName = getLocalizedItemName(meta, lang, selected.catalogId);
   const hasAnyRotation =
     Math.abs(selected.rotationX ?? 0) > 1e-3 ||
     Math.abs(selected.rotationY) > 1e-3 ||
