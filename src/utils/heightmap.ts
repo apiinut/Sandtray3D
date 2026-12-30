@@ -305,27 +305,56 @@ export function applyRake(
   const maxZ = Math.min(SAND_SEGMENTS, Math.ceil(((segMaxZ + halfD) / TRAY_DEPTH) * SAND_SEGMENTS));
   if (minX > maxX || minZ > maxZ) return null;
 
-  // Sample local baseline sand height under the swept rake segment so raking preserves elevation
-  let baseSum = 0;
-  let baseCount = 0;
-  for (let iz = minZ; iz <= maxZ; iz++) {
-    const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
-    const dz = vz - fromZ;
+  // Compute a smooth local baseline terrain surface over the rake footprint using a fast
+  // separable blur (radius K=4 cells ≈ 1 tine wavelength). This erases previous micro-grooves
+  // while preserving curved mountain peaks, slopes, and valleys without flat stair-stepping.
+  const K = 4;
+  const padMinX = Math.max(0, minX - K);
+  const padMaxX = Math.min(SAND_SEGMENTS, maxX + K);
+  const padMinZ = Math.max(0, minZ - K);
+  const padMaxZ = Math.min(SAND_SEGMENTS, maxZ + K);
+  const boxW = maxX - minX + 1;
+  const boxH = maxZ - minZ + 1;
+  const padH = padMaxZ - padMinZ + 1;
+
+  const hBlur = new Float32Array(boxW * padH);
+  for (let iz = padMinZ; iz <= padMaxZ; iz++) {
+    const rowOffset = iz * GRID_SIZE;
+    const dstRow = (iz - padMinZ) * boxW;
     for (let ix = minX; ix <= maxX; ix++) {
-      const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
-      const dx = vx - fromX;
-      const proj = dx * dirX + dz * dirZ;
-      const dEnd = proj < 0 ? -proj : proj > segDist ? proj - segDist : 0;
-      if (dEnd > halfThick) continue;
-      const across = dx * perpX + dz * perpZ;
-      if (Math.abs(across) > halfWidth) continue;
-      if (signedDistanceToTray(vx, vz, trayShape) > 0.15) continue;
-      baseSum += heightmap[iz * GRID_SIZE + ix];
-      baseCount++;
+      let s = 0;
+      let wSum = 0;
+      for (let ox = -K; ox <= K; ox++) {
+        const nx = ix + ox;
+        if (nx < padMinX || nx > padMaxX) continue;
+        const w = K + 1 - Math.abs(ox);
+        s += heightmap[rowOffset + nx] * w;
+        wSum += w;
+      }
+      hBlur[dstRow + (ix - minX)] = s / wSum;
     }
   }
-  if (baseCount === 0) return null;
-  const baseH = baseSum / baseCount;
+
+  const localBase = new Float32Array(boxW * boxH);
+  for (let iz = minZ; iz <= maxZ; iz++) {
+    const dstRow = (iz - minZ) * boxW;
+    for (let ix = minX; ix <= maxX; ix++) {
+      const lx = ix - minX;
+      let s = 0;
+      let wSum = 0;
+      for (let oz = -K; oz <= K; oz++) {
+        const nz = iz + oz;
+        if (nz < padMinZ || nz > padMaxZ) continue;
+        const w = K + 1 - Math.abs(oz);
+        s += hBlur[(nz - padMinZ) * boxW + lx] * w;
+        wSum += w;
+      }
+      localBase[dstRow + lx] = s / wSum;
+    }
+  }
+
+  const stepX = TRAY_WIDTH / SAND_SEGMENTS;
+  const stepZ = TRAY_DEPTH / SAND_SEGMENTS;
 
   let dirtyMinX = SAND_SEGMENTS;
   let dirtyMaxX = 0;
@@ -337,6 +366,7 @@ export function applyRake(
     const vz = (iz / SAND_SEGMENTS - 0.5) * TRAY_DEPTH;
     const dz = vz - fromZ;
     const rowOffset = iz * GRID_SIZE;
+    const localRow = (iz - minZ) * boxW;
 
     for (let ix = minX; ix <= maxX; ix++) {
       const vx = (ix / SAND_SEGMENTS - 0.5) * TRAY_WIDTH;
@@ -353,22 +383,35 @@ export function applyRake(
       const sd = signedDistanceToTray(vx, vz, trayShape);
       if (sd > 0.22) continue;
 
-      // Smooth cap falloff only past the start/end of the swept segment
+      // Smooth cap falloff past the start/end of the swept segment
       const alongFalloff = dEnd <= 0 ? 1 : 0.5 * (1 + Math.cos((Math.PI * dEnd) / halfThick));
-      // Gentle edge fade on the outermost rim so outer ridges blend cleanly into surrounding sand
-      const edgeRatio = (halfWidth - absAcross) / (tineSpacing * 0.35);
-      const edgeFade = Math.min(1, Math.max(0, edgeRatio));
+      // Smoothstep edge fade on the outer rim so grooves blend organically into mountain slopes
+      const edgeRatio = Math.min(1, Math.max(0, (halfWidth - absAcross) / (tineSpacing * 0.45)));
+      const edgeFade = edgeRatio * edgeRatio * (3 - 2 * edgeRatio);
 
-      // Parallel sinusoidal tine grooves (-1) and sand ridges (+1)
+      // Estimate local terrain slope from smooth baseline so steep mountains get natural, non-jagged grooves
+      const lx = ix - minX;
+      const lz = iz - minZ;
+      const bL = localBase[localRow + Math.max(0, lx - 1)];
+      const bR = localBase[localRow + Math.min(boxW - 1, lx + 1)];
+      const bU = localBase[Math.max(0, lz - 1) * boxW + lx];
+      const bD = localBase[Math.min(boxH - 1, lz + 1) * boxW + lx];
+      const slopeX = (bR - bL) / (Math.max(1, Math.min(boxW - 1, lx + 1) - Math.max(0, lx - 1)) * stepX);
+      const slopeZ = (bD - bU) / (Math.max(1, Math.min(boxH - 1, lz + 1) - Math.max(0, lz - 1)) * stepZ);
+      const slopeMag = Math.hypot(slopeX, slopeZ);
+      const slopeDamp = 1 / (1 + slopeMag * 0.45);
+
+      // Parallel sinusoidal tine grooves (-1) and sand ridges (+1) draped over the local terrain surface
       const u = (across + halfWidth) / tineSpacing;
       const wave = Math.cos(u * Math.PI * 2);
 
       const wallEdgeFactor = Math.max(0.2, Math.min(1, Math.max(0, -sd) / 0.35));
-      const targetH = baseH + wave * amplitude * edgeFade * wallEdgeFactor;
+      const baseH = localBase[localRow + lx];
+      const targetH = baseH + wave * amplitude * slopeDamp * edgeFade * wallEdgeFactor;
 
       const idx = rowOffset + ix;
       const current = heightmap[idx];
-      const blend = Math.min(0.92, alongFalloff * (0.55 + 0.4 * strength));
+      const blend = Math.min(0.88, alongFalloff * (0.48 + 0.4 * strength) * (0.35 + 0.65 * edgeFade));
       let next = current + (targetH - current) * blend;
 
       const wallTaper = Math.min(1, Math.max(0, -sd / 0.85));
