@@ -2123,15 +2123,6 @@
     "color": "#4f7ea8"
   },
   {
-    "id": "space_station",
-    "name": "Space Station",
-    "category": "Vehicles",
-    "modelUrl": "/assets/models/Vehicles/space_station.glb",
-    "thumbnailUrl": "/assets/thumbnails/space_station.webp",
-    "defaultScale": 1,
-    "color": "#4f7ea8"
-  },
-  {
     "id": "sports_car",
     "name": "Sports Car",
     "category": "Vehicles",
@@ -5160,6 +5151,15 @@
     "category": "Space",
     "modelUrl": "/assets/models/Space/saturn.glb",
     "thumbnailUrl": "/assets/thumbnails/saturn.webp",
+    "defaultScale": 1,
+    "color": "#7d5ba6"
+  },
+  {
+    "id": "space_station",
+    "name": "Space Station",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/space_station.glb",
+    "thumbnailUrl": "/assets/thumbnails/space_station.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
   },
