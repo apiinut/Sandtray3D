@@ -2268,6 +2268,15 @@
     "color": "#d97742"
   },
   {
+    "id": "beer_bottle",
+    "name": "Beer Bottle",
+    "category": "Food & Drinks",
+    "modelUrl": "/assets/models/Food%20&%20Drinks/beer_bottle.glb",
+    "thumbnailUrl": "/assets/thumbnails/beer_bottle.webp",
+    "defaultScale": 1,
+    "color": "#d97742"
+  },
+  {
     "id": "beet",
     "name": "Beet",
     "category": "Food & Drinks",
@@ -2777,6 +2786,15 @@
     "category": "Food & Drinks",
     "modelUrl": "/assets/models/Food%20&%20Drinks/Lettuce.glb",
     "thumbnailUrl": "/assets/thumbnails/lettuce.webp",
+    "defaultScale": 1,
+    "color": "#d97742"
+  },
+  {
+    "id": "liquor_bottle",
+    "name": "Liquor Bottle",
+    "category": "Food & Drinks",
+    "modelUrl": "/assets/models/Food%20&%20Drinks/liquor_bottle.glb",
+    "thumbnailUrl": "/assets/thumbnails/liquor_bottle.webp",
     "defaultScale": 1,
     "color": "#d97742"
   },
@@ -3521,6 +3539,24 @@
     "color": "#cf6a4c"
   },
   {
+    "id": "cctv",
+    "name": "Cctv",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/cctv.glb",
+    "thumbnailUrl": "/assets/thumbnails/cctv.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "chain",
+    "name": "Chain",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/chain.glb",
+    "thumbnailUrl": "/assets/thumbnails/chain.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
     "id": "chalice",
     "name": "Chalice",
     "category": "Household & Tools",
@@ -3553,6 +3589,15 @@
     "category": "Household & Tools",
     "modelUrl": "/assets/models/Household%20&%20Tools/Chopsticks.glb",
     "thumbnailUrl": "/assets/thumbnails/chopsticks.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "cigarette",
+    "name": "Cigarette",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/cigarette.glb",
+    "thumbnailUrl": "/assets/thumbnails/cigarette.webp",
     "defaultScale": 1,
     "color": "#cf6a4c"
   },
@@ -3710,6 +3755,15 @@
     "color": "#cf6a4c"
   },
   {
+    "id": "handcuffs",
+    "name": "Handcuffs",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/handcuffs.glb",
+    "thumbnailUrl": "/assets/thumbnails/handcuffs.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
     "id": "key",
     "name": "Key",
     "category": "Household & Tools",
@@ -3769,6 +3823,15 @@
     "category": "Household & Tools",
     "modelUrl": "/assets/models/Household%20&%20Tools/Necklace.glb",
     "thumbnailUrl": "/assets/thumbnails/necklace.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "net",
+    "name": "Net",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/net.glb",
+    "thumbnailUrl": "/assets/thumbnails/net.webp",
     "defaultScale": 1,
     "color": "#cf6a4c"
   },
@@ -3895,6 +3958,15 @@
     "category": "Household & Tools",
     "modelUrl": "/assets/models/Household%20&%20Tools/Rolling%20Pin.glb",
     "thumbnailUrl": "/assets/thumbnails/rolling_pin.webp",
+    "defaultScale": 1,
+    "color": "#cf6a4c"
+  },
+  {
+    "id": "rope",
+    "name": "Rope",
+    "category": "Household & Tools",
+    "modelUrl": "/assets/models/Household%20&%20Tools/rope.glb",
+    "thumbnailUrl": "/assets/thumbnails/rope.webp",
     "defaultScale": 1,
     "color": "#cf6a4c"
   },
@@ -4131,6 +4203,15 @@
     "category": "Weapons & Armor",
     "modelUrl": "/assets/models/Weapons%20&%20Armor/Bear%20Trap.glb",
     "thumbnailUrl": "/assets/thumbnails/bear_trap.webp",
+    "defaultScale": 1,
+    "color": "#64748b"
+  },
+  {
+    "id": "bomb",
+    "name": "Bomb",
+    "category": "Weapons & Armor",
+    "modelUrl": "/assets/models/Weapons%20&%20Armor/bomb.glb",
+    "thumbnailUrl": "/assets/thumbnails/bomb.webp",
     "defaultScale": 1,
     "color": "#64748b"
   },
@@ -5277,6 +5358,15 @@
     "category": "Spiritual - Mystical",
     "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Heart.glb",
     "thumbnailUrl": "/assets/thumbnails/heart.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "lord_shiva",
+    "name": "Lord Shiva",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/lord%20shiva.glb",
+    "thumbnailUrl": "/assets/thumbnails/lord_shiva.webp",
     "defaultScale": 1,
     "color": "#b5893e"
   },
