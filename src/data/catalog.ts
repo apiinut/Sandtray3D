@@ -11,7 +11,7 @@ export const THESIS_CATEGORY_ORDER: readonly string[] = [
   'Weapons & Armor',
   'Nature & Terrain',
   'Fences & Outdoors',
-  'Fantasy & Space',
+  'Space',
   'Spiritual - Mystical',
 ];
 
@@ -26,7 +26,7 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
   { id: 'person', name: 'Person', category: 'People', modelUrl: null, defaultScale: 1.0, color: '#d98a5f' },
   { id: 'cat', name: 'Cat', category: 'Animals', modelUrl: null, defaultScale: 1.0, color: '#d89b5c' },
   { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
-  { id: 'star', name: 'Star', category: 'Fantasy & Space', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
+  { id: 'star', name: 'Star', category: 'Space', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
   { id: 'heart', name: 'Heart', category: 'Spiritual - Mystical', modelUrl: null, defaultScale: 1.0, color: '#d65a6e' },
 ];
 

@@ -17,7 +17,7 @@ export const THESIS_CATEGORIES = [
   'Weapons & Armor',
   'Nature & Terrain',
   'Fences & Outdoors',
-  'Fantasy & Space',
+  'Space',
   'Spiritual - Mystical',
 ];
 
@@ -31,7 +31,7 @@ const STARTER_PROCEDURAL = [
   { id: 'bridge', name: 'Bridge', category: 'Fences & Outdoors', modelUrl: null, defaultScale: 1.0, color: '#9c6639' },
   { id: 'fence', name: 'Fence', category: 'Fences & Outdoors', modelUrl: null, defaultScale: 1.0, color: '#a8764a' },
   { id: 'boat', name: 'Boat', category: 'Vehicles', modelUrl: null, defaultScale: 1.0, color: '#4f7ea8' },
-  { id: 'star', name: 'Star', category: 'Fantasy & Space', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
+  { id: 'star', name: 'Star', category: 'Space', modelUrl: null, defaultScale: 1.0, color: '#e2a93b' },
 ];
 
 const CATEGORY_COLORS = {
@@ -45,7 +45,7 @@ const CATEGORY_COLORS = {
   'Weapons & Armor': '#64748b',
   'Nature & Terrain': '#7c7872',
   'Fences & Outdoors': '#6a8455',
-  'Fantasy & Space': '#7d5ba6',
+  Space: '#7d5ba6',
   'Spiritual - Mystical': '#b5893e',
 };
 

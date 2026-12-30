@@ -523,6 +523,9 @@ const BASE_NAME_TH: Record<string, string> = {
   // ===== Fantasy & Space (20) =====
   'crystal ball': 'ลูกแก้วพยากรณ์',
   dragon: 'มังกร',
+  dragon1: 'มังกร 1',
+  dragon2: 'มังกร 2',
+  dragon3: 'มังกร 3',
   earth: 'โลก',
   jupiter: 'ดาวพฤหัสบดี',
   mars: 'ดาวอังคาร',

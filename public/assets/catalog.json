@@ -5101,30 +5101,10 @@
     "color": "#6a8455"
   },
   {
-    "id": "crystal_ball",
-    "name": "Crystal Ball",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Crystal%20Ball.glb",
-    "thumbnailUrl": "/assets/thumbnails/crystal_ball.webp",
-    "defaultScale": 1,
-    "sizeFactor": 0.4,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "dragon",
-    "name": "Dragon",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Dragon.glb",
-    "thumbnailUrl": "/assets/thumbnails/dragon.webp",
-    "defaultScale": 1,
-    "sizeFactor": 1.6,
-    "color": "#7d5ba6"
-  },
-  {
     "id": "earth",
     "name": "Earth",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/earth.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/earth.glb",
     "thumbnailUrl": "/assets/thumbnails/earth.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5132,8 +5112,8 @@
   {
     "id": "jupiter",
     "name": "Jupiter",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/jupiter.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/jupiter.glb",
     "thumbnailUrl": "/assets/thumbnails/jupiter.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5141,8 +5121,8 @@
   {
     "id": "mars",
     "name": "Mars",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/mars.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/mars.glb",
     "thumbnailUrl": "/assets/thumbnails/mars.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5150,8 +5130,8 @@
   {
     "id": "mercury",
     "name": "Mercury",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/mercury.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/mercury.glb",
     "thumbnailUrl": "/assets/thumbnails/mercury.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5159,8 +5139,8 @@
   {
     "id": "moon",
     "name": "Moon",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/moon.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/moon.glb",
     "thumbnailUrl": "/assets/thumbnails/moon.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5168,44 +5148,17 @@
   {
     "id": "neptune",
     "name": "Neptune",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/neptune.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/neptune.glb",
     "thumbnailUrl": "/assets/thumbnails/neptune.webp",
-    "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "phoenix",
-    "name": "Phoenix",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/phoenix.glb",
-    "thumbnailUrl": "/assets/thumbnails/phoenix.webp",
-    "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "potion_bottle",
-    "name": "Potion Bottle",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Potion%20Bottle.glb",
-    "thumbnailUrl": "/assets/thumbnails/potion_bottle.webp",
-    "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "potion_bottle_wjxyta4z96",
-    "name": "Potion Bottle (Alt)",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Potion%20Bottle-WJxYta4Z96.glb",
-    "thumbnailUrl": "/assets/thumbnails/potion_bottle_wjxyta4z96.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
   },
   {
     "id": "saturn",
     "name": "Saturn",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/saturn.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/saturn.glb",
     "thumbnailUrl": "/assets/thumbnails/saturn.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5213,26 +5166,17 @@
   {
     "id": "star",
     "name": "Star",
-    "category": "Fantasy & Space",
+    "category": "Space",
     "modelUrl": null,
     "defaultScale": 1,
     "color": "#e2a93b",
     "thumbnailUrl": "/assets/thumbnails/star.webp"
   },
   {
-    "id": "star_coin",
-    "name": "Star Coin",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Star%20Coin.glb",
-    "thumbnailUrl": "/assets/thumbnails/star_coin.webp",
-    "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
     "id": "star_map",
     "name": "Star Map",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/star_map.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/star_map.glb",
     "thumbnailUrl": "/assets/thumbnails/star_map.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5240,8 +5184,8 @@
   {
     "id": "sun",
     "name": "Sun",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/sun.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/sun.glb",
     "thumbnailUrl": "/assets/thumbnails/sun.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5249,8 +5193,8 @@
   {
     "id": "uranus",
     "name": "Uranus",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/uranus.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/uranus.glb",
     "thumbnailUrl": "/assets/thumbnails/uranus.webp",
     "defaultScale": 1,
     "color": "#7d5ba6"
@@ -5258,29 +5202,10 @@
   {
     "id": "venus",
     "name": "Venus",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/venus.glb",
+    "category": "Space",
+    "modelUrl": "/assets/models/Space/venus.glb",
     "thumbnailUrl": "/assets/thumbnails/venus.webp",
     "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "witch",
-    "name": "Witch",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Witch.glb",
-    "thumbnailUrl": "/assets/thumbnails/witch.webp",
-    "defaultScale": 1,
-    "color": "#7d5ba6"
-  },
-  {
-    "id": "wizard_hat",
-    "name": "Wizard Hat",
-    "category": "Fantasy & Space",
-    "modelUrl": "/assets/models/Fantasy%20&%20Space/Wizard%20Hat.glb",
-    "thumbnailUrl": "/assets/thumbnails/wizard_hat.webp",
-    "defaultScale": 1,
-    "sizeFactor": 0.5,
     "color": "#7d5ba6"
   },
   {
@@ -5344,6 +5269,43 @@
     "color": "#b5893e"
   },
   {
+    "id": "crystal_ball",
+    "name": "Crystal Ball",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Crystal%20Ball.glb",
+    "thumbnailUrl": "/assets/thumbnails/crystal_ball.webp",
+    "defaultScale": 1,
+    "sizeFactor": 0.4,
+    "color": "#b5893e"
+  },
+  {
+    "id": "dragon1",
+    "name": "Dragon1",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Dragon1.glb",
+    "thumbnailUrl": "/assets/thumbnails/dragon1.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "dragon2",
+    "name": "Dragon2",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Dragon2.glb",
+    "thumbnailUrl": "/assets/thumbnails/dragon2.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "dragon3",
+    "name": "Dragon3",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Dragon3.glb",
+    "thumbnailUrl": "/assets/thumbnails/dragon3.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
     "id": "guardian_lions",
     "name": "Guardian Lions",
     "category": "Spiritual - Mystical",
@@ -5380,6 +5342,33 @@
     "color": "#b5893e"
   },
   {
+    "id": "phoenix",
+    "name": "Phoenix",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/phoenix.glb",
+    "thumbnailUrl": "/assets/thumbnails/phoenix.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "potion_bottle",
+    "name": "Potion Bottle",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Potion%20Bottle.glb",
+    "thumbnailUrl": "/assets/thumbnails/potion_bottle.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "potion_bottle_wjxyta4z96",
+    "name": "Potion Bottle (Alt)",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Potion%20Bottle-WJxYta4Z96.glb",
+    "thumbnailUrl": "/assets/thumbnails/potion_bottle_wjxyta4z96.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
     "id": "shiva",
     "name": "Shiva",
     "category": "Spiritual - Mystical",
@@ -5407,12 +5396,40 @@
     "color": "#b5893e"
   },
   {
+    "id": "star_coin",
+    "name": "Star Coin",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Star%20Coin.glb",
+    "thumbnailUrl": "/assets/thumbnails/star_coin.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
     "id": "virgin_mary",
     "name": "Virgin Mary",
     "category": "Spiritual - Mystical",
     "modelUrl": "/assets/models/Spiritual%20-%20Mystical/virgin_mary.glb",
     "thumbnailUrl": "/assets/thumbnails/virgin_mary.webp",
     "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "witch",
+    "name": "Witch",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Witch.glb",
+    "thumbnailUrl": "/assets/thumbnails/witch.webp",
+    "defaultScale": 1,
+    "color": "#b5893e"
+  },
+  {
+    "id": "wizard_hat",
+    "name": "Wizard Hat",
+    "category": "Spiritual - Mystical",
+    "modelUrl": "/assets/models/Spiritual%20-%20Mystical/Wizard%20Hat.glb",
+    "thumbnailUrl": "/assets/thumbnails/wizard_hat.webp",
+    "defaultScale": 1,
+    "sizeFactor": 0.5,
     "color": "#b5893e"
   }
 ]

@@ -25,7 +25,6 @@ import {
   TreeDeciduous,
   TreePine,
   User,
-  Wand2,
   Waypoints,
   X,
 } from 'lucide-react';
@@ -81,7 +80,8 @@ const CATEGORY_ICON_MAP: Record<string, typeof Box> = {
   'Weapons & Armor': Mountain,
   'Nature & Terrain': Gem,
   'Fences & Outdoors': Fence,
-  'Fantasy & Space': Wand2,
+  Space: Sparkles,
+  'Fantasy & Space': Sparkles,
   'Spiritual - Mystical': Flame,
   'Spiritual / Mystical': Flame,
 };
