@@ -270,6 +270,9 @@ export interface Translations {
   liveRecordPromptMessage: string;
   liveRecordConfirm: string;
   liveRecordDecline: string;
+  snapshotPreviewTitle: string;
+  snapshotLongPressHint: string;
+  downloadImage: string;
   toastVoiceMicDenied: string;
   toastVoiceUnsupported: string;
 }
@@ -601,6 +604,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'Would you like to record video (and audio) during this Live Session? The recording will save automatically when you stop or end the Live Session.',
     liveRecordConfirm: 'Start Recording',
     liveRecordDecline: 'Not Now',
+    snapshotPreviewTitle: 'Snapshot Ready',
+    snapshotLongPressHint: 'Press and hold the image to Save to Photos, or tap Download below.',
+    downloadImage: 'Download Image',
     toastVoiceMicDenied: 'Microphone permission denied — allow mic access to talk',
     toastVoiceUnsupported: 'Voice chat is not supported in this browser (HTTPS required)',
   },
@@ -931,6 +937,9 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       'ต้องการบันทึกวิดีโอ (พร้อมเสียง) ระหว่าง Live Session นี้หรือไม่? ระบบจะเซฟไฟล์วิดีโอให้อัตโนมัติเมื่อกดหยุดหรือจบ Live',
     liveRecordConfirm: 'บันทึกวิดีโอ',
     liveRecordDecline: 'ไม่บันทึก',
+    snapshotPreviewTitle: 'ภาพถ่ายพร้อมบันทึกแล้ว',
+    snapshotLongPressHint: 'แตะค้างที่รูปภาพด้านบนเพื่อ "บันทึกลงรูปภาพ" (Save to Photos) หรือกดปุ่มดาวน์โหลดด้านล่าง',
+    downloadImage: 'ดาวน์โหลดรูปภาพ',
     toastVoiceMicDenied: 'ไม่ได้รับสิทธิ์ใช้ไมโครโฟน กรุณาอนุญาตไมค์เพื่อสนทนา',
     toastVoiceUnsupported: 'เบราว์เซอร์ไม่รองรับการคุยด้วยเสียง (ต้องเปิดผ่าน HTTPS)',
   },

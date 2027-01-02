@@ -341,6 +341,47 @@ function getInitialJoinCode(): string {
   }
 }
 
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  try {
+    const commaIdx = dataUrl.indexOf(',');
+    if (commaIdx < 0) return null;
+    const header = dataUrl.slice(0, commaIdx);
+    const mimeMatch = header.match(/data:([^;]+)/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const b64 = dataUrl.slice(commaIdx + 1);
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
+
+function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1)
+  );
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 15_000);
+}
+
 export default function App() {
   const { t } = useLanguage();
   const tRef = useRef(t);
@@ -680,6 +721,11 @@ export default function App() {
   });
 
   const [showLiveRecordPrompt, setShowLiveRecordPrompt] = useState(false);
+  const [snapshotPreview, setSnapshotPreview] = useState<{
+    url: string;
+    blob: Blob;
+    filename: string;
+  } | null>(null);
   const liveAutoRecordingRef = useRef(false);
   const isRecordingRef = useRef(false);
   const stopRecordingRef = useRef<() => void>(() => {});
@@ -1702,17 +1748,60 @@ export default function App() {
     [catalog, pushHistory, showToast]
   );
 
+  const closeSnapshotPreview = useCallback(() => {
+    setSnapshotPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }, []);
+
   const handleTakeSnapshot = useCallback(() => {
     const dataUrl = sceneBridgeRef.current?.captureSnapshot();
     if (!dataUrl) {
       showToast(tRef.current.toastSnapshotFailed);
       return;
     }
-    const link = document.createElement('a');
+
+    const blob = dataUrlToBlob(dataUrl);
+    if (!blob) {
+      showToast(tRef.current.toastSnapshotFailed);
+      return;
+    }
+
     const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-    link.href = dataUrl;
-    link.download = `sandtray-snapshot-${stamp}.png`;
-    link.click();
+    const filename = `sandtray-snapshot-${stamp}.png`;
+
+    // On iOS / iPadOS Safari, <a download> with large data URLs often fails silently or saves
+    // to Files instead of Photos. Prefer the native Share Sheet ("Save Image" -> Photos)
+    // synchronously inside the click gesture, with a long-press preview modal fallback.
+    if (isIOSDevice()) {
+      const file = new File([blob], filename, { type: 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (typeof nav.share === 'function' && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        nav
+          .share({ files: [file], title: filename })
+          .then(() => {
+            showToast(tRef.current.toastSnapshotDownloaded);
+          })
+          .catch((err: unknown) => {
+            // User explicitly cancelled the share sheet -> do nothing
+            if (err instanceof DOMException && err.name === 'AbortError') return;
+            // Share blocked/unsupported (e.g. in-app WebView) -> show long-press preview modal
+            const previewUrl = URL.createObjectURL(blob);
+            setSnapshotPreview({ url: previewUrl, blob, filename });
+          });
+        return;
+      }
+
+      // Older iOS Safari without navigator.share file support -> show long-press preview modal
+      const previewUrl = URL.createObjectURL(blob);
+      setSnapshotPreview({ url: previewUrl, blob, filename });
+      return;
+    }
+
+    triggerBlobDownload(blob, filename);
     showToast(tRef.current.toastSnapshotDownloaded);
   }, [showToast]);
 
@@ -2069,6 +2158,63 @@ export default function App() {
           onSaveFirst={handleSaveScene}
           onCancel={() => setPendingConfirmAction(null)}
         />
+      )}
+
+      {snapshotPreview && (
+        <div className="fixed inset-0 z-[65] flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-stone-900/60 backdrop-blur-[2px]"
+            onClick={closeSnapshotPreview}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl border border-stone-300/90 bg-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-stone-200 px-5 py-3.5">
+              <h2 className="text-sm font-bold text-stone-800">{t.snapshotPreviewTitle}</h2>
+              <button
+                type="button"
+                onClick={closeSnapshotPreview}
+                aria-label={t.doneNote}
+                className="flex h-7 w-7 items-center justify-center rounded-xl text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-4">
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-100">
+                <img
+                  src={snapshotPreview.url}
+                  alt={snapshotPreview.filename}
+                  className="max-h-[55vh] w-full object-contain"
+                />
+              </div>
+              <p className="mt-3 text-center text-xs leading-relaxed text-stone-600">
+                {t.snapshotLongPressHint}
+              </p>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeSnapshotPreview}
+                  className="rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+                >
+                  {t.doneNote}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerBlobDownload(snapshotPreview.blob, snapshotPreview.filename);
+                    showToast(tRef.current.toastSnapshotDownloaded);
+                  }}
+                  className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-amber-700"
+                >
+                  {t.downloadImage}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {showLiveRecordPrompt && (
